@@ -1,25 +1,31 @@
 import fs from 'node:fs';
-import { commands, general, letters, NORMAL, ORG } from './keys.mjs';
+import { commands, general, INSERT, letters, NORMAL, ORG } from './keys.mjs';
 
 const spaces = [
   ...commands.filter(c => c[2]).map(([command, , keys]) => ({ key: `space ${keys}`, command, when: NORMAL })),
   ...letters.map(([key, args]) => ({ key: `space m t ${key}`, command: 'org.todoKey', args, when: NORMAL })),
+  // The same org commands from insert mode, which they leave on.
+  ...commands.filter(c => c[2]).map(([command, , keys]) => ({ key: `alt+space ${keys}`, command, args: { insert: true }, when: INSERT })),
+  ...letters.map(([key, arg]) => ({ key: `alt+space m t ${key}`, command: 'org.todoKey', args: { key: arg, insert: true }, when: INSERT })),
   ...general.map(([keys, , command, args]) => ({ key: `space ${keys}`, command, ...(args ? { args } : {}), when: NORMAL })),
 ];
 // These come last on purpose: where two extensions bind a key, VS Code prefers the
 // one further down its own list, and Tab and Ctrl+C have to win over VSCodeVim's.
-const direct = commands.flatMap(([command, , , keys]) => (keys ?? []).map(([key, extra, os]) => ({
-  ...(os === 'mac' ? { key, mac: key } : { key }), command, when: [ORG, '!editorReadonly', extra].filter(Boolean).join(' && '),
-}))).map(b => (b.mac ? { key: b.key.replace('cmd', 'ctrl'), ...b, key: b.key.replace('cmd+', 'ctrl+') } : b));
+const direct = commands.flatMap(([command, , , keys]) => (keys ?? []).flatMap(([key, extra, os]) => {
+  const b = { ...(os === 'mac' ? { key, mac: key } : { key }), command, when: [ORG, '!editorReadonly', extra].filter(Boolean).join(' && ') };
+  // Say so when the key comes from insert mode, so the command can stay in it.
+  if (/vim\.mode == 'Normal'|vim\.mode != 'Insert'/.test(extra ?? '')) return [b];
+  return [...(/vim\.mode == 'Insert'/.test(extra ?? '') ? [] : [b]), { ...b, args: { insert: true }, when: /vim\.mode == 'Insert'/.test(extra ?? '') ? b.when : `${b.when} && vim.mode == 'Insert'` }];
+})).map(b => (b.mac ? { key: b.key.replace('cmd', 'ctrl'), ...b, key: b.key.replace('cmd+', 'ctrl+') } : b));
 
-const nice = k => k.split(' ').map(x => x === 'space' ? 'SPC' : x === 'enter' ? 'RET' : x === 'backspace' ? 'DEL' : x === 'shift+/' ? '?' : x === 'shift+tab' ? 'S-Tab' : x === 'tab' ? 'Tab'
+const nice = k => k.split(' ').map(x => x === 'space' ? 'SPC' : x === 'enter' ? 'RET' : x === 'backspace' ? 'DEL' : x === 'shift+/' ? '?' : x === 'shift+tab' ? 'S-Tab' : x === 'tab' ? 'Tab' : x === 'shift+.' ? '>' : x === 'shift+,' ? '<'
   : /^shift\+[a-z]$/.test(x) ? x[6].toUpperCase() : x.replace(/ctrl\+/, 'C-').replace(/alt\+/, 'M-').replace(/cmd\+/, 'Cmd-').replace(/shift\+/, 'S-').replace('enter', 'RET')).join(' ');
 export const orgKeys = commands.map(([command, title, spc, keys]) => ({
   command, title, keys: [spc && nice('space ' + spc), ...(keys ?? []).map(k => nice(k[0]))].filter(Boolean).join('   '),
 })).filter(k => k.keys).map(k => (k.command === 'org.todo' ? { ...k, keys: 'SPC m t + state key   ' + k.keys } : k));
 
 const manifest = {
-  name: 'org-workbench', displayName: 'Org Workbench', version: '0.1.0', publisher: 'scott-local',
+  name: 'org-workbench', displayName: 'Org Workbench', version: '0.2.0', publisher: 'scott-local',
   description: 'Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.',
   license: 'SEE LICENSE IN LICENSE.txt', private: true,
   engines: { vscode: '^1.90.0' }, categories: ['Programming Languages', 'Other'],
@@ -44,10 +50,11 @@ const manifest = {
     configuration: { title: 'Org Workbench', properties: {
       'org.settingsFile': { type: 'string', default: '~/.config/orgmode/orgmode.jsonc', scope: 'machine-overridable', markdownDescription: 'File with your org settings: TODO states, agenda files, logging and clocking. Keep it in your dotfiles. Run **Org: Open Org Settings File** to create it.' },
       'org.leaderKeys': { type: 'boolean', default: true, description: 'Use Space as the Doom leader key in org files (Vim normal mode).' },
+      'org.indent': { type: 'boolean', default: true, description: 'Indent text on screen to match its heading, like org-indent-mode. The file is not changed.' },
       'org.prettyBullets': { type: 'boolean', default: true, description: 'Show headline stars as bullets, like org-bullets.' },
     } },
     configurationDefaults: { '[org]': {
-      'editor.semanticHighlighting.enabled': true, 'editor.wordWrap': 'on', 'editor.foldingMaximumRegions': 50000, 'editor.quickSuggestions': { other: 'off', comments: 'off', strings: 'off' },
+      'editor.semanticHighlighting.enabled': true, 'editor.wordWrap': 'bounded', 'editor.wordWrapColumn': 100, 'editor.foldingMaximumRegions': 50000, 'editor.quickSuggestions': { other: 'off', comments: 'off', strings: 'off' },
       'editor.wordBasedSuggestions': 'off', 'editor.bracketPairColorization.enabled': false, 'editor.autoClosingBrackets': 'never', 'editor.insertSpaces': true, 'editor.tabSize': 2, 'editor.detectIndentation': false } },
     commands: commands.map(([command, title]) => ({ command, title, category: 'Org' })),
     menus: { commandPalette: commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: 'editorLangId == org' })) },

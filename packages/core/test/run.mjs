@@ -38,6 +38,31 @@ test('a file can define its own states', () => {
   assert.equal(d.headings[1].todo, undefined);
 });
 
+test('a stray space before a state\'s key is forgiven', () => {
+  const d = doc('#+TODO: (z) TODO(t) ACTIVE (a@) | (q) DONE(d!)\n* ACTIVE x\n* TODO y');
+  assert.deepEqual([...d.settings.byName.values()].map(k => [k.name, k.key, k.onEnter, k.done]), [['TODO', 't', undefined, false], ['ACTIVE', 'a', '@', false], ['DONE', 'd', '!', true]]);
+  assert.equal(d.headings[0].todo.name, 'ACTIVE');
+});
+
+const run = (text, f) => { const d = doc(text), r = f(d); return core.applyEdits(d.lines, r.edits ?? r).join('\n'); };
+test('a new list item', () => {
+  const add = (text, line, above = false) => run(text, d => core.insertItem(d, line, above));
+  assert.equal(add('* h\n- a\n  more\n  - sub\n- b\n', 1), '* h\n- a\n  more\n  - sub\n- \n- b\n');
+  assert.equal(add('* h\n- a\n  more\n  - sub\n- b\n', 3), '* h\n- a\n  more\n  - sub\n  - \n- b\n');
+  assert.equal(add('* h\n- a\n  more\n- b\n', 2), '* h\n- a\n  more\n- \n- b\n');
+  assert.equal(add('1. a\n2. b\n3. c\n', 0), '1. a\n2. \n3. b\n4. c\n');
+  assert.equal(add('1. a\n2. b\n', 1, true), '1. a\n2. \n3. b\n');
+  assert.equal(add('* h [1/1]\n- [X] a\n\ntext\n', 1), '* h [1/2]\n- [X] a\n- [ ] \n\ntext\n');
+  assert.equal(add('* h\n- [X] a\n  - [X] b\n', 2), '* h\n- [-] a\n  - [X] b\n  - [ ] \n');
+  assert.equal(add('- a\n\n- b\n', 2), '- a\n\n- b\n\n- \n');
+  for (const [t, l] of [['* h\n- a\ntext\n', 2], ['* h\n- a\n', 0], ['* h\n#+begin_src sh\n- a\n#+end_src\n', 2]]) assert.equal(core.insertItem(doc(t), l, false), undefined);
+});
+test('an empty bullet can be taken away', () => {
+  assert.equal(run('* h [1/2]\n- [X] a\n- [ ] \n', d => core.clearItem(d, 2)), '* h [1/1]\n- [X] a\n\n');
+  assert.equal(run('- [-] a\n  - [X] b\n  - [ ] \n', d => core.clearItem(d, 2)), '- [X] a\n  - [X] b\n\n');
+  assert.deepEqual(['- ', '- [ ] ', '  1. ', '- x', '-', '* ', '- [ ] x'].map(core.isEmptyItem), [true, true, true, false, false, false, false]);
+});
+
 test('the newest open clock comes first', () => {
   const d = doc('* a\nCLOCK: [2026-01-01 Thu 09:00]\n* b\nCLOCK: [2026-01-02 Fri 09:00]\n');
   assert.deepEqual(d.openClocks().map(o => o.heading.title), ['b', 'a']);

@@ -7,7 +7,10 @@ export const ORG = "editorTextFocus && editorLangId == 'org'";
 // vim.command holds the keys of the current or last command. The first set in the pattern
 // rules out commands that are already finished, such as zt, gf and za.
 const BUSY = 'vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/';
-export const NORMAL = `${ORG} && vim.mode == 'Normal' && !(${BUSY}) && config.org.leaderKeys`;
+const IDLE = `vim.mode == 'Normal' && !(${BUSY})`;
+export const NORMAL = `${ORG} && ${IDLE} && config.org.leaderKeys`;
+/** Alt+Space is the leader in insert mode, as in Doom. */
+export const INSERT = `${ORG} && vim.mode == 'Insert' && config.org.leaderKeys`;
 
 /** [command, title, SPC keys, other keys (with an optional extra condition)] */
 export const commands = [
@@ -27,15 +30,20 @@ export const commands = [
   ['org.timestamp', 'Insert Active Timestamp…', 'm d t', [['ctrl+c .']]],
   ['org.timestampInactive', 'Insert Inactive Timestamp…', 'm d shift+t'],
   ['org.timestampNow', 'Insert Current Date and Time', 'm d i'],
-  ['org.toggleCheckbox', 'Toggle Checkbox', 'm x'],
+  ['org.toggleCheckbox', 'Toggle Checkbox', 'm x', [['enter', `org.onCheckbox && ${IDLE}`]]],
   ['org.promoteSubtree', 'Promote Subtree', 'm s h', [['alt+shift+h', 'org.onHeading']]],
   ['org.demoteSubtree', 'Demote Subtree', 'm s l', [['alt+shift+l', 'org.onHeading']]],
   ['org.promote', 'Promote Heading Only', null, [['alt+h', 'org.onHeading']]],
   ['org.demote', 'Demote Heading Only', null, [['alt+l', 'org.onHeading']]],
+  ['org.shiftRight', 'Demote Heading, With Its Subtree if Folded', null, [['shift+. shift+.', `org.onHeading && ${IDLE}`]]],
+  ['org.shiftLeft', 'Promote Heading, With Its Subtree if Folded', null, [['shift+, shift+,', `org.onHeading && ${IDLE}`]]],
   ['org.moveSubtreeDown', 'Move Subtree Down', 'm s j', [['alt+j', 'org.onHeading']]],
   ['org.moveSubtreeUp', 'Move Subtree Up', 'm s k', [['alt+k', 'org.onHeading']]],
-  ['org.insertHeadingBelow', 'Insert Heading Below', null, [['ctrl+enter'], ['cmd+enter', null, 'mac']]],
-  ['org.insertHeadingAbove', 'Insert Heading Above', null, [['ctrl+shift+enter'], ['cmd+shift+enter', null, 'mac']]],
+  ['org.insertHeadingBelow', 'Insert List Item or Heading Below', null, [['ctrl+enter'], ['cmd+enter', null, 'mac']]],
+  ['org.insertHeadingAbove', 'Insert List Item or Heading Above', null, [['ctrl+shift+enter'], ['cmd+shift+enter', null, 'mac']]],
+  ['org.enter', 'Remove an Empty Bullet', null, [['enter', "org.onEmptyItem && vim.mode == 'Insert' && !suggestWidgetVisible"]]],
+  ['org.halfPageDown', 'Half a Page Down, Over Folds', null, [['ctrl+d', IDLE]]],
+  ['org.halfPageUp', 'Half a Page Up, Over Folds', null, [['ctrl+u', IDLE]]],
   ['org.right', 'Next State, or One Day Later', null, [['shift+right', "(org.onHeading || org.onTimestamp) && vim.mode == 'Normal'"]]],
   ['org.left', 'Previous State, or One Day Earlier', null, [['shift+left', "(org.onHeading || org.onTimestamp) && vim.mode == 'Normal'"]]],
   ['org.up', 'Increase the Date Part at the Cursor', null, [['shift+up', "org.onTimestamp && vim.mode == 'Normal'"]]],

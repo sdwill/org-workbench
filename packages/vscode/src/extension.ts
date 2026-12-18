@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'node:path';
 import * as core from '../../core/src';
 import { Clocks, say } from './clock';
-import { apply, Files, hasVim, isOrg } from './files';
+import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
 import { Bullets, Tokens } from './looks';
 import { expand, Settings } from './settings';
@@ -12,9 +12,10 @@ export function activate(context: vscode.ExtensionContext) {
   const files = new Files(settings);
   const clocks = new Clocks(files, settings, context.globalState);
   const folding = new Folding(files, settings);
-  context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets());
+  context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets(files));
 
   const command = (id: string, f: (...args: never[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(id, async (...args: never[]) => {
+    vimState.inserting = !!(args[0] as { insert?: boolean } | undefined)?.insert;
     try { await f(...args); } catch (e) {
       if (e instanceof core.OrgError) say(`$(info) ${e.message}`); else { console.error(e); void vscode.window.showErrorMessage(`Org: ${(e as Error).message}`); }
     }
@@ -47,7 +48,8 @@ export function activate(context: vscode.ExtensionContext) {
     const named = new Map<string, core.TableSource>();
     for (const m of (block && /:scope\s+'?\(([^)]*)\)/.exec(block.params)?.[1].matchAll(/"([^"]+)"/g)) || []) {
       const f = await files.read(path.resolve(path.dirname(here), expand(m[1])));
-      if (f) named.set(m[1], source(f));
+      if (!f) throw new core.OrgError(`There's no file "${m[1]}" in ${path.dirname(path.resolve(path.dirname(here), expand(m[1])))}`);
+      named.set(m[1], source(f));
     }
     const { edits } = core.updateBlock({
       doc, now: new Date(), name: path.basename(here), path: here, agenda: () => agenda,
@@ -130,7 +132,8 @@ export function activate(context: vscode.ExtensionContext) {
     const to = await pickState(doc, line);
     if (to !== null) await setState(e, files.parse(e.document), line, to);
   });
-  edit('org.todoKey', async (e, doc, line, key: string) => {
+  edit('org.todoKey', async (e, doc, line, arg: string | { key: string }) => {
+    const key = typeof arg === 'string' ? arg : arg.key;
     if (key === ' ') return setState(e, doc, line, undefined);
     const k = [...doc.settings.byName.values()].find(x => x.key === key);
     if (!k) throw new core.OrgError(`No TODO state uses the key "${key}"`);
@@ -165,7 +168,7 @@ export function activate(context: vscode.ExtensionContext) {
   plan('org.deadline', 'DEADLINE', 'Deadline');
 
   const insert = async (e: vscode.TextEditor, text: string) => {
-    const at = e.selection.active, vim = await hasVim();
+    const at = e.selection.active, vim = !vimState.inserting && (await hasVim());
     const l = e.document.lineAt(at.line).text;
     // In normal mode the cursor sits on a character; insert after it, as Emacs does with evil.
     const ch = vim && l.length > 0 && at.character === l.length - 1 ? l.length : at.character;
@@ -213,11 +216,20 @@ export function activate(context: vscode.ExtensionContext) {
   }
   for (const [id, above] of [['org.insertHeadingBelow', false], ['org.insertHeadingAbove', true]] as const) {
     edit(id, async (e, doc, line) => {
-      const r = core.insertHeading(doc, line, above);
+      const r = core.insertItem(doc, line, above) ?? core.insertHeading(doc, line, above);
       // Start typing the title at once: A puts Vim in insert mode at the end of the line.
       await put(e, r.edits, e.document.version, { line: r.line, ch: r.ch }, 'A');
     });
   }
+  // >> and <<: a folded heading takes what is hidden under it along, as Vim does with a closed fold.
+  for (const [id, n] of [['org.shiftLeft', -1], ['org.shiftRight', 1]] as const) {
+    edit(id, (e, doc, line) => put(e, core.shiftSubtree(doc, line, n, folding.closed(e, line))));
+  }
+  edit('org.enter', async (e, doc, line) => {
+    if (core.isEmptyItem(doc.lines[line])) await put(e, core.clearItem(doc, line), e.document.version, { line, ch: 0 });
+    else await vscode.commands.executeCommand('type', { text: '\n' }); // typed text since the key was chosen
+  });
+  for (const [id, to, select] of [['org.halfPageDown', 'down', false], ['org.halfPageUp', 'up', false]] as const) edit(id, e => folding.halfPage(e, to, select));
   edit('org.cycle', e => folding.cycle(e));
   edit('org.globalCycle', e => folding.global(e));
 
@@ -251,6 +263,8 @@ export function activate(context: vscode.ExtensionContext) {
     const text = e.document.lineAt(line).text;
     set('org.onHeading', /^\*+[ \t]/.test(text));
     set('org.onFold', /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text));
+    set('org.onCheckbox', core.isCheckbox(text));
+    set('org.onEmptyItem', core.isEmptyItem(text));
     set('org.onTimestamp', core.timestampsIn(text).some(f => character >= f.start && character < f.end));
   };
   context.subscriptions.push(
@@ -266,6 +280,15 @@ export function activate(context: vscode.ExtensionContext) {
       if (x) await settings.open();
     }
     await setUpVim(false);
+    await warnOfTwoVims();
+  };
+  let warned = false;
+  const warnOfTwoVims = async () => {
+    const other = 'asvetliakov.vscode-neovim';
+    if (warned || !vscode.extensions.getExtension(other) || !(await hasVim())) return; // an extension that is turned off isn't found
+    warned = true;
+    const x = await vscode.window.showWarningMessage('VSCodeVim and VSCode Neovim are both turned on. They compete for the cursor and the selection, which can break visual mode. Org Workbench needs VSCodeVim.', 'Show VSCode Neovim');
+    if (x) await vscode.commands.executeCommand('workbench.extensions.search', `@id:${other}`);
   };
   if (isOrg(vscode.window.activeTextEditor?.document)) void firstRun();
 

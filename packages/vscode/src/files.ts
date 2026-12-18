@@ -25,15 +25,16 @@ export class Files {
   async read(file: string): Promise<OrgFile | undefined> {
     const open = vscode.workspace.textDocuments.find(d => !d.isClosed && d.uri.scheme === 'file' && d.uri.fsPath === file);
     if (open) return { path: file, doc: this.parse(open), open };
-    try {
-      const s = await fs.stat(file);
+    let s;
+    try { s = await fs.stat(file); } catch { return undefined; }
+    {
       const stamp = `${s.mtimeMs}:${s.size}`;
       const was = this.disk.get(file);
       if (was && was.stamp === stamp && was.config === this.settings.config) return { path: file, doc: was.doc };
       const doc = new Doc((await fs.readFile(file, 'utf8')).split(/\r?\n/), this.settings.config);
       this.disk.set(file, { stamp, config: this.settings.config, doc });
       return { path: file, doc };
-    } catch { return undefined; }
+    }
   }
 
   /** Paths of the agenda files. Folders stand for the .org files directly inside them. */
@@ -53,6 +54,9 @@ export class Files {
     return (await Promise.all((await this.agendaPaths()).map(p => this.read(p)))).filter(f => f !== undefined);
   }
 }
+
+/** Set when a key was pressed in Vim's insert mode: the command must leave Vim there. */
+export const vimState = { inserting: false };
 
 const range = (e: Edit) => new vscode.Range(e.start.line, e.start.ch, e.end.line, e.end.ch);
 
@@ -85,7 +89,7 @@ export async function apply(d: vscode.TextDocument, version: number, edits: Edit
   }
   // VSCodeVim bundles changes it didn't make into one undo step until its next key, so u would
   // undo several org commands together. Esc in normal mode does nothing but close the step.
-  if (editor === vscode.window.activeTextEditor && (await hasVim())) await vscode.commands.executeCommand('vim.remap', { after: [vimKey] });
+  if (!vimState.inserting && editor === vscode.window.activeTextEditor && (await hasVim())) await vscode.commands.executeCommand('vim.remap', { after: [vimKey] });
 }
 
 let vim: boolean | undefined;

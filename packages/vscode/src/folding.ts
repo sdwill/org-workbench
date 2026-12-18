@@ -76,6 +76,17 @@ export class Folding implements vscode.FoldingRangeProvider, vscode.Disposable {
     return i < v.length - 1 ? true : undefined;
   }
 
+  /** Is there something hidden under this heading? */
+  closed(e: vscode.TextEditor, line: number): boolean { return this.folded(e, line) === true; }
+
+  /** Ctrl+D and Ctrl+U by lines on screen, so a folded heading counts as one line and stays folded. */
+  async halfPage(e: vscode.TextEditor, to: 'up' | 'down', select: boolean) {
+    const rows = e.visibleRanges.reduce((n, r) => n + r.end.line - r.start.line + 1, 0);
+    const value = Math.max(1, Math.floor(rows / 2));
+    await run('editorScroll', { to, by: 'wrappedLine', value, revealCursor: false });
+    await run('cursorMove', { to, by: 'wrappedLine', value, select });
+  }
+
   async cycle(e: vscode.TextEditor) {
     const doc = this.files.parse(e.document);
     const line = e.selection.active.line;

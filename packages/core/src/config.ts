@@ -124,9 +124,21 @@ export interface Keyword { name: string; key?: string; done: boolean; sequence: 
 
 const KEYWORD = /^(.*?)(?:\(([^!@/])?([!@])?(?:\/([!@]))?\))?$/;
 
+/** "ACTIVE (a@)" means "ACTIVE(a@)". A bracket with no word before it is dropped. */
+function joinKeys(seq: string[]): string[] {
+  const out: string[] = [];
+  for (const w of seq) {
+    if (!/^\(.*\)$/.test(w)) { out.push(w); continue; }
+    const last = out[out.length - 1];
+    if (last && last !== '|' && !last.endsWith(')')) out[out.length - 1] += w;
+  }
+  return out;
+}
+
 export function keywordsOf(sequences: string[][]): Keyword[] {
   const out: Keyword[] = [];
-  sequences.forEach((seq, sequence) => {
+  sequences.forEach((written, sequence) => {
+    const seq = joinKeys(written);
     const bar = seq.indexOf('|');
     const words = seq.filter(w => w !== '|');
     const firstDone = bar >= 0 ? bar : words.length - 1;

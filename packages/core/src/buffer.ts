@@ -47,6 +47,8 @@ export class Buffer {
     };
     for (const row of this.rows) {
       if (row.from < 0) { added.push(row.text); continue; }
+      // A changed line right after new or removed ones joins them: two edits that touch could be applied in either order.
+      if (row.text !== old[row.from] && (added.length || next !== row.from)) { added.push(row.text); continue; }
       flush(row.from);
       if (row.text !== old[row.from]) out.push(withinLine(row.from, old[row.from], row.text));
       next = row.from + 1;

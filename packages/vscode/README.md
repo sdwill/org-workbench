@@ -13,7 +13,17 @@ timestamps, scheduling, folding and outline editing. There is no server, and Ema
 
 ## Keys
 
-In normal mode, Space is the leader key in org files. Turn that off with `org.leaderKeys`.
+In normal mode, Space is the leader key in org files. In insert mode it is Alt+Space (Option+Space on a Mac),
+and you stay in insert mode afterwards: `M-SPC m d i` inserts the time while you type. Turn both off with `org.leaderKeys`.
+
+In a list, `C-RET` adds an item. `RET` on an empty bullet takes it away again. `RET` in normal mode ticks a checkbox.
+
+Text is indented on screen to match its heading; the file doesn't change. Turn that off with `org.indent`.
+Lines wrap at 100 columns, or at the edge of a narrower window. VS Code can't take the indent into account when it wraps,
+so in a window narrower than about 106 columns the end of a long indented line can run under the edge. To change the width,
+put `"[org]": { "editor.wordWrapColumn": 80 }` in your VS Code settings.
+
+Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete for the cursor.
 
 <!-- keys -->
 | Keys | Action |
@@ -33,15 +43,20 @@ In normal mode, Space is the leader key in org files. Turn that off with `org.le
 | `SPC m d t` or `C-c .` | Insert Active Timestamp |
 | `SPC m d T` | Insert Inactive Timestamp |
 | `SPC m d i` | Insert Current Date and Time |
-| `SPC m x` | Toggle Checkbox |
+| `SPC m x` or `RET` | Toggle Checkbox |
 | `SPC m s h` or `M-S-h` | Promote Subtree |
 | `SPC m s l` or `M-S-l` | Demote Subtree |
 | `M-h` | Promote Heading Only |
 | `M-l` | Demote Heading Only |
+| `> >` | Demote Heading, With Its Subtree if Folded |
+| `< <` | Promote Heading, With Its Subtree if Folded |
 | `SPC m s j` or `M-j` | Move Subtree Down |
 | `SPC m s k` or `M-k` | Move Subtree Up |
-| `C-RET` or `Cmd-RET` | Insert Heading Below |
-| `C-S-RET` or `Cmd-S-RET` | Insert Heading Above |
+| `C-RET` or `Cmd-RET` | Insert List Item or Heading Below |
+| `C-S-RET` or `Cmd-S-RET` | Insert List Item or Heading Above |
+| `RET` | Remove an Empty Bullet |
+| `C-d` | Half a Page Down, Over Folds |
+| `C-u` | Half a Page Up, Over Folds |
 | `S-right` | Next State, or One Day Later |
 | `S-left` | Previous State, or One Day Earlier |
 | `S-up` | Increase the Date Part at the Cursor |

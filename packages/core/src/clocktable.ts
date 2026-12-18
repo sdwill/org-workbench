@@ -263,7 +263,8 @@ export function clockTable(params: Map<string, Value>, cx: TableContext): { line
   rows.push([...(multi ? ['File'] : []), ...(level ? ['L'] : []), ...(time ? ['Timestamp'] : []), ...(tags ? ['Tags'] : []),
     ...properties, 'Headline', 'Time', ...blanks(timeColumns - 1), ...(formula ? ['%'] : [])]);
   rows.push('rule');
-  rows.push([...(multi ? ['ALL'] : []), ...blanks(extra), '*Total time*', `*${duration(total)}*`, ...blanks(timeColumns - 1), ...(formula ? [total ? '100.0' : '0.0'] : [])]);
+  // Newer org versions write ALL beside the total, not in the File column.
+  rows.push([...(multi ? [''] : []), ...blanks(extra), multi ? 'ALL *Total time*' : '*Total time*', `*${duration(total)}*`, ...blanks(timeColumns - 1), ...(formula ? [total ? '100.0' : '0.0'] : [])]);
   if (total > 0) for (const t of tables) {
     if (t.total <= 0 && on(':fileskip0')) continue;
     rows.push('rule');

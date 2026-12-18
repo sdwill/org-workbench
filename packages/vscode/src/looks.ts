@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { indentAt } from '../../core/src';
 import { Files, isOrg } from './files';
 import { Settings } from './settings';
 
@@ -29,27 +30,38 @@ export class Tokens implements vscode.DocumentSemanticTokensProvider, vscode.Dis
   }
 }
 
-/** Stars shown as bullets. Only what is on screen is decorated, after a pause in typing. */
+/** Stars shown as bullets, and text indented to match its heading. The file itself doesn't change. Only what is on screen is decorated, after a pause in typing. */
 export class Bullets implements vscode.Disposable {
   private readonly hidden = vscode.window.createTextEditorDecorationType({ opacity: '0' });
   private readonly marks = ['◉', '○', '✸', '✿'].map(contentText => vscode.window.createTextEditorDecorationType({
     color: 'transparent', before: { contentText, color: new vscode.ThemeColor('textLink.foreground'), textDecoration: 'none; position: absolute;' },
   }));
+  // letterSpacing makes VS Code measure where the characters really are, so the cursor lands on them.
+  // Short lines get a margin. Long ones may wrap, and a margin would only move their first row.
+  private readonly shifts = new Map<string, vscode.TextEditorDecorationType>();
+  private shift(kind: 'margin' | 'slide', columns: number) {
+    const key = `${kind}${columns}`;
+    let d = this.shifts.get(key);
+    if (!d) this.shifts.set(key, d = vscode.window.createTextEditorDecorationType({
+      letterSpacing: '0px', textDecoration: kind === 'margin' ? `none; margin-left: ${columns}ch` : `none; position: relative; left: ${columns}ch`,
+    }));
+    return d;
+  }
   private timer?: NodeJS.Timeout;
   private readonly subs: vscode.Disposable[];
-  constructor() {
+  constructor(private readonly files: Files) {
     const soon = (ms: number) => { clearTimeout(this.timer); this.timer = setTimeout(() => vscode.window.visibleTextEditors.forEach(e => this.draw(e)), ms); };
     this.subs = [
       vscode.workspace.onDidChangeTextDocument(e => { if (isOrg(e.document)) soon(80); }),
       vscode.window.onDidChangeTextEditorVisibleRanges(e => { if (isOrg(e.textEditor.document)) soon(30); }),
       vscode.window.onDidChangeVisibleTextEditors(() => soon(10)),
-      vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('org.prettyBullets')) soon(10); }),
+      vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('org.prettyBullets') || e.affectsConfiguration('org.indent')) soon(10); }),
     ];
     soon(10);
   }
   private draw(e: vscode.TextEditor) {
     if (!isOrg(e.document)) return;
-    const on = vscode.workspace.getConfiguration('org').get<boolean>('prettyBullets');
+    const c = vscode.workspace.getConfiguration('org', e.document), on = c.get<boolean>('prettyBullets');
     const hide: vscode.Range[] = [];
     const marks: vscode.Range[][] = this.marks.map(() => []);
     if (on) for (const r of e.visibleRanges) for (let i = Math.max(0, r.start.line - 20); i <= Math.min(e.document.lineCount - 1, r.end.line + 20); i++) {
@@ -59,8 +71,21 @@ export class Bullets implements vscode.Disposable {
       if (n > 1) hide.push(new vscode.Range(i, 0, i, n - 1));
       marks[(n - 1) % marks.length].push(new vscode.Range(i, n - 1, i, n));
     }
+    const shifted = new Map<vscode.TextEditorDecorationType, vscode.Range[]>();
+    if (c.get<boolean>('indent')) {
+      const doc = this.files.parse(e.document);
+      for (const r of e.visibleRanges) for (let i = Math.max(0, r.start.line - 20); i <= Math.min(e.document.lineCount - 1, r.end.line + 20); i++) {
+        const columns = indentAt(doc, i), n = doc.lines[i].length;
+        if (!columns || !n) continue;
+        const short = n < 60 || doc.lines[i][0] === '*';
+        const d = this.shift(short ? 'margin' : 'slide', columns);
+        if (!shifted.has(d)) shifted.set(d, []);
+        shifted.get(d)!.push(new vscode.Range(i, 0, i, short ? 1 : n));
+      }
+    }
+    for (const d of this.shifts.values()) e.setDecorations(d, shifted.get(d) ?? []);
     e.setDecorations(this.hidden, hide);
     this.marks.forEach((d, i) => e.setDecorations(d, marks[i]));
   }
-  dispose() { clearTimeout(this.timer); this.subs.forEach(s => s.dispose()); this.hidden.dispose(); this.marks.forEach(m => m.dispose()); }
+  dispose() { clearTimeout(this.timer); this.subs.forEach(s => s.dispose()); this.hidden.dispose(); this.marks.forEach(m => m.dispose()); this.shifts.forEach(d => d.dispose()); }
 }

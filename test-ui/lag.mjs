@@ -15,7 +15,7 @@ const measure = async f => {
   const t = await page.evaluate(() => window.__t); await keys(page, 'esc', 200); await keys(page, 'u', 200);
   return t;
 };
-for (let r = 0; r < 2; r++) for (const f of ['big.txt', 'big.org']) { const t = await measure(f); console.log(`${f}: ${t.length} keys, median ${q(t, 0.5).toFixed(0)} ms, 95% under ${q(t, 0.95).toFixed(0)} ms, worst ${q(t, 0.999).toFixed(0)} ms`); }
+for (const f of ['big.txt', 'big.org']) { const t = await measure(f); console.log(`${f}: ${t.length} keys, median ${q(t, 0.5).toFixed(0)} ms, 95% under ${q(t, 0.95).toFixed(0)} ms, worst ${q(t, 0.999).toFixed(0)} ms`); }
 await keys(page, 'space m c R', 20);
 const t0 = Date.now(); await page.waitForFunction(() => document.querySelector('.editor-group-container.active .view-lines').textContent.replace(/\u00a0/g, ' ').includes('Clock summary at'), null, { timeout: 20000 }); console.log('clock table on screen after', Date.now() - t0, 'ms');
 await stop();

@@ -1,7 +1,7 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "scott-local",
   "description": "Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
@@ -102,7 +102,7 @@
     {
       "command": "org.toggleCheckbox",
       "title": "Toggle Checkbox",
-      "keys": "SPC m x"
+      "keys": "SPC m x   RET"
     },
     {
       "command": "org.promoteSubtree",
@@ -125,6 +125,16 @@
       "keys": "M-l"
     },
     {
+      "command": "org.shiftRight",
+      "title": "Demote Heading, With Its Subtree if Folded",
+      "keys": "> >"
+    },
+    {
+      "command": "org.shiftLeft",
+      "title": "Promote Heading, With Its Subtree if Folded",
+      "keys": "< <"
+    },
+    {
       "command": "org.moveSubtreeDown",
       "title": "Move Subtree Down",
       "keys": "SPC m s j   M-j"
@@ -136,13 +146,28 @@
     },
     {
       "command": "org.insertHeadingBelow",
-      "title": "Insert Heading Below",
+      "title": "Insert List Item or Heading Below",
       "keys": "C-RET   Cmd-RET"
     },
     {
       "command": "org.insertHeadingAbove",
-      "title": "Insert Heading Above",
+      "title": "Insert List Item or Heading Above",
       "keys": "C-S-RET   Cmd-S-RET"
+    },
+    {
+      "command": "org.enter",
+      "title": "Remove an Empty Bullet",
+      "keys": "RET"
+    },
+    {
+      "command": "org.halfPageDown",
+      "title": "Half a Page Down, Over Folds",
+      "keys": "C-d"
+    },
+    {
+      "command": "org.halfPageUp",
+      "title": "Half a Page Up, Over Folds",
+      "keys": "C-u"
     },
     {
       "command": "org.right",
@@ -277,6 +302,11 @@
           "default": true,
           "description": "Use Space as the Doom leader key in org files (Vim normal mode)."
         },
+        "org.indent": {
+          "type": "boolean",
+          "default": true,
+          "description": "Indent text on screen to match its heading, like org-indent-mode. The file is not changed."
+        },
         "org.prettyBullets": {
           "type": "boolean",
           "default": true,
@@ -287,7 +317,8 @@
     "configurationDefaults": {
       "[org]": {
         "editor.semanticHighlighting.enabled": true,
-        "editor.wordWrap": "on",
+        "editor.wordWrap": "bounded",
+        "editor.wordWrapColumn": 100,
         "editor.foldingMaximumRegions": 50000,
         "editor.quickSuggestions": {
           "other": "off",
@@ -409,6 +440,16 @@
         "category": "Org"
       },
       {
+        "command": "org.shiftRight",
+        "title": "Demote Heading, With Its Subtree if Folded",
+        "category": "Org"
+      },
+      {
+        "command": "org.shiftLeft",
+        "title": "Promote Heading, With Its Subtree if Folded",
+        "category": "Org"
+      },
+      {
         "command": "org.moveSubtreeDown",
         "title": "Move Subtree Down",
         "category": "Org"
@@ -420,12 +461,27 @@
       },
       {
         "command": "org.insertHeadingBelow",
-        "title": "Insert Heading Below",
+        "title": "Insert List Item or Heading Below",
         "category": "Org"
       },
       {
         "command": "org.insertHeadingAbove",
-        "title": "Insert Heading Above",
+        "title": "Insert List Item or Heading Above",
+        "category": "Org"
+      },
+      {
+        "command": "org.enter",
+        "title": "Remove an Empty Bullet",
+        "category": "Org"
+      },
+      {
+        "command": "org.halfPageDown",
+        "title": "Half a Page Down, Over Folds",
+        "category": "Org"
+      },
+      {
+        "command": "org.halfPageUp",
+        "title": "Half a Page Up, Over Folds",
         "category": "Org"
       },
       {
@@ -541,6 +597,14 @@
           "when": "editorLangId == org"
         },
         {
+          "command": "org.shiftRight",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.shiftLeft",
+          "when": "editorLangId == org"
+        },
+        {
           "command": "org.moveSubtreeDown",
           "when": "editorLangId == org"
         },
@@ -554,6 +618,18 @@
         },
         {
           "command": "org.insertHeadingAbove",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.enter",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.halfPageDown",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.halfPageUp",
           "when": "editorLangId == org"
         },
         {
@@ -1062,6 +1138,733 @@
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
+        "key": "alt+space m c i",
+        "command": "org.clockIn",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m c o",
+        "command": "org.clockOut",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m c c",
+        "command": "org.clockCancel",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m c g",
+        "command": "org.clockGoto",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m c shift+i",
+        "command": "org.clockInLast",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m c l",
+        "command": "org.clockToggleLast",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m c shift+r",
+        "command": "org.clockTable",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t enter",
+        "command": "org.todo",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m q",
+        "command": "org.tags",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m d s",
+        "command": "org.schedule",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m d d",
+        "command": "org.deadline",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m d t",
+        "command": "org.timestamp",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m d shift+t",
+        "command": "org.timestampInactive",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m d i",
+        "command": "org.timestampNow",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m x",
+        "command": "org.toggleCheckbox",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m s h",
+        "command": "org.promoteSubtree",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m s l",
+        "command": "org.demoteSubtree",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m s j",
+        "command": "org.moveSubtreeDown",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m s k",
+        "command": "org.moveSubtreeUp",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m shift+/",
+        "command": "org.showKeys",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t a",
+        "command": "org.todoKey",
+        "args": {
+          "key": "a",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+a",
+        "command": "org.todoKey",
+        "args": {
+          "key": "A",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t b",
+        "command": "org.todoKey",
+        "args": {
+          "key": "b",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+b",
+        "command": "org.todoKey",
+        "args": {
+          "key": "B",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t c",
+        "command": "org.todoKey",
+        "args": {
+          "key": "c",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+c",
+        "command": "org.todoKey",
+        "args": {
+          "key": "C",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t d",
+        "command": "org.todoKey",
+        "args": {
+          "key": "d",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+d",
+        "command": "org.todoKey",
+        "args": {
+          "key": "D",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t e",
+        "command": "org.todoKey",
+        "args": {
+          "key": "e",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+e",
+        "command": "org.todoKey",
+        "args": {
+          "key": "E",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t f",
+        "command": "org.todoKey",
+        "args": {
+          "key": "f",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+f",
+        "command": "org.todoKey",
+        "args": {
+          "key": "F",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t g",
+        "command": "org.todoKey",
+        "args": {
+          "key": "g",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+g",
+        "command": "org.todoKey",
+        "args": {
+          "key": "G",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t h",
+        "command": "org.todoKey",
+        "args": {
+          "key": "h",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+h",
+        "command": "org.todoKey",
+        "args": {
+          "key": "H",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t i",
+        "command": "org.todoKey",
+        "args": {
+          "key": "i",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+i",
+        "command": "org.todoKey",
+        "args": {
+          "key": "I",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t j",
+        "command": "org.todoKey",
+        "args": {
+          "key": "j",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+j",
+        "command": "org.todoKey",
+        "args": {
+          "key": "J",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t k",
+        "command": "org.todoKey",
+        "args": {
+          "key": "k",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+k",
+        "command": "org.todoKey",
+        "args": {
+          "key": "K",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t l",
+        "command": "org.todoKey",
+        "args": {
+          "key": "l",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+l",
+        "command": "org.todoKey",
+        "args": {
+          "key": "L",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t m",
+        "command": "org.todoKey",
+        "args": {
+          "key": "m",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+m",
+        "command": "org.todoKey",
+        "args": {
+          "key": "M",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t n",
+        "command": "org.todoKey",
+        "args": {
+          "key": "n",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+n",
+        "command": "org.todoKey",
+        "args": {
+          "key": "N",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t o",
+        "command": "org.todoKey",
+        "args": {
+          "key": "o",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+o",
+        "command": "org.todoKey",
+        "args": {
+          "key": "O",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t p",
+        "command": "org.todoKey",
+        "args": {
+          "key": "p",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+p",
+        "command": "org.todoKey",
+        "args": {
+          "key": "P",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t q",
+        "command": "org.todoKey",
+        "args": {
+          "key": "q",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+q",
+        "command": "org.todoKey",
+        "args": {
+          "key": "Q",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t r",
+        "command": "org.todoKey",
+        "args": {
+          "key": "r",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+r",
+        "command": "org.todoKey",
+        "args": {
+          "key": "R",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t s",
+        "command": "org.todoKey",
+        "args": {
+          "key": "s",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+s",
+        "command": "org.todoKey",
+        "args": {
+          "key": "S",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t t",
+        "command": "org.todoKey",
+        "args": {
+          "key": "t",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+t",
+        "command": "org.todoKey",
+        "args": {
+          "key": "T",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t u",
+        "command": "org.todoKey",
+        "args": {
+          "key": "u",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+u",
+        "command": "org.todoKey",
+        "args": {
+          "key": "U",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t v",
+        "command": "org.todoKey",
+        "args": {
+          "key": "v",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+v",
+        "command": "org.todoKey",
+        "args": {
+          "key": "V",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t w",
+        "command": "org.todoKey",
+        "args": {
+          "key": "w",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+w",
+        "command": "org.todoKey",
+        "args": {
+          "key": "W",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t x",
+        "command": "org.todoKey",
+        "args": {
+          "key": "x",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+x",
+        "command": "org.todoKey",
+        "args": {
+          "key": "X",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t y",
+        "command": "org.todoKey",
+        "args": {
+          "key": "y",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+y",
+        "command": "org.todoKey",
+        "args": {
+          "key": "Y",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t z",
+        "command": "org.todoKey",
+        "args": {
+          "key": "z",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t shift+z",
+        "command": "org.todoKey",
+        "args": {
+          "key": "Z",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 0",
+        "command": "org.todoKey",
+        "args": {
+          "key": "0",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 1",
+        "command": "org.todoKey",
+        "args": {
+          "key": "1",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 2",
+        "command": "org.todoKey",
+        "args": {
+          "key": "2",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 3",
+        "command": "org.todoKey",
+        "args": {
+          "key": "3",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 4",
+        "command": "org.todoKey",
+        "args": {
+          "key": "4",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 5",
+        "command": "org.todoKey",
+        "args": {
+          "key": "5",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 6",
+        "command": "org.todoKey",
+        "args": {
+          "key": "6",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 7",
+        "command": "org.todoKey",
+        "args": {
+          "key": "7",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 8",
+        "command": "org.todoKey",
+        "args": {
+          "key": "8",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t 9",
+        "command": "org.todoKey",
+        "args": {
+          "key": "9",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m t space",
+        "command": "org.todoKey",
+        "args": {
+          "key": " ",
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
         "key": "space space",
         "command": "workbench.action.quickOpen",
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
@@ -1151,9 +1954,25 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
       },
       {
+        "key": "ctrl+c ctrl+x ctrl+i",
+        "command": "org.clockIn",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "ctrl+c ctrl+x ctrl+o",
         "command": "org.clockOut",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+x ctrl+o",
+        "command": "org.clockOut",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "ctrl+c ctrl+x ctrl+j",
@@ -1161,9 +1980,25 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
       },
       {
+        "key": "ctrl+c ctrl+x ctrl+j",
+        "command": "org.clockGoto",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "ctrl+c ctrl+c",
         "command": "org.ctrlCCtrlC",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+c",
+        "command": "org.ctrlCCtrlC",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "ctrl+c ctrl+t",
@@ -1171,9 +2006,25 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
       },
       {
+        "key": "ctrl+c ctrl+t",
+        "command": "org.todo",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "ctrl+c ctrl+q",
         "command": "org.tags",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+q",
+        "command": "org.tags",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "ctrl+c ctrl+s",
@@ -1181,9 +2032,25 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
       },
       {
+        "key": "ctrl+c ctrl+s",
+        "command": "org.schedule",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "ctrl+c ctrl+d",
         "command": "org.deadline",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+d",
+        "command": "org.deadline",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "ctrl+c .",
@@ -1191,9 +2058,30 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
       },
       {
+        "key": "ctrl+c .",
+        "command": "org.timestamp",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "enter",
+        "command": "org.toggleCheckbox",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onCheckbox && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
+      },
+      {
         "key": "alt+shift+h",
         "command": "org.promoteSubtree",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+shift+h",
+        "command": "org.promoteSubtree",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "alt+shift+l",
@@ -1201,9 +2089,25 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
       },
       {
+        "key": "alt+shift+l",
+        "command": "org.demoteSubtree",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "alt+h",
         "command": "org.promote",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+h",
+        "command": "org.promote",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "alt+l",
@@ -1211,9 +2115,35 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
       },
       {
+        "key": "alt+l",
+        "command": "org.demote",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "shift+. shift+.",
+        "command": "org.shiftRight",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
+      },
+      {
+        "key": "shift+, shift+,",
+        "command": "org.shiftLeft",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
+      },
+      {
         "key": "alt+j",
         "command": "org.moveSubtreeDown",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+j",
+        "command": "org.moveSubtreeDown",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "alt+k",
@@ -1221,9 +2151,25 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
       },
       {
+        "key": "alt+k",
+        "command": "org.moveSubtreeUp",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "ctrl+enter",
         "command": "org.insertHeadingBelow",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+enter",
+        "command": "org.insertHeadingBelow",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "ctrl+enter",
@@ -1232,7 +2178,30 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
       },
       {
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "command": "org.insertHeadingBelow",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "ctrl+shift+enter",
+        "command": "org.insertHeadingAbove",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+shift+enter",
+        "command": "org.insertHeadingAbove",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+shift+enter",
+        "mac": "cmd+shift+enter",
         "command": "org.insertHeadingAbove",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
       },
@@ -1240,7 +2209,28 @@
         "key": "ctrl+shift+enter",
         "mac": "cmd+shift+enter",
         "command": "org.insertHeadingAbove",
-        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "enter",
+        "command": "org.enter",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onEmptyItem && vim.mode == 'Insert' && !suggestWidgetVisible",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+d",
+        "command": "org.halfPageDown",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
+      },
+      {
+        "key": "ctrl+u",
+        "command": "org.halfPageUp",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
       },
       {
         "key": "shift+right",

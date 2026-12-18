@@ -1,5 +1,6 @@
 import { Buffer, Edit, OrgError } from './buffer';
 import { Doc, indentOf, Drawer } from './parse';
+import { reparse } from './log';
 import { cookieText, countChildren } from './todo';
 
 /** Add or remove stars on a heading and everything under it. */
@@ -87,37 +88,119 @@ function itemsIn(lines: readonly string[], from: number, to: number): Item[] {
 
 export const isCheckbox = (line: string) => !!ITEM.exec(line)?.[3];
 
-/** Tick or untick a checkbox, then update the boxes and cookies above it. */
-export function toggleCheckbox(doc: Doc, line: number): Edit[] {
+const region = (doc: Doc, line: number): [number, number] => {
   const h = doc.headingAt(line);
-  const from = h ? h.line + 1 : 0, to = h ? h.end : doc.headings[0]?.line ?? doc.end;
-  const roots = itemsIn(doc.lines, from, to);
-  const all: Item[] = [];
-  const walk = (xs: Item[]) => xs.forEach(x => { all.push(x); walk(x.children); });
-  walk(roots);
-  const item = all.find(x => x.line === line);
-  if (item?.box === undefined) throw new OrgError('There is no checkbox on this line');
-  const boxes = (x: Item): Item[] => x.children.filter(c => c.box !== undefined);
-  if (boxes(item).length) throw new OrgError('This box follows the ones below it; tick those instead');
-  item.box = item.box === 'X' ? ' ' : 'X';
-  for (let p = item.parent; p; p = p.parent) {
-    const below = boxes(p);
+  return [h ? h.line + 1 : 0, h ? h.end : doc.headings[0]?.line ?? doc.end];
+};
+const flat = (xs: Item[]): Item[] => xs.flatMap(x => [x, ...flat(x.children)]);
+const boxes = (xs: Item[]) => xs.filter(c => c.box !== undefined);
+const count = (xs: Item[]): [number, number] => [boxes(xs).filter(x => x.box === 'X').length, boxes(xs).length];
+
+/** Bring the boxes above an item, and every [2/5] or [40%] around it, up to date. */
+function recount(b: Buffer, doc: Doc, line: number, roots: Item[], from?: Item) {
+  for (let p = from; p; p = p.parent) {
+    const below = boxes(p.children);
     if (p.box === undefined || !below.length) continue;
     p.box = below.every(c => c.box === 'X') ? 'X' : below.every(c => c.box === ' ') ? ' ' : '-';
   }
-  const b = new Buffer(doc.lines);
-  const count = (xs: Item[]): [number, number] => { const c = xs.filter(x => x.box !== undefined); return [c.filter(x => x.box === 'X').length, c.length]; };
-  for (const x of all) {
-    let l = doc.lines[x.line];
+  for (const x of flat(roots)) {
+    const was = b.line(x.line);
+    let l = was;
     if (x.box !== undefined) l = l.replace(ITEM, s => s.replace(/\[[ X-]\]$/, `[${x.box}]`));
     l = l.replace(/\[(?:\d*%|\d*\/\d*)\]/g, c => cookieText(c, count(x.children)));
-    if (l !== doc.lines[x.line]) b.set(x.line, l);
+    if (l !== was) b.set(x.line, l);
   }
+  const h = doc.headingAt(line);
   if (h && !countChildren(h)[1]) {
-    const was = doc.lines[h.line], is = was.replace(/\[(?:\d*%|\d*\/\d*)\]/g, c => cookieText(c, count(roots)));
+    const was = b.line(h.line), is = was.replace(/\[(?:\d*%|\d*\/\d*)\]/g, c => cookieText(c, count(roots)));
     if (is !== was) b.set(h.line, is);
   }
+}
+
+/** Tick or untick a checkbox, then update the boxes and cookies above it. */
+export function toggleCheckbox(doc: Doc, line: number): Edit[] {
+  const roots = itemsIn(doc.lines, ...region(doc, line));
+  const item = flat(roots).find(x => x.line === line);
+  if (item?.box === undefined) throw new OrgError('There is no checkbox on this line');
+  if (boxes(item.children).length) throw new OrgError('This box follows the ones below it; tick those instead');
+  item.box = item.box === 'X' ? ' ' : 'X';
+  const b = new Buffer(doc.lines);
+  recount(b, doc, line, roots, item.parent);
   return b.edits();
+}
+
+// ---- List items ------------------------------------------------------------
+
+const EMPTY_ITEM = /^[ \t]*(?:[-+]|\d+[.)]|(?<=[ \t])\*)[ \t]+(?:\[[ X-]\][ \t]*)?$/;
+/** A bullet with nothing after it. */
+export const isEmptyItem = (line: string) => EMPTY_ITEM.test(line);
+
+/** First line after an item and everything inside it, without blank lines at the end. */
+function endOf(lines: readonly string[], item: Item, to: number): number {
+  let end = item.line + 1;
+  for (let i = end; i < to; i++) {
+    if (!lines[i].trim()) continue;
+    if (widthOf(indentOf(lines[i])) <= item.indent) break;
+    end = i + 1;
+  }
+  return end;
+}
+/** The innermost list item a line belongs to. */
+function itemAt(doc: Doc, line: number, roots: Item[], to: number): Item | undefined {
+  if (doc.verbatim(line)) return undefined;
+  return flat(roots).filter(x => x.line <= line && line < endOf(doc.lines, x, to)).pop();
+}
+
+/** In a list, a new item after this one (or before it). Undefined when the line isn't in a list. */
+export function insertItem(doc: Doc, line: number, above: boolean): { edits: Edit[]; line: number; ch: number } | undefined {
+  const [from, to] = region(doc, line);
+  const item = itemAt(doc, line, itemsIn(doc.lines, from, to), to);
+  if (!item) return undefined;
+  const siblings = item.parent?.children ?? itemsIn(doc.lines, from, to);
+  const me = siblings.findIndex(x => x.line === item.line);
+  const [, indent, bullet] = ITEM.exec(doc.lines[item.line])!;
+  const spaced = [[siblings[me - 1], item], [item, siblings[me + 1]]].some(([a, z]) => a && z && a.indent === z.indent && z.line - endOf(doc.lines, a, to) === 1);
+  const b = new Buffer(doc.lines);
+  const at = above ? item.line : endOf(doc.lines, item, to);
+  const n = /^(\d+)([.)])$/.exec(bullet);
+  const text = `${indent}${n ? `${Number(n[1]) + (above ? 0 : 1)}${n[2]}` : bullet} ${item.box !== undefined ? '[ ] ' : ''}`;
+  // Number the items after the new one again, as far as the list runs without a break.
+  if (n) {
+    let next = Number(n[1]) + (above ? 1 : 2), last = item;
+    for (const x of siblings.slice(above ? me : me + 1)) {
+      const m = /^([ \t]*)\d+([.)])/.exec(doc.lines[x.line]);
+      if (!m || x.indent !== item.indent || (x !== last && x.line - endOf(doc.lines, last, to) > 1)) break;
+      b.set(x.line, `${m[1]}${next++}${m[2]}` + doc.lines[x.line].slice(m[0].length));
+      last = x;
+    }
+  }
+  b.insert(at, ...(spaced && !above ? [''] : []), text, ...(spaced && above ? [''] : []));
+  const row = at + (spaced && !above ? 1 : 0);
+  if (item.box !== undefined) refreshBoxes(b, doc, row);
+  return { edits: b.edits(), line: row, ch: text.length };
+}
+function refreshBoxes(b: Buffer, doc: Doc, line: number) {
+  const now = reparse(b, doc.config);
+  const roots = itemsIn(now.lines, ...region(now, line));
+  const item = flat(roots).find(x => x.line === line);
+  recount(b, now, line, roots, item?.parent);
+}
+
+/** Enter on an empty bullet: take the bullet away. */
+export function clearItem(doc: Doc, line: number): Edit[] {
+  const parent = flat(itemsIn(doc.lines, ...region(doc, line))).find(x => x.line === line)?.parent?.line;
+  const b = new Buffer(doc.lines);
+  b.set(line, '');
+  const now = reparse(b, doc.config);
+  const roots = itemsIn(now.lines, ...region(now, line));
+  recount(b, now, line, roots, flat(roots).find(x => x.line === parent));
+  return b.edits();
+}
+
+/** How many columns org-indent-mode would shift a line: text lines up with its heading's title. */
+export function indentAt(doc: Doc, line: number): number {
+  const h = doc.headingAt(line);
+  return !h ? 0 : h.line === line ? h.level - 1 : 2 * h.level;
 }
 
 // ---- Folding ---------------------------------------------------------------
