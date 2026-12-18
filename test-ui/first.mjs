@@ -1,0 +1,11 @@
+import { start, write, read, open, keys, visible, status, sleep } from './lib.mjs';
+import fs from 'node:fs';
+write('a.org', '* TODO Alpha\nbody a\n** Beta\nbody b\n*** Gamma\nbody g\n* DONE Delta\nbody d\n');
+const org = fs.readFileSync('/home/claude/orgcode/packages/vscode/media/orgmode.jsonc', 'utf8').replace(/"agendaFiles": \[[^\]]*\]/, '"agendaFiles": ["~/ws/"]');
+const { page, stop } = await start({ org });
+await open(page, 'a.org');
+console.log('opened:', await visible(page)); console.log(await status(page));
+await keys(page, 'tab'); await sleep(500); console.log('tab:', await visible(page));
+await keys(page, 'space m c i'); await sleep(900); console.log(read('a.org')); console.log(await status(page));
+await page.screenshot({ path: '/tmp/s1.png' });
+await stop();

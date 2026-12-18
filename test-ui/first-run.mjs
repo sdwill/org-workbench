@@ -1,0 +1,11 @@
+import { start, write, open, sleep, HOME, WS } from './lib.mjs';
+import fs from 'node:fs';
+fs.rmSync(WS, { recursive: true, force: true }); write('a.org', '* TODO x\n');
+const { page, stop } = await start({ settings: { 'vim.foldfix': false } });
+await open(page, 'a.org'); await sleep(1200);
+const toast = () => page.evaluate(() => [...document.querySelectorAll('.notification-toast')].map(t => t.textContent));
+console.log(await toast()); await page.click('.notification-toast .monaco-button:has-text("Create")'); await sleep(1500);
+console.log('settings created:', fs.existsSync(HOME + '/.config/orgmode/orgmode.jsonc'), await page.title(), await toast());
+await page.click('.notification-toast .monaco-button:has-text("Turn on")'); await sleep(800);
+console.log('foldfix:', JSON.parse(fs.readFileSync(HOME + '/.local/share/code-server/User/settings.json'))['vim.foldfix']);
+await page.screenshot({ path: '/tmp/settings.png' }); await stop();

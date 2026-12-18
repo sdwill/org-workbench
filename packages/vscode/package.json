@@ -1,0 +1,1277 @@
+{
+  "name": "org-workbench",
+  "displayName": "Org Workbench",
+  "version": "0.1.0",
+  "publisher": "scott-local",
+  "description": "Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "orgKeys": [
+    {
+      "command": "org.clockIn",
+      "title": "Clock In",
+      "keys": "SPC m c i   C-c C-x C-i"
+    },
+    {
+      "command": "org.clockOut",
+      "title": "Clock Out",
+      "keys": "SPC m c o   C-c C-x C-o"
+    },
+    {
+      "command": "org.clockCancel",
+      "title": "Cancel Clock",
+      "keys": "SPC m c c"
+    },
+    {
+      "command": "org.clockGoto",
+      "title": "Go to Running Clock",
+      "keys": "SPC m c g   C-c C-x C-j"
+    },
+    {
+      "command": "org.clockInLast",
+      "title": "Clock Into Last Task",
+      "keys": "SPC m c I"
+    },
+    {
+      "command": "org.clockToggleLast",
+      "title": "Clock Out, or Back Into Last Task",
+      "keys": "SPC m c l"
+    },
+    {
+      "command": "org.clockTable",
+      "title": "Insert Clock Table",
+      "keys": "SPC m c R"
+    },
+    {
+      "command": "org.ctrlCCtrlC",
+      "title": "Update the Thing at the Cursor",
+      "keys": "C-c C-c"
+    },
+    {
+      "command": "org.todo",
+      "title": "Set TODO State…",
+      "keys": "SPC m t + state key   SPC m t RET   C-c C-t"
+    },
+    {
+      "command": "org.tags",
+      "title": "Set Tags…",
+      "keys": "SPC m q   C-c C-q"
+    },
+    {
+      "command": "org.schedule",
+      "title": "Schedule…",
+      "keys": "SPC m d s   C-c C-s"
+    },
+    {
+      "command": "org.deadline",
+      "title": "Set Deadline…",
+      "keys": "SPC m d d   C-c C-d"
+    },
+    {
+      "command": "org.timestamp",
+      "title": "Insert Active Timestamp…",
+      "keys": "SPC m d t   C-c ."
+    },
+    {
+      "command": "org.timestampInactive",
+      "title": "Insert Inactive Timestamp…",
+      "keys": "SPC m d T"
+    },
+    {
+      "command": "org.timestampNow",
+      "title": "Insert Current Date and Time",
+      "keys": "SPC m d i"
+    },
+    {
+      "command": "org.toggleCheckbox",
+      "title": "Toggle Checkbox",
+      "keys": "SPC m x"
+    },
+    {
+      "command": "org.promoteSubtree",
+      "title": "Promote Subtree",
+      "keys": "SPC m s h   M-S-h"
+    },
+    {
+      "command": "org.demoteSubtree",
+      "title": "Demote Subtree",
+      "keys": "SPC m s l   M-S-l"
+    },
+    {
+      "command": "org.promote",
+      "title": "Promote Heading Only",
+      "keys": "M-h"
+    },
+    {
+      "command": "org.demote",
+      "title": "Demote Heading Only",
+      "keys": "M-l"
+    },
+    {
+      "command": "org.moveSubtreeDown",
+      "title": "Move Subtree Down",
+      "keys": "SPC m s j   M-j"
+    },
+    {
+      "command": "org.moveSubtreeUp",
+      "title": "Move Subtree Up",
+      "keys": "SPC m s k   M-k"
+    },
+    {
+      "command": "org.insertHeadingBelow",
+      "title": "Insert Heading Below",
+      "keys": "C-RET   Cmd-RET"
+    },
+    {
+      "command": "org.insertHeadingAbove",
+      "title": "Insert Heading Above",
+      "keys": "C-S-RET   Cmd-S-RET"
+    },
+    {
+      "command": "org.right",
+      "title": "Next State, or One Day Later",
+      "keys": "S-right"
+    },
+    {
+      "command": "org.left",
+      "title": "Previous State, or One Day Earlier",
+      "keys": "S-left"
+    },
+    {
+      "command": "org.up",
+      "title": "Increase the Date Part at the Cursor",
+      "keys": "S-up"
+    },
+    {
+      "command": "org.down",
+      "title": "Decrease the Date Part at the Cursor",
+      "keys": "S-down"
+    },
+    {
+      "command": "org.cycle",
+      "title": "Fold or Unfold Here",
+      "keys": "Tab"
+    },
+    {
+      "command": "org.globalCycle",
+      "title": "Fold or Unfold the Whole File",
+      "keys": "S-Tab"
+    },
+    {
+      "command": "org.showKeys",
+      "title": "Show Keys",
+      "keys": "SPC m ?"
+    }
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "org",
+        "aliases": [
+          "Org",
+          "org"
+        ],
+        "extensions": [
+          ".org",
+          ".org_archive"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "jsonc",
+        "filenames": [
+          "orgmode.jsonc"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "org",
+        "scopeName": "text.org",
+        "path": "./syntaxes/org.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.python": "python",
+          "meta.embedded.block.shellscript": "shellscript",
+          "meta.embedded.block.latex": "latex",
+          "meta.embedded.block.json": "json",
+          "meta.embedded.block.matlab": "matlab",
+          "meta.embedded.block.c": "c"
+        }
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": "orgmode.jsonc",
+        "url": "./orgmode.schema.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "orgTodo",
+        "description": "An unfinished TODO state"
+      },
+      {
+        "id": "orgDone",
+        "description": "A finished TODO state"
+      },
+      {
+        "id": "orgDoneTitle",
+        "description": "The headline of a finished task"
+      },
+      {
+        "id": "orgPriority",
+        "description": "A priority such as [#A]"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "org",
+        "scopes": {
+          "orgTodo": [
+            "keyword.other.todo.org",
+            "keyword.control",
+            "keyword"
+          ],
+          "orgDone": [
+            "comment.done.org",
+            "comment"
+          ],
+          "orgDoneTitle": [
+            "comment.done.org",
+            "comment"
+          ],
+          "orgPriority": [
+            "constant.numeric"
+          ]
+        }
+      }
+    ],
+    "configuration": {
+      "title": "Org Workbench",
+      "properties": {
+        "org.settingsFile": {
+          "type": "string",
+          "default": "~/.config/orgmode/orgmode.jsonc",
+          "scope": "machine-overridable",
+          "markdownDescription": "File with your org settings: TODO states, agenda files, logging and clocking. Keep it in your dotfiles. Run **Org: Open Org Settings File** to create it."
+        },
+        "org.leaderKeys": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use Space as the Doom leader key in org files (Vim normal mode)."
+        },
+        "org.prettyBullets": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show headline stars as bullets, like org-bullets."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[org]": {
+        "editor.semanticHighlighting.enabled": true,
+        "editor.wordWrap": "on",
+        "editor.foldingMaximumRegions": 50000,
+        "editor.quickSuggestions": {
+          "other": "off",
+          "comments": "off",
+          "strings": "off"
+        },
+        "editor.wordBasedSuggestions": "off",
+        "editor.bracketPairColorization.enabled": false,
+        "editor.autoClosingBrackets": "never",
+        "editor.insertSpaces": true,
+        "editor.tabSize": 2,
+        "editor.detectIndentation": false
+      }
+    },
+    "commands": [
+      {
+        "command": "org.clockIn",
+        "title": "Clock In",
+        "category": "Org"
+      },
+      {
+        "command": "org.clockOut",
+        "title": "Clock Out",
+        "category": "Org"
+      },
+      {
+        "command": "org.clockCancel",
+        "title": "Cancel Clock",
+        "category": "Org"
+      },
+      {
+        "command": "org.clockGoto",
+        "title": "Go to Running Clock",
+        "category": "Org"
+      },
+      {
+        "command": "org.clockInLast",
+        "title": "Clock Into Last Task",
+        "category": "Org"
+      },
+      {
+        "command": "org.clockToggleLast",
+        "title": "Clock Out, or Back Into Last Task",
+        "category": "Org"
+      },
+      {
+        "command": "org.clockTable",
+        "title": "Insert Clock Table",
+        "category": "Org"
+      },
+      {
+        "command": "org.ctrlCCtrlC",
+        "title": "Update the Thing at the Cursor",
+        "category": "Org"
+      },
+      {
+        "command": "org.updateTables",
+        "title": "Update All Clock Tables in File",
+        "category": "Org"
+      },
+      {
+        "command": "org.todo",
+        "title": "Set TODO State…",
+        "category": "Org"
+      },
+      {
+        "command": "org.tags",
+        "title": "Set Tags…",
+        "category": "Org"
+      },
+      {
+        "command": "org.schedule",
+        "title": "Schedule…",
+        "category": "Org"
+      },
+      {
+        "command": "org.deadline",
+        "title": "Set Deadline…",
+        "category": "Org"
+      },
+      {
+        "command": "org.timestamp",
+        "title": "Insert Active Timestamp…",
+        "category": "Org"
+      },
+      {
+        "command": "org.timestampInactive",
+        "title": "Insert Inactive Timestamp…",
+        "category": "Org"
+      },
+      {
+        "command": "org.timestampNow",
+        "title": "Insert Current Date and Time",
+        "category": "Org"
+      },
+      {
+        "command": "org.toggleCheckbox",
+        "title": "Toggle Checkbox",
+        "category": "Org"
+      },
+      {
+        "command": "org.promoteSubtree",
+        "title": "Promote Subtree",
+        "category": "Org"
+      },
+      {
+        "command": "org.demoteSubtree",
+        "title": "Demote Subtree",
+        "category": "Org"
+      },
+      {
+        "command": "org.promote",
+        "title": "Promote Heading Only",
+        "category": "Org"
+      },
+      {
+        "command": "org.demote",
+        "title": "Demote Heading Only",
+        "category": "Org"
+      },
+      {
+        "command": "org.moveSubtreeDown",
+        "title": "Move Subtree Down",
+        "category": "Org"
+      },
+      {
+        "command": "org.moveSubtreeUp",
+        "title": "Move Subtree Up",
+        "category": "Org"
+      },
+      {
+        "command": "org.insertHeadingBelow",
+        "title": "Insert Heading Below",
+        "category": "Org"
+      },
+      {
+        "command": "org.insertHeadingAbove",
+        "title": "Insert Heading Above",
+        "category": "Org"
+      },
+      {
+        "command": "org.right",
+        "title": "Next State, or One Day Later",
+        "category": "Org"
+      },
+      {
+        "command": "org.left",
+        "title": "Previous State, or One Day Earlier",
+        "category": "Org"
+      },
+      {
+        "command": "org.up",
+        "title": "Increase the Date Part at the Cursor",
+        "category": "Org"
+      },
+      {
+        "command": "org.down",
+        "title": "Decrease the Date Part at the Cursor",
+        "category": "Org"
+      },
+      {
+        "command": "org.cycle",
+        "title": "Fold or Unfold Here",
+        "category": "Org"
+      },
+      {
+        "command": "org.globalCycle",
+        "title": "Fold or Unfold the Whole File",
+        "category": "Org"
+      },
+      {
+        "command": "org.openSettings",
+        "title": "Open Org Settings File",
+        "category": "Org"
+      },
+      {
+        "command": "org.showKeys",
+        "title": "Show Keys",
+        "category": "Org"
+      },
+      {
+        "command": "org.setUpVim",
+        "title": "Set Up VSCodeVim for Org",
+        "category": "Org"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "org.clockIn",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.clockTable",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.ctrlCCtrlC",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.updateTables",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.todo",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.tags",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.schedule",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.deadline",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.timestamp",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.timestampInactive",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.timestampNow",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.toggleCheckbox",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.promoteSubtree",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.demoteSubtree",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.promote",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.demote",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.moveSubtreeDown",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.moveSubtreeUp",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.insertHeadingBelow",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.insertHeadingAbove",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.right",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.left",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.up",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.down",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.cycle",
+          "when": "editorLangId == org"
+        },
+        {
+          "command": "org.globalCycle",
+          "when": "editorLangId == org"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "key": "space m c i",
+        "command": "org.clockIn",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m c o",
+        "command": "org.clockOut",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m c c",
+        "command": "org.clockCancel",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m c g",
+        "command": "org.clockGoto",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m c shift+i",
+        "command": "org.clockInLast",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m c l",
+        "command": "org.clockToggleLast",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m c shift+r",
+        "command": "org.clockTable",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t enter",
+        "command": "org.todo",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m q",
+        "command": "org.tags",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m d s",
+        "command": "org.schedule",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m d d",
+        "command": "org.deadline",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m d t",
+        "command": "org.timestamp",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m d shift+t",
+        "command": "org.timestampInactive",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m d i",
+        "command": "org.timestampNow",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m x",
+        "command": "org.toggleCheckbox",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m s h",
+        "command": "org.promoteSubtree",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m s l",
+        "command": "org.demoteSubtree",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m s j",
+        "command": "org.moveSubtreeDown",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m s k",
+        "command": "org.moveSubtreeUp",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m shift+/",
+        "command": "org.showKeys",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t a",
+        "command": "org.todoKey",
+        "args": "a",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+a",
+        "command": "org.todoKey",
+        "args": "A",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t b",
+        "command": "org.todoKey",
+        "args": "b",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+b",
+        "command": "org.todoKey",
+        "args": "B",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t c",
+        "command": "org.todoKey",
+        "args": "c",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+c",
+        "command": "org.todoKey",
+        "args": "C",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t d",
+        "command": "org.todoKey",
+        "args": "d",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+d",
+        "command": "org.todoKey",
+        "args": "D",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t e",
+        "command": "org.todoKey",
+        "args": "e",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+e",
+        "command": "org.todoKey",
+        "args": "E",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t f",
+        "command": "org.todoKey",
+        "args": "f",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+f",
+        "command": "org.todoKey",
+        "args": "F",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t g",
+        "command": "org.todoKey",
+        "args": "g",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+g",
+        "command": "org.todoKey",
+        "args": "G",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t h",
+        "command": "org.todoKey",
+        "args": "h",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+h",
+        "command": "org.todoKey",
+        "args": "H",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t i",
+        "command": "org.todoKey",
+        "args": "i",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+i",
+        "command": "org.todoKey",
+        "args": "I",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t j",
+        "command": "org.todoKey",
+        "args": "j",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+j",
+        "command": "org.todoKey",
+        "args": "J",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t k",
+        "command": "org.todoKey",
+        "args": "k",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+k",
+        "command": "org.todoKey",
+        "args": "K",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t l",
+        "command": "org.todoKey",
+        "args": "l",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+l",
+        "command": "org.todoKey",
+        "args": "L",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t m",
+        "command": "org.todoKey",
+        "args": "m",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+m",
+        "command": "org.todoKey",
+        "args": "M",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t n",
+        "command": "org.todoKey",
+        "args": "n",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+n",
+        "command": "org.todoKey",
+        "args": "N",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t o",
+        "command": "org.todoKey",
+        "args": "o",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+o",
+        "command": "org.todoKey",
+        "args": "O",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t p",
+        "command": "org.todoKey",
+        "args": "p",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+p",
+        "command": "org.todoKey",
+        "args": "P",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t q",
+        "command": "org.todoKey",
+        "args": "q",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+q",
+        "command": "org.todoKey",
+        "args": "Q",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t r",
+        "command": "org.todoKey",
+        "args": "r",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+r",
+        "command": "org.todoKey",
+        "args": "R",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t s",
+        "command": "org.todoKey",
+        "args": "s",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+s",
+        "command": "org.todoKey",
+        "args": "S",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t t",
+        "command": "org.todoKey",
+        "args": "t",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+t",
+        "command": "org.todoKey",
+        "args": "T",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t u",
+        "command": "org.todoKey",
+        "args": "u",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+u",
+        "command": "org.todoKey",
+        "args": "U",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t v",
+        "command": "org.todoKey",
+        "args": "v",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+v",
+        "command": "org.todoKey",
+        "args": "V",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t w",
+        "command": "org.todoKey",
+        "args": "w",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+w",
+        "command": "org.todoKey",
+        "args": "W",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t x",
+        "command": "org.todoKey",
+        "args": "x",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+x",
+        "command": "org.todoKey",
+        "args": "X",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t y",
+        "command": "org.todoKey",
+        "args": "y",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+y",
+        "command": "org.todoKey",
+        "args": "Y",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t z",
+        "command": "org.todoKey",
+        "args": "z",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t shift+z",
+        "command": "org.todoKey",
+        "args": "Z",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 0",
+        "command": "org.todoKey",
+        "args": "0",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 1",
+        "command": "org.todoKey",
+        "args": "1",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 2",
+        "command": "org.todoKey",
+        "args": "2",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 3",
+        "command": "org.todoKey",
+        "args": "3",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 4",
+        "command": "org.todoKey",
+        "args": "4",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 5",
+        "command": "org.todoKey",
+        "args": "5",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 6",
+        "command": "org.todoKey",
+        "args": "6",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 7",
+        "command": "org.todoKey",
+        "args": "7",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 8",
+        "command": "org.todoKey",
+        "args": "8",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t 9",
+        "command": "org.todoKey",
+        "args": "9",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m t space",
+        "command": "org.todoKey",
+        "args": " ",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space space",
+        "command": "workbench.action.quickOpen",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space f f",
+        "command": "workbench.action.files.openFile",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space f s",
+        "command": "workbench.action.files.save",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space b b",
+        "command": "workbench.action.showAllEditors",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space b d",
+        "command": "workbench.action.closeActiveEditor",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space w v",
+        "command": "runCommands",
+        "args": {
+          "commands": [
+            "workbench.action.splitEditorRight",
+            "workbench.action.quickOpen"
+          ]
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space w s",
+        "command": "runCommands",
+        "args": {
+          "commands": [
+            "workbench.action.splitEditorDown",
+            "workbench.action.quickOpen"
+          ]
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space w h",
+        "command": "workbench.action.focusLeftGroup",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space w j",
+        "command": "workbench.action.focusBelowGroup",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space w k",
+        "command": "workbench.action.focusAboveGroup",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space w l",
+        "command": "workbench.action.focusRightGroup",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space w d",
+        "command": "workbench.action.closeGroup",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space backspace",
+        "command": "vim.remap",
+        "args": {
+          "commands": [
+            {
+              "command": ":nohl"
+            }
+          ]
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "ctrl+c ctrl+x ctrl+i",
+        "command": "org.clockIn",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+x ctrl+o",
+        "command": "org.clockOut",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+x ctrl+j",
+        "command": "org.clockGoto",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+c",
+        "command": "org.ctrlCCtrlC",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+t",
+        "command": "org.todo",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+q",
+        "command": "org.tags",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+s",
+        "command": "org.schedule",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+d",
+        "command": "org.deadline",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c .",
+        "command": "org.timestamp",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "alt+shift+h",
+        "command": "org.promoteSubtree",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+shift+l",
+        "command": "org.demoteSubtree",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+h",
+        "command": "org.promote",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+l",
+        "command": "org.demote",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+j",
+        "command": "org.moveSubtreeDown",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "alt+k",
+        "command": "org.moveSubtreeUp",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading"
+      },
+      {
+        "key": "ctrl+enter",
+        "command": "org.insertHeadingBelow",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "command": "org.insertHeadingBelow",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+shift+enter",
+        "command": "org.insertHeadingAbove",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+shift+enter",
+        "mac": "cmd+shift+enter",
+        "command": "org.insertHeadingAbove",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "shift+right",
+        "command": "org.right",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && (org.onHeading || org.onTimestamp) && vim.mode == 'Normal'"
+      },
+      {
+        "key": "shift+left",
+        "command": "org.left",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && (org.onHeading || org.onTimestamp) && vim.mode == 'Normal'"
+      },
+      {
+        "key": "shift+up",
+        "command": "org.up",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onTimestamp && vim.mode == 'Normal'"
+      },
+      {
+        "key": "shift+down",
+        "command": "org.down",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onTimestamp && vim.mode == 'Normal'"
+      },
+      {
+        "key": "tab",
+        "command": "org.cycle",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onFold && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"
+      },
+      {
+        "key": "shift+tab",
+        "command": "org.globalCycle",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"
+      }
+    ]
+  }
+}

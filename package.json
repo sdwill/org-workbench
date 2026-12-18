@@ -1,0 +1,10 @@
+{
+  "name": "org-workbench-repo", "private": true, "version": "0.1.0", "type": "module",
+  "scripts": {
+    "check": "tsc -p packages/core && tsc -p packages/vscode",
+    "test": "npm run check && TZ=America/New_York node packages/core/test/run.mjs",
+    "build": "node packages/vscode/build.mjs",
+    "package": "npm run build && cd packages/vscode && vsce package --no-dependencies --allow-missing-repository --skip-license -o ../../dist/org-workbench.vsix"
+  },
+  "devDependencies": { "@types/node": "^26", "@types/vscode": "1.90.0", "@vscode/vsce": "^4", "esbuild": "^0.28", "typescript": "^7" }
+}

@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+import { commands, general, letters, NORMAL, ORG } from './keys.mjs';
+
+const spaces = [
+  ...commands.filter(c => c[2]).map(([command, , keys]) => ({ key: `space ${keys}`, command, when: NORMAL })),
+  ...letters.map(([key, args]) => ({ key: `space m t ${key}`, command: 'org.todoKey', args, when: NORMAL })),
+  ...general.map(([keys, , command, args]) => ({ key: `space ${keys}`, command, ...(args ? { args } : {}), when: NORMAL })),
+];
+// These come last on purpose: where two extensions bind a key, VS Code prefers the
+// one further down its own list, and Tab and Ctrl+C have to win over VSCodeVim's.
+const direct = commands.flatMap(([command, , , keys]) => (keys ?? []).map(([key, extra, os]) => ({
+  ...(os === 'mac' ? { key, mac: key } : { key }), command, when: [ORG, '!editorReadonly', extra].filter(Boolean).join(' && '),
+}))).map(b => (b.mac ? { key: b.key.replace('cmd', 'ctrl'), ...b, key: b.key.replace('cmd+', 'ctrl+') } : b));
+
+const nice = k => k.split(' ').map(x => x === 'space' ? 'SPC' : x === 'enter' ? 'RET' : x === 'backspace' ? 'DEL' : x === 'shift+/' ? '?' : x === 'shift+tab' ? 'S-Tab' : x === 'tab' ? 'Tab'
+  : /^shift\+[a-z]$/.test(x) ? x[6].toUpperCase() : x.replace(/ctrl\+/, 'C-').replace(/alt\+/, 'M-').replace(/cmd\+/, 'Cmd-').replace(/shift\+/, 'S-').replace('enter', 'RET')).join(' ');
+export const orgKeys = commands.map(([command, title, spc, keys]) => ({
+  command, title, keys: [spc && nice('space ' + spc), ...(keys ?? []).map(k => nice(k[0]))].filter(Boolean).join('   '),
+})).filter(k => k.keys).map(k => (k.command === 'org.todo' ? { ...k, keys: 'SPC m t + state key   ' + k.keys } : k));
+
+const manifest = {
+  name: 'org-workbench', displayName: 'Org Workbench', version: '0.1.0', publisher: 'scott-local',
+  description: 'Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.',
+  license: 'SEE LICENSE IN LICENSE.txt', private: true,
+  engines: { vscode: '^1.90.0' }, categories: ['Programming Languages', 'Other'],
+  main: './dist/extension.js', activationEvents: ['onStartupFinished'],
+  capabilities: { untrustedWorkspaces: { supported: true }, virtualWorkspaces: false },
+  orgKeys,
+  contributes: {
+    languages: [
+      { id: 'org', aliases: ['Org', 'org'], extensions: ['.org', '.org_archive'], configuration: './language-configuration.json' },
+      { id: 'jsonc', filenames: ['orgmode.jsonc'] },
+    ],
+    grammars: [{ language: 'org', scopeName: 'text.org', path: './syntaxes/org.tmLanguage.json', embeddedLanguages: {
+      'meta.embedded.block.python': 'python', 'meta.embedded.block.shellscript': 'shellscript', 'meta.embedded.block.latex': 'latex', 'meta.embedded.block.json': 'json', 'meta.embedded.block.matlab': 'matlab', 'meta.embedded.block.c': 'c' } }],
+    jsonValidation: [{ fileMatch: 'orgmode.jsonc', url: './orgmode.schema.json' }],
+    semanticTokenTypes: [
+      { id: 'orgTodo', description: 'An unfinished TODO state' }, { id: 'orgDone', description: 'A finished TODO state' },
+      { id: 'orgDoneTitle', description: 'The headline of a finished task' }, { id: 'orgPriority', description: 'A priority such as [#A]' },
+    ],
+    semanticTokenScopes: [{ language: 'org', scopes: {
+      orgTodo: ['keyword.other.todo.org', 'keyword.control', 'keyword'], orgDone: ['comment.done.org', 'comment'],
+      orgDoneTitle: ['comment.done.org', 'comment'], orgPriority: ['constant.numeric'] } }],
+    configuration: { title: 'Org Workbench', properties: {
+      'org.settingsFile': { type: 'string', default: '~/.config/orgmode/orgmode.jsonc', scope: 'machine-overridable', markdownDescription: 'File with your org settings: TODO states, agenda files, logging and clocking. Keep it in your dotfiles. Run **Org: Open Org Settings File** to create it.' },
+      'org.leaderKeys': { type: 'boolean', default: true, description: 'Use Space as the Doom leader key in org files (Vim normal mode).' },
+      'org.prettyBullets': { type: 'boolean', default: true, description: 'Show headline stars as bullets, like org-bullets.' },
+    } },
+    configurationDefaults: { '[org]': {
+      'editor.semanticHighlighting.enabled': true, 'editor.wordWrap': 'on', 'editor.foldingMaximumRegions': 50000, 'editor.quickSuggestions': { other: 'off', comments: 'off', strings: 'off' },
+      'editor.wordBasedSuggestions': 'off', 'editor.bracketPairColorization.enabled': false, 'editor.autoClosingBrackets': 'never', 'editor.insertSpaces': true, 'editor.tabSize': 2, 'editor.detectIndentation': false } },
+    commands: commands.map(([command, title]) => ({ command, title, category: 'Org' })),
+    menus: { commandPalette: commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: 'editorLangId == org' })) },
+    keybindings: [...spaces, ...direct],
+  },
+};
+fs.writeFileSync(new URL('package.json', import.meta.url), JSON.stringify(manifest, null, 2) + '\n');
+
+const table = ['| Keys | Action |', '| --- | --- |', ...orgKeys.map(k => `| ${k.keys.split('   ').map(x => '`' + x + '`').join(' or ').replace('`SPC m t + state key`', '`SPC m t` then the state\'s key')} | ${k.title.replace('…', '')} |`),
+  ...general.map(([k, t]) => `| \`${nice('space ' + k)}\` | ${t} |`)].join('\n');
+const readme = new URL('README.md', import.meta.url);
+fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/(<!-- keys -->)[\s\S]*(<!-- \/keys -->)/, `$1\n${table}\n$2`));

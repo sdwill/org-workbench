@@ -1,0 +1,112 @@
+// Types real keys into a real VS Code with VSCodeVim and checks the files that result.
+import { start, write, read, open, keys, visible, status, mode, sleep, WS } from './lib.mjs';
+import fs from 'node:fs';
+const template = fs.readFileSync('/home/claude/orgcode/packages/vscode/media/orgmode.jsonc', 'utf8').replace(/"agendaFiles": \[[^\]]*\]/, '"agendaFiles": ["~/ws/"]');
+fs.rmSync(WS, { recursive: true, force: true }); fs.mkdirSync(WS, { recursive: true });
+const files = {
+  'fold.org': '* TODO Alpha\nbody a\n** Beta\nbody b\n*** Gamma\nbody g\n** Epsilon\n:LOGBOOK:\nCLOCK: [2026-12-01 Tue 09:00]--[2026-12-01 Tue 10:00] =>  1:00\n:END:\nbody e\n* DONE Delta\nbody d\n',
+  'vim.org': '#+STARTUP: showall\nalpha beta gamma\nsecond line\n',
+  'clock.org': '#+STARTUP: showall\n* TODO One\n* TODO Two\n* Three\nCLOCK: [2026-12-01 Tue 09:00]--[2026-12-01 Tue 10:00] =>  1:00\n',
+  'other.org': '#+STARTUP: showall\n* TODO Elsewhere\n* Report\n\n',
+  'todo.org': '#+STARTUP: showall\n* TODO Parent\n** TODO Child\n* TODO Water plants\nSCHEDULED: <2026-12-18 Fri .+2d>\n* Plain\n',
+  'plan.org': '#+STARTUP: showall\n* TODO Report\n* TODO Call\nSCHEDULED: <2026-12-20 Sun +1w>\nnote\n',
+  'edit.org': '#+STARTUP: showall\n* TODO First\nbody\n* Second\n- [ ] one\n- [ ] two\n<2026-12-18 Fri 10:00>\n',
+};
+for (const [f, t] of Object.entries(files)) write(f, t);
+const only = process.argv[2];
+const { page, stop } = await start({ org: template });
+let bad = 0, n = 0;
+const check = (name, ok, detail) => { n++; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : '\n     ' + JSON.stringify(detail)}`); };
+const save = async () => { await page.keyboard.press('Control+s'); await sleep(350); };
+const group = async (name, f) => { if (only && !name.includes(only)) return; console.log('# ' + name); try { await f(); } catch (e) { check(name + ' ran', false, e.message); await page.screenshot({ path: `/tmp/fail-${name.split(' ')[0]}.png` }); await keys(page, 'esc esc'); } };
+const now = () => { const d = new Date(), z = x => String(x).padStart(2, '0'); return `[${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} `; };
+
+await group('fold', async () => {
+  await open(page, 'fold.org'); await sleep(1200);
+  let v = await visible(page); check('a file opens folded', v.length === 3, v);
+  await keys(page, 'tab'); await sleep(400); v = await visible(page);
+  check('Tab shows text and folded children', JSON.stringify(v) === JSON.stringify(['* TODO Alpha', 'body a', '** Beta', '** Epsilon', '* DONE Delta', '']), v);
+  await keys(page, 'j j j'); await sleep(200); check('j steps over folded headings', /Ln 7,/.test(await status(page)), await status(page));
+  await keys(page, 'tab'); await sleep(400); v = await visible(page); check('opening a heading keeps its drawer folded', v.includes('body e') && !v.some(l => l.includes('CLOCK')), v);
+  await keys(page, 'tab'); await sleep(400); v = await visible(page); check('Tab closes it again', !v.includes('body e'), v);
+  await keys(page, 'g g tab'); await sleep(400); v = await visible(page); check('Tab closes the parent', v.length === 3, v);
+  await keys(page, 'S-Tab'); await sleep(500); v = await visible(page); check('S-Tab: contents', v.includes('*** Gamma') && !v.includes('body g'), v);
+  await keys(page, 'S-Tab'); await sleep(500); v = await visible(page); check('S-Tab: everything, drawers closed', v.includes('body g') && !v.some(l => l.includes('CLOCK')), v);
+  await keys(page, 'S-Tab'); await sleep(500); v = await visible(page); check('S-Tab: overview', v.length === 3, v);
+});
+await group('vim keys', async () => {
+  await open(page, 'vim.org', 2); await keys(page, '0 f space', 40); await sleep(150); check('f Space finds a space', /Ln 2, Col 6/.test(await status(page)), await status(page));
+  await keys(page, 'r space', 40); await keys(page, '0 c t space', 40); await page.keyboard.type('X'); await keys(page, 'esc'); await save();
+  check('ct Space works', read('vim.org').includes('\nX beta gamma'), read('vim.org'));
+  await keys(page, 'A'); await page.keyboard.type(' typed in', { delay: 35 }); await sleep(150); await keys(page, 'tab'); await sleep(150); await page.keyboard.type('x y', { delay: 35 }); await keys(page, 'esc'); await save();
+  check('Space and Tab type normally in insert mode', /gamma typed in +x y/.test(read('vim.org')), read('vim.org'));
+  await keys(page, 'space f s', 15); await sleep(300); check('SPC f s saves', !(await page.evaluate(() => !!document.querySelector('.tab.active.dirty'))));
+});
+await group('clock', async () => {
+  await open(page, 'clock.org', 2); await keys(page, 'space m c i', 8); await sleep(900);
+  let t = read('clock.org'); check('SPC m c i typed fast clocks in and saves', t.includes(`* TODO One\n:LOGBOOK:\nCLOCK: ${now()}`), t);
+  check('status bar shows the task', /0:00 One/.test(await status(page)), await status(page)); check('still in normal mode', (await mode(page)) === 'NORMAL', await status(page));
+  // Pretend the clock started an hour ago, then switch tasks.
+  const d = new Date(Date.now() - 3600000), z = x => String(x).padStart(2, '0');
+  write('clock.org', t.replace(/\d\d:\d\d\]/, `${z(d.getHours())}:${z(d.getMinutes())}]`)); await sleep(1500);
+  await open(page, 'other.org', 2); await keys(page, 'space m c i', 20); await sleep(1200);
+  t = read('clock.org'); check('clocking in elsewhere closes the old clock in a file that is not showing', / => {2}1:0[01]\n/.test(t), t);
+  check('and starts the new one', /Elsewhere\n:LOGBOOK:\nCLOCK: \[[^\]]*\]\n:END:/.test(read('other.org')), read('other.org'));
+  await open(page, 'vim.org', 2); await keys(page, 'space m c o', 20); await sleep(900);
+  check('clocking out from another file removes an empty entry and its drawer', read('other.org') === files['other.org'], read('other.org'));
+  check('status bar clears', !/Elsewhere/.test((await status(page)).replace(/Clocked out[^|]*/, '')), await status(page));
+  await keys(page, 'space m c g', 20); await sleep(900); check('SPC m c g goes to the last task', /clock\.org/.test(await page.title()), await page.title());
+  await open(page, 'clock.org'); await keys(page, 'g g', 20); await keys(page, 'space m c i', 20); await sleep(700); check('before the first heading it explains itself', /before the first heading/.test(await status(page)), await status(page));
+});
+await group('clock table', async () => {
+  await open(page, 'other.org', 4); await keys(page, 'space m c R', 20); await sleep(900); await save();
+  let t = read('other.org'); check('SPC m c R inserts a table', /#\+BEGIN: clocktable :scope file :maxlevel 3 :block thisweek\n#\+CAPTION: Clock summary at .*week 2026-W51\.\n\| Headline/.test(t), t);
+  write('other.org', t.replace(':scope file', ':scope agenda').replace(':block thisweek', ':block 2026-12')); await sleep(900);
+  await keys(page, 'C-c C-c', 20); await sleep(900); await save(); t = read('other.org');
+  check('C-c C-c refreshes over all agenda files', /\| clock\.org +\| \*File time\* +\| \*2:0[01]\*/.test(t) && /for December 2026/.test(t), t);
+  check('Ctrl+C did not disturb Vim', (await mode(page)) === 'NORMAL', await status(page));
+  await keys(page, 'i C-c C-c', 40); await sleep(500); check('C-c C-c in insert mode stays there', (await mode(page)) === 'INSERT', await status(page)); await keys(page, 'esc'); await save();
+});
+await group('states', async () => {
+  await open(page, 'todo.org', 2); await keys(page, 'space m t d', 8); await sleep(500); await save();
+  check('a parent with open children is refused', read('todo.org').includes('* TODO Parent') && /Can't finish/.test(await status(page)), await status(page));
+  await open(page, 'todo.org', 3); await keys(page, 'space m t d', 8); await sleep(400); await save(); check('SPC m t d', read('todo.org').includes('** DONE Child'), read('todo.org'));
+  await keys(page, 'space m t W', 30); await sleep(400); await save(); check('SPC m t W picks [?]', read('todo.org').includes('** [?] Child'), read('todo.org'));
+  await keys(page, 'space m t space', 30); await sleep(400); await save(); check('SPC m t SPC clears it', read('todo.org').includes('\n** Child'), read('todo.org'));
+  await keys(page, 'C-c C-t', 30); await sleep(500); await page.screenshot({ path: '/tmp/pick.png' }); await keys(page, 'a'); await sleep(500); await save(); check('C-c C-t menu, then a', read('todo.org').includes('** AWAIT Child'), read('todo.org'));
+  await keys(page, 'u'); await sleep(300); await save(); check('u undoes it in one step', read('todo.org').includes('\n** Child'), read('todo.org'));
+  await keys(page, 'S-ArrowRight', 30); await sleep(400); await save(); check('S-right sets the first state', read('todo.org').includes('** TODO Child'), read('todo.org'));
+  await open(page, 'todo.org', 4); await keys(page, 'space m t d', 20); await sleep(500); await save(); const t = read('todo.org');
+  const next = new Date(Date.now() + 2 * 86400000).getDate(); check('a repeating task moves on', new RegExp(`\\* TODO Water plants\\nSCHEDULED: <2026-12-${next} \\w+ \\.\\+2d>\\n:PROPERTIES:\\n:LAST_REPEAT: \\[.*\\]\\n:END:\\n:LOGBOOK:\\n- \\[.*\\] State "DONE" from "TODO"\\n:END:`).test(t), t);
+});
+await group('dates', async () => {
+  await open(page, 'plan.org', 2); await keys(page, 'space m d s', 20); await sleep(250); await page.keyboard.type('12-24 14:00', { delay: 15 }); await sleep(300); await page.screenshot({ path: '/tmp/date.png' }); await keys(page, 'enter'); await sleep(500); await save();
+  check('SPC m d s schedules', read('plan.org').includes('* TODO Report\nSCHEDULED: <2026-12-24 Thu 14:00>\n'), read('plan.org'));
+  await keys(page, 'space m d d', 20); await sleep(250); await page.keyboard.type('+1w'); await keys(page, 'enter'); await sleep(500); await save();
+  check('SPC m d d adds a deadline', /DEADLINE: <2026-\d\d-\d\d \w+> SCHEDULED: <2026-12-24 Thu 14:00>/.test(read('plan.org')), read('plan.org'));
+  await open(page, 'plan.org', 4); await keys(page, 'space m d s', 20); await sleep(250); await page.keyboard.type('2027-1-4'); await keys(page, 'enter'); await sleep(500); await save();
+  check('rescheduling keeps the repeater', read('plan.org').includes('SCHEDULED: <2027-01-04 Mon +1w>'), read('plan.org'));
+  await keys(page, 'space m d s', 20); await sleep(250); await page.keyboard.type('none'); await keys(page, 'enter'); await sleep(500); await save(); check('"none" removes the date', read('plan.org').includes('* TODO Call\nnote'), read('plan.org'));
+  await page.keyboard.press('Control+End'); await keys(page, 'k $', 30); await keys(page, 'space m d i', 20); await sleep(400); await save(); check('SPC m d i inserts the time after the last character', read('plan.org').includes(`\nnote${now()}`), read('plan.org'));
+});
+await group('undo', async () => {
+  write('undo.org', '#+STARTUP: showall\n* TODO A\n* TODO B\n'); await sleep(500);
+  await open(page, 'undo.org', 2); await keys(page, 'space m t a', 20); await sleep(400); await keys(page, 'space m c i', 20); await sleep(700); await keys(page, 'u', 30); await sleep(400); await save();
+  check('u undoes only the clock', read('undo.org') === '#+STARTUP: showall\n* AWAIT A\n* TODO B\n', read('undo.org'));
+  await sleep(800); check('and the status bar notices', !/0:00 A/.test(await status(page)), await status(page));
+  await keys(page, 'u', 30); await sleep(300); await save(); check('then the state', read('undo.org').includes('* TODO A'), read('undo.org'));
+});
+await group('outline', async () => {
+  await open(page, 'edit.org', 2); await keys(page, 'C-Enter', 30); await sleep(500); await page.keyboard.type('New one', { delay: 35 }); await keys(page, 'esc'); await save();
+  check('C-RET adds a heading with a blank line and state', read('edit.org').includes('* TODO First\nbody\n\n* TODO New one\n* Second'), read('edit.org'));
+  await keys(page, 'space m s l', 20); await sleep(400); await save(); check('SPC m s l demotes', read('edit.org').includes('\n** TODO New one'), read('edit.org'));
+  await keys(page, 'space m s h', 20); await sleep(300); await keys(page, 'M-j', 30); await sleep(400); await save(); check('M-j moves the subtree down', read('edit.org').endsWith('10:00>\n* TODO New one\n'), read('edit.org'));
+  await open(page, 'edit.org', 5); await keys(page, '/ o n e enter', 40); await sleep(300); await keys(page, 'space m x', 20); await sleep(400); await save(); check('SPC m x ticks a box', read('edit.org').includes('- [X] one'), read('edit.org'));
+  await keys(page, 'j C-c C-c', 30); await sleep(400); await save(); check('C-c C-c ticks a box', read('edit.org').includes('- [X] two'), read('edit.org'));
+  await keys(page, 'j 0 f : S-ArrowUp', 40); await sleep(400); await save(); check('S-up on the hour', read('edit.org').includes('<2026-12-18 Fri 11:00>'), read('edit.org'));
+  await keys(page, 'S-ArrowRight', 40); await sleep(400); await save(); check('S-right moves a day', read('edit.org').includes('<2026-12-19 Sat 11:00>'), read('edit.org'));
+  await keys(page, 'space m q', 30); await sleep(400); await page.keyboard.type('work urgent'); await keys(page, 'enter'); await sleep(400); await save(); check('SPC m q sets tags', /\* Second :work:urgent:/.test(read('edit.org')), read('edit.org'));
+});
+console.log(`${n - bad} of ${n} passed`);
+await stop();
+process.exit(bad ? 1 : 0);

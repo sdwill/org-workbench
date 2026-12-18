@@ -1,0 +1,274 @@
+import * as vscode from 'vscode';
+import * as path from 'node:path';
+import * as core from '../../core/src';
+import { Clocks, say } from './clock';
+import { apply, Files, hasVim, isOrg } from './files';
+import { Folding } from './folding';
+import { Bullets, Tokens } from './looks';
+import { expand, Settings } from './settings';
+
+export function activate(context: vscode.ExtensionContext) {
+  const settings = new Settings(context.asAbsolutePath('media/orgmode.jsonc'));
+  const files = new Files(settings);
+  const clocks = new Clocks(files, settings, context.globalState);
+  const folding = new Folding(files, settings);
+  context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets());
+
+  const command = (id: string, f: (...args: never[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(id, async (...args: never[]) => {
+    try { await f(...args); } catch (e) {
+      if (e instanceof core.OrgError) say(`$(info) ${e.message}`); else { console.error(e); void vscode.window.showErrorMessage(`Org: ${(e as Error).message}`); }
+    }
+  }));
+  /** A command on the active org editor. */
+  const edit = (id: string, f: (e: vscode.TextEditor, doc: core.Doc, line: number, arg: never) => unknown) => command(id, (arg: never) => {
+    const e = vscode.window.activeTextEditor;
+    if (!e || !isOrg(e.document)) throw new core.OrgError('Open an org file first');
+    return f(e, files.parse(e.document), e.selection.active.line, arg);
+  });
+  const put = (e: vscode.TextEditor, edits: core.Edit[], version = e.document.version, to?: core.Pos, vimKey?: string) => apply(e.document, version, edits, to, vimKey);
+
+  // ---- Clock -----------------------------------------------------------
+  edit('org.clockIn', e => clocks.in(e));
+  command('org.clockOut', () => clocks.out());
+  command('org.clockCancel', () => clocks.cancel());
+  command('org.clockGoto', () => clocks.goto());
+  command('org.clockInLast', () => clocks.inLast());
+  command('org.clockToggleLast', () => clocks.toggle());
+
+  // ---- Clock tables ----------------------------------------------------
+  const refreshTable = async (e: vscode.TextEditor, line: number) => {
+    const version = e.document.version;
+    const doc = files.parse(e.document);
+    const block = core.dynamicBlockAt(doc.lines, line);
+    const here = e.document.uri.fsPath;
+    const source = (f: { path: string; doc: core.Doc }) => ({ name: path.basename(f.path), path: f.path, doc: f.doc });
+    const agenda = block && /:scope\s+agenda\b/.test(block.params) ? (await files.agenda()).map(source) : [];
+    if (block && /:scope\s+agenda\b/.test(block.params) && !agenda.length) throw new core.OrgError('No agenda files are set. Add them to "agendaFiles" in the Org settings file');
+    const named = new Map<string, core.TableSource>();
+    for (const m of (block && /:scope\s+'?\(([^)]*)\)/.exec(block.params)?.[1].matchAll(/"([^"]+)"/g)) || []) {
+      const f = await files.read(path.resolve(path.dirname(here), expand(m[1])));
+      if (f) named.set(m[1], source(f));
+    }
+    const { edits } = core.updateBlock({
+      doc, now: new Date(), name: path.basename(here), path: here, agenda: () => agenda,
+      open: p => { const f = named.get(p); if (!f) throw new core.OrgError(`Can't read "${p}"`); return f; },
+    }, line);
+    await put(e, edits, version);
+  };
+  edit('org.clockTable', async (e, doc, line) => {
+    if (core.dynamicBlockAt(doc.lines, line)) return refreshTable(e, line);
+    const text = core.newClockTable(settings.config.clockTable);
+    const empty = !doc.lines[line].trim();
+    const at = empty ? line : line + 1;
+    await put(e, [empty ? { start: { line, ch: 0 }, end: { line, ch: doc.lines[line].length }, text: text.join('\n') }
+      : { start: { line, ch: doc.lines[line].length }, end: { line, ch: doc.lines[line].length }, text: '\n' + text.join('\n') }], e.document.version, { line: at, ch: 0 });
+    await refreshTable(e, at);
+  });
+  edit('org.updateTables', async (e, doc) => {
+    const starts = doc.blocks().filter(b => b.name === 'clocktable').map(b => b.start).reverse();
+    for (const line of starts) await refreshTable(e, line);
+    say(starts.length === 1 ? '1 clock table updated' : `${starts.length} clock tables updated`);
+  });
+
+  // ---- C-c C-c ---------------------------------------------------------
+  edit('org.ctrlCCtrlC', async (e, doc, line) => {
+    const text = doc.lines[line];
+    if (core.dynamicBlockAt(doc.lines, line)) { await refreshTable(e, line); say('Clock table updated'); return; }
+    if (/^[ \t]*CLOCK:/.test(text)) { await replaceLine(e, line, core.resumLine(text)); return; }
+    if (core.isCheckbox(text)) return put(e, core.toggleCheckbox(doc, line));
+    if (core.isTable(text)) return put(e, core.alignTable(doc.lines, line));
+    const h = doc.headingAt(line);
+    if (h?.line === line) return setTags(e, doc, line);
+    throw new core.OrgError('Nothing to update here');
+  });
+  const setTags = async (e: vscode.TextEditor, doc: core.Doc, line: number) => {
+    const h = doc.needHeading(line), version = e.document.version;
+    const s = await vscode.window.showInputBox({ title: `Tags: ${core.plainTitle(h)}`, value: h.tags.join(' '), prompt: 'Separate tags with spaces. Letters, digits, _ @ # and % are allowed' });
+    if (s !== undefined) await put(e, core.setTags(files.parse(e.document), line, s.split(/[\s:]+/).filter(Boolean)), version);
+  };
+  edit('org.tags', setTags);
+  const replaceLine = async (e: vscode.TextEditor, line: number, text: string) => {
+    const was = e.document.lineAt(line).text;
+    if (text === was) return;
+    const b = new core.Buffer(files.parse(e.document).lines);
+    b.set(line, text);
+    const at = e.selection.active;
+    await put(e, b.edits(), e.document.version, { line: at.line, ch: Math.min(at.character, text.length) });
+  };
+
+  // ---- TODO states -----------------------------------------------------
+  const setState = async (e: vscode.TextEditor, doc: core.Doc, line: number, to: string | undefined) => {
+    const version = e.document.version;
+    let note: string | undefined;
+    if (core.wantsNote(doc, line, to)) {
+      note = await vscode.window.showInputBox({ title: `Note for ${to}`, prompt: 'Leave empty for none' });
+      if (note === undefined) return;
+    }
+    const r = core.setTodo(doc, line, to, new Date(), note);
+    await put(e, r.edits, version);
+    if (r.clockedOut) await clocks.refresh();
+    if (r.repeated) {
+      const now = files.parse(e.document), p = now.planning(now.headingAt(line)!);
+      const next = p.SCHEDULED ?? p.DEADLINE;
+      say(`Done for now${next ? `. Next: ${core.formatTimestamp(next)}` : ''}`);
+    } else if (r.clockedOut) say(`${to}. Clock stopped`);
+  };
+  const pickState = (doc: core.Doc, line: number) => new Promise<string | undefined | null>(resolve => {
+    const q = vscode.window.createQuickPick<vscode.QuickPickItem & { to?: string; key?: string }>();
+    const states = [...doc.settings.byName.values()];
+    q.title = core.plainTitle(doc.needHeading(line)) || 'TODO state';
+    q.placeholder = 'Press a key, or Space for no state';
+    q.items = [...states.map(k => ({ label: k.name, description: k.key ?? '', to: k.name, key: k.key, alwaysShow: true })), { label: 'No state', description: 'Space', key: ' ', alwaysShow: true }];
+    let answer: string | undefined | null = null;
+    const take = (i: { to?: string }) => { answer = i.to; q.hide(); };
+    q.onDidChangeValue(v => { const i = q.items.find(x => x.key === v); if (i) take(i); });
+    q.onDidAccept(() => { if (q.activeItems[0]) take(q.activeItems[0]); });
+    q.onDidHide(() => { q.dispose(); resolve(answer); });
+    q.show();
+  });
+  edit('org.todo', async (e, doc, line) => {
+    const to = await pickState(doc, line);
+    if (to !== null) await setState(e, files.parse(e.document), line, to);
+  });
+  edit('org.todoKey', async (e, doc, line, key: string) => {
+    if (key === ' ') return setState(e, doc, line, undefined);
+    const k = [...doc.settings.byName.values()].find(x => x.key === key);
+    if (!k) throw new core.OrgError(`No TODO state uses the key "${key}"`);
+    return setState(e, doc, line, k.name);
+  });
+
+  // ---- Dates -----------------------------------------------------------
+  const askDate = async (title: string, current?: core.Timestamp, canRemove = false): Promise<core.Timestamp | null | undefined> => {
+    const now = new Date();
+    const none = (s: string) => canRemove && /^(none|-{2,}|x)$/i.test(s.trim());
+    const read = (s: string) => core.readDate(s, now, current);
+    const s = await vscode.window.showInputBox({
+      title, placeHolder: 'fri, +3d, 12-24, sep 15, tue 14:00…', prompt: canRemove && current ? 'Type "none" to remove the date' : 'Enter for today',
+      value: '', validateInput: v => {
+        if (none(v)) return { message: 'Remove the date', severity: vscode.InputBoxValidationSeverity.Info };
+        const t = read(v);
+        return t ? { message: core.formatTimestamp({ ...t, active: true }), severity: vscode.InputBoxValidationSeverity.Info } : { message: "Can't read that date yet", severity: vscode.InputBoxValidationSeverity.Error };
+      },
+    });
+    if (s === undefined) return undefined;
+    return none(s) ? null : read(s);
+  };
+  const plan = (id: string, what: 'SCHEDULED' | 'DEADLINE', verb: string) => edit(id, async (e, doc, line) => {
+    const h = doc.needHeading(line), version = e.document.version;
+    const current = doc.planning(h)[what];
+    const t = await askDate(`${verb}: ${core.plainTitle(h)}`, current, true);
+    if (t === undefined) return;
+    await put(e, core.setPlanning(files.parse(e.document), line, what, t ?? undefined), version);
+    say(t ? `${verb} ${core.formatTimestamp({ ...t, active: true })}` : current ? 'Date removed' : 'There was no date to remove');
+  });
+  plan('org.schedule', 'SCHEDULED', 'Schedule');
+  plan('org.deadline', 'DEADLINE', 'Deadline');
+
+  const insert = async (e: vscode.TextEditor, text: string) => {
+    const at = e.selection.active, vim = await hasVim();
+    const l = e.document.lineAt(at.line).text;
+    // In normal mode the cursor sits on a character; insert after it, as Emacs does with evil.
+    const ch = vim && l.length > 0 && at.character === l.length - 1 ? l.length : at.character;
+    await put(e, [{ start: { line: at.line, ch }, end: { line: at.line, ch }, text }], e.document.version, { line: at.line, ch: ch + text.length - (vim ? 1 : 0) });
+  };
+  const stampAt = (id: string, active: boolean) => edit(id, async (e, _doc, line) => {
+    const text = e.document.lineAt(line).text;
+    const there = core.timestampsIn(text).find(f => e.selection.active.character >= f.start && e.selection.active.character < f.end);
+    const t = await askDate(there ? 'Change timestamp' : active ? 'Timestamp' : 'Inactive timestamp', there?.stamp);
+    if (!t) return;
+    if (there) return replaceLine(e, line, core.resumLine(text.slice(0, there.start) + core.formatTimestamp({ ...t, active, cookies: there.stamp.cookies }) + text.slice(there.end)));
+    await insert(e, core.formatTimestamp({ ...t, active }));
+  });
+  stampAt('org.timestamp', true);
+  stampAt('org.timestampInactive', false);
+  edit('org.timestampNow', e => insert(e, core.stamp(new Date(), false, true)));
+
+  const nudge = async (e: vscode.TextEditor, line: number, f: (text: string, ch: number) => string | undefined) => {
+    const text = f(e.document.lineAt(line).text, e.selection.active.character);
+    if (text === undefined) return false;
+    await replaceLine(e, line, core.resumLine(text));
+    return true;
+  };
+  const byDay = (n: 1 | -1) => (text: string, ch: number) => {
+    const f = core.timestampsIn(text).find(x => ch >= x.start && ch < x.end);
+    return f && text.slice(0, f.start) + core.formatTimestamp(core.shift(f.stamp, n, 'day')) + text.slice(f.end);
+  };
+  edit('org.up', (e, _d, line) => nudge(e, line, (t, ch) => core.nudgeLine(t, ch, true)));
+  edit('org.down', (e, _d, line) => nudge(e, line, (t, ch) => core.nudgeLine(t, ch, false)));
+  for (const [id, n] of [['org.right', 1], ['org.left', -1]] as const) {
+    edit(id, async (e, doc, line) => { if (!(await nudge(e, line, byDay(n)))) await setState(e, doc, line, core.neighbour(doc, line, n)); });
+  }
+
+  // ---- Outline ---------------------------------------------------------
+  edit('org.toggleCheckbox', (e, doc, line) => put(e, core.toggleCheckbox(doc, line)));
+  for (const [id, n, all] of [['org.promoteSubtree', -1, true], ['org.demoteSubtree', 1, true], ['org.promote', -1, false], ['org.demote', 1, false]] as const) {
+    edit(id, (e, doc, line) => put(e, core.shiftSubtree(doc, line, n, all)));
+  }
+  for (const [id, n] of [['org.moveSubtreeUp', -1], ['org.moveSubtreeDown', 1]] as const) {
+    edit(id, async (e, doc, line) => {
+      const from = doc.needHeading(line).line, ch = e.selection.active.character;
+      const r = core.moveSubtree(doc, line, n);
+      await put(e, r.edits, e.document.version, { line: r.line + (line - from), ch });
+    });
+  }
+  for (const [id, above] of [['org.insertHeadingBelow', false], ['org.insertHeadingAbove', true]] as const) {
+    edit(id, async (e, doc, line) => {
+      const r = core.insertHeading(doc, line, above);
+      // Start typing the title at once: A puts Vim in insert mode at the end of the line.
+      await put(e, r.edits, e.document.version, { line: r.line, ch: r.ch }, 'A');
+    });
+  }
+  edit('org.cycle', e => folding.cycle(e));
+  edit('org.globalCycle', e => folding.global(e));
+
+  // ---- Setup -----------------------------------------------------------
+  command('org.openSettings', () => settings.open());
+  command('org.showKeys', async () => {
+    const rows = context.extension.packageJSON.orgKeys as { keys: string; title: string; command: string }[];
+    const p = await vscode.window.showQuickPick(rows.map(r => ({ label: r.keys, description: r.title, command: r.command })), { title: 'Org keys', matchOnDescription: true, placeHolder: 'Type to search; Enter runs the command' });
+    if (p) await vscode.commands.executeCommand(p.command);
+  });
+  command('org.setUpVim', () => setUpVim(true));
+  const setUpVim = async (asked: boolean) => {
+    const c = vscode.workspace.getConfiguration('vim');
+    if (!(await hasVim())) {
+      if (asked) void vscode.window.showInformationMessage('Install the VSCodeVim extension (vscodevim.vim) first; the Doom keys need it.');
+      return;
+    }
+    if (c.get('foldfix') === true) { if (asked) say('VSCodeVim is already set up'); return; }
+    if (!asked && context.globalState.get('org.vimAsked')) return;
+    await context.globalState.update('org.vimAsked', true);
+    const x = await vscode.window.showInformationMessage('Let j and k step over folded headings instead of opening them? This turns on "vim.foldfix" in your VS Code settings.', 'Turn on', 'Not now');
+    if (x === 'Turn on') await c.update('foldfix', true, vscode.ConfigurationTarget.Global);
+  };
+
+  // Context for the keys that only act on some lines.
+  const was: Record<string, boolean> = {};
+  const set = (key: string, value: boolean) => { if (was[key] !== value) { was[key] = value; void vscode.commands.executeCommand('setContext', key, value); } };
+  const context_ = (e: vscode.TextEditor | undefined) => {
+    if (!e || !isOrg(e.document)) return;
+    const { line, character } = e.selection.active;
+    const text = e.document.lineAt(line).text;
+    set('org.onHeading', /^\*+[ \t]/.test(text));
+    set('org.onFold', /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text));
+    set('org.onTimestamp', core.timestampsIn(text).some(f => character >= f.start && character < f.end));
+  };
+  context.subscriptions.push(
+    vscode.window.onDidChangeTextEditorSelection(e => context_(e.textEditor)),
+    vscode.window.onDidChangeActiveTextEditor(e => { context_(e); if (e && isOrg(e.document)) void firstRun(); }),
+    vscode.workspace.onDidChangeTextDocument(e => { if (e.document === vscode.window.activeTextEditor?.document) context_(vscode.window.activeTextEditor); }));
+  context_(vscode.window.activeTextEditor);
+
+  const firstRun = async () => {
+    if (!settings.exists && !context.globalState.get('org.settingsAsked')) {
+      await context.globalState.update('org.settingsAsked', true);
+      const x = await vscode.window.showInformationMessage('Org Workbench has no settings file yet, so it uses plain TODO and DONE. Create one?', 'Create', 'Not now');
+      if (x) await settings.open();
+    }
+    await setUpVim(false);
+  };
+  if (isOrg(vscode.window.activeTextEditor?.document)) void firstRun();
+
+  return { files, clocks, settings }; // used by the tests
+}
+export function deactivate() {}

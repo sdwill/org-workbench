@@ -1,0 +1,47 @@
+{
+  // Settings for Org Workbench. Changes take effect when you save.
+  // Hover over a name for an explanation. ~ is your home folder.
+
+  // Searched for running clocks, and by clock tables with ":scope agenda".
+  // A folder stands for the .org files directly inside it.
+  "agendaFiles": [
+    "~/Documents/notes/guitar/",
+    "~/Documents/notes/personal.org",
+    "~/Documents/notes/todo.org",
+    "~/Documents/notes/books.org"
+  ],
+
+  // Each list is one sequence. The letter in ( ) is the key after SPC m t.
+  // States after "|" are finished.
+  "todoKeywords": [
+    ["TODO(t)", "AWAIT(a)", "BLOCKED(b)", "IDEA(i)", "|", "DONE(d)", "CANCELED(c)"],
+    ["MEETING(m)", "EVENT(v)", "|", "ENDED(e)", "CANCELED(c)", "SKIPPED(s)"],
+    ["[ ](T)", "[-](S)", "[?](W)", "|", "[x](D)"]
+  ],
+
+  // "time" adds a CLOSED date when a task is finished. Emacs wasn't doing this.
+  "logDone": false,
+  "logHeadings": {
+    "state": "%t State %s from %S",
+    "done": "%t Closing note"
+  },
+
+  "startupFolded": "overview",
+  // "toggle" opens one level at a time, as Doom does. "cycle" is org's three steps.
+  "tab": "toggle",
+  "blankLineBeforeHeading": true,
+
+  "clock": {
+    "removeZero": true,
+    "outWhenDone": true,
+    "save": true
+  },
+
+  // Options for tables made with SPC m c R.
+  "clockTable": ":scope file :maxlevel 3 :block thisweek",
+
+  // Overrides for one computer, by host name (run "hostname" in a terminal).
+  "machines": {
+    // "work-macbook": { "agendaFiles": ["~/work/notes/"] }
+  }
+}
