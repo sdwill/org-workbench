@@ -76,8 +76,22 @@ export class Folding implements vscode.FoldingRangeProvider, vscode.Disposable {
     return i < v.length - 1 ? true : undefined;
   }
 
-  /** Is there something hidden under this heading? */
-  closed(e: vscode.TextEditor, line: number): boolean { return this.folded(e, line) === true; }
+  /** Last line hidden under this one, or undefined when nothing is. */
+  async hiddenTo(e: vscode.TextEditor, line: number): Promise<number | undefined> {
+    const here = folds(this.files.parse(e.document)).find(f => f.start === line);
+    return here && (await this.closed(e, line, here.end)) ? here.end : undefined;
+  }
+  private async closed(e: vscode.TextEditor, line: number, end: number): Promise<boolean> {
+    const now = this.folded(e, line);
+    if (now !== undefined) return now;
+    // At the edge of the window: scroll a little so the next line can be seen, if it is there to be seen.
+    e.revealRange(new vscode.Range(line, 0, line, 0), vscode.TextEditorRevealType.InCenter);
+    await pause(80);
+    return this.folded(e, line) ?? end + 1 >= e.document.lineCount - 1;
+  }
+
+  /** May this line have something hidden under it? Quick, for the keys; hiddenTo() gives the real answer. */
+  maybeClosed(e: vscode.TextEditor, line: number): boolean { return this.folded(e, line) !== false; }
 
   /** Ctrl+D and Ctrl+U by lines on screen, so a folded heading counts as one line and stays folded. */
   async halfPage(e: vscode.TextEditor, to: 'up' | 'down', select: boolean) {
@@ -93,13 +107,7 @@ export class Folding implements vscode.FoldingRangeProvider, vscode.Disposable {
     const all = folds(doc);
     const here = all.find(f => f.start === line);
     if (!here) return;
-    let closed = this.folded(e, line);
-    if (closed === undefined) {
-      // At the edge of the window: scroll a little so the next line can be seen, if it is there to be seen.
-      e.revealRange(new vscode.Range(line, 0, line, 0), vscode.TextEditorRevealType.InCenter);
-      await pause(80);
-      closed = this.folded(e, line) ?? here.end + 1 >= doc.lines.length - 1;
-    }
+    const closed = await this.closed(e, line, here.end);
     if (here.kind !== 'heading') { await (closed ? unfold([line]) : fold([line])); return; }
     const h = doc.headings.find(x => x.line === line)!;
     if (closed) { await this.children(all, h); return; }

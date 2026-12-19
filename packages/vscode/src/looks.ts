@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { indentAt } from '../../core/src';
+import { folds as foldsOf, layoutAt } from '../../core/src';
 import { Files, isOrg } from './files';
 import { Settings } from './settings';
 
@@ -30,6 +30,9 @@ export class Tokens implements vscode.DocumentSemanticTokensProvider, vscode.Dis
   }
 }
 
+/** slide: move a whole line. pull: draw its bullet back. tail: make room after it. blank: a line without text. */
+type Shift = 'slide' | 'pull' | 'tail' | 'blank';
+
 /** Stars shown as bullets, and text indented to match its heading. The file itself doesn't change. Only what is on screen is decorated, after a pause in typing. */
 export class Bullets implements vscode.Disposable {
   private readonly hidden = vscode.window.createTextEditorDecorationType({ opacity: '0' });
@@ -37,13 +40,15 @@ export class Bullets implements vscode.Disposable {
     color: 'transparent', before: { contentText, color: new vscode.ThemeColor('textLink.foreground'), textDecoration: 'none; position: absolute;' },
   }));
   // letterSpacing makes VS Code measure where the characters really are, so the cursor lands on them.
-  // Short lines get a margin. Long ones may wrap, and a margin would only move their first row.
+  // Every row of a wrapped line is slid over as one. A bullet is pulled back by its own width (a margin acts on
+  // the first row only), so the text after it and all the rows below start in the same column.
   private readonly shifts = new Map<string, vscode.TextEditorDecorationType>();
-  private shift(kind: 'margin' | 'slide', columns: number) {
+  private shift(kind: Shift, columns: number) {
     const key = `${kind}${columns}`;
     let d = this.shifts.get(key);
     if (!d) this.shifts.set(key, d = vscode.window.createTextEditorDecorationType({
-      letterSpacing: '0px', textDecoration: kind === 'margin' ? `none; margin-left: ${columns}ch` : `none; position: relative; left: ${columns}ch`,
+      ...(kind === 'blank' ? { before: { contentText: '\u00a0'.repeat(columns) } } : {
+        letterSpacing: '0px', textDecoration: 'none; ' + { slide: `position: relative; left: ${columns}ch`, pull: `margin-left: -${columns}ch`, tail: `margin-right: ${columns}ch` }[kind] }),
     }));
     return d;
   }
@@ -52,7 +57,10 @@ export class Bullets implements vscode.Disposable {
   constructor(private readonly files: Files) {
     const soon = (ms: number) => { clearTimeout(this.timer); this.timer = setTimeout(() => vscode.window.visibleTextEditors.forEach(e => this.draw(e)), ms); };
     this.subs = [
-      vscode.workspace.onDidChangeTextDocument(e => { if (isOrg(e.document)) soon(80); }),
+      vscode.workspace.onDidChangeTextDocument(e => {
+        // A line that has just begun is drawn at once, or its first letters would jump.
+        if (isOrg(e.document)) soon(e.contentChanges.some(c => c.text.includes('\n') || c.range.start.character < 4) ? 0 : 80);
+      }),
       vscode.window.onDidChangeTextEditorVisibleRanges(e => { if (isOrg(e.textEditor.document)) soon(30); }),
       vscode.window.onDidChangeVisibleTextEditors(() => soon(10)),
       vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('org.prettyBullets') || e.affectsConfiguration('org.indent')) soon(10); }),
@@ -73,14 +81,20 @@ export class Bullets implements vscode.Disposable {
     }
     const shifted = new Map<vscode.TextEditorDecorationType, vscode.Range[]>();
     if (c.get<boolean>('indent')) {
-      const doc = this.files.parse(e.document);
+      const doc = this.files.parse(e.document), folds = new Set(foldsOf(doc).map(f => f.start));
       for (const r of e.visibleRanges) for (let i = Math.max(0, r.start.line - 20); i <= Math.min(e.document.lineCount - 1, r.end.line + 20); i++) {
-        const columns = indentAt(doc, i), n = doc.lines[i].length;
-        if (!columns || !n) continue;
-        const short = n < 60 || doc.lines[i][0] === '*';
-        const d = this.shift(short ? 'margin' : 'slide', columns);
-        if (!shifted.has(d)) shifted.set(d, []);
-        shifted.get(d)!.push(new vscode.Range(i, 0, i, short ? 1 : n));
+        const { shift, hang, at } = layoutAt(doc, i), n = doc.lines[i].length;
+        const put = (kind: Shift, columns: number, from: number, to: number) => {
+          if (!columns) return;
+          const d = this.shift(kind, columns);
+          if (!shifted.has(d)) shifted.set(d, []);
+          shifted.get(d)!.push(new vscode.Range(i, from, i, to));
+        };
+        if (!n) { put('blank', shift, 0, 0); continue; } // so the cursor waits where the text will be
+        put('slide', shift + hang, 0, n);
+        put('pull', hang, at, at + 1);
+        // VS Code puts its mark for folded text after the line, where sliding doesn't reach.
+        if (folds.has(i)) put('tail', shift + hang, n - 1, n);
       }
     }
     for (const d of this.shifts.values()) e.setDecorations(d, shifted.get(d) ?? []);

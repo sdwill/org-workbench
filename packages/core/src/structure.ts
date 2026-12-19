@@ -197,10 +197,15 @@ export function clearItem(doc: Doc, line: number): Edit[] {
   return b.edits();
 }
 
-/** How many columns org-indent-mode would shift a line: text lines up with its heading's title. */
-export function indentAt(doc: Doc, line: number): number {
-  const h = doc.headingAt(line);
-  return !h ? 0 : h.line === line ? h.level - 1 : 2 * h.level;
+/**
+ * Where org-indent-mode would show a line. `shift` is how many columns the line moves right. `hang` is the
+ * width of what stands before the text (a bullet, or a heading's stars), which wrapped rows line up behind.
+ */
+export function layoutAt(doc: Doc, line: number): { shift: number; hang: number; at: number } {
+  const h = doc.headingAt(line), text = doc.lines[line];
+  if (h?.line === line) return { shift: h.level - 1, hang: h.level + 1, at: 0 };
+  const m = doc.verbatim(line) ? null : /^([ \t]*)((?:[-+]|\d+[.)]|(?<=[ \t])\*)[ \t]+)\S/.exec(text);
+  return { shift: h ? 2 * h.level : 0, hang: m ? m[2].length : 0, at: m ? m[1].length : 0 };
 }
 
 // ---- Folding ---------------------------------------------------------------

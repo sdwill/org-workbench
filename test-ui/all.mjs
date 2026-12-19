@@ -138,6 +138,35 @@ await group('feedback 1', async () => {
   await keys(page, 'C-c C-c', 30); await sleep(500); t = await done('t/month.org'); check('a stray space in #+TODO no longer breaks clock tables', /\| pieces\.org \| \*File time\* +\| \*1:00\*/.test(t), t);
   await keys(page, 'G k k', 40); await keys(page, 'C-c C-c', 30); await sleep(500); check('a missing file is named with its folder', /no file "nope.org" in .*\/t/.test(await status(page)), await status(page));
 });
+await group('feedback 2', async () => {
+  write('y4.org', '#+STARTUP: overview\n* Alpha beta\nx\n* Gamma\ny\n* Last one\nz\n');
+  const put = async (f, t, line) => { write(f, t); await sleep(300); await open(page, f, line); await sleep(1500); };
+  const done = async f => { await sleep(400); await save(); return read(f); };
+  const T = '* A\na1\n** B\nb1\n* C\nc1\n* D\nd1\n';
+  await put('y1.org', T, 1); await keys(page, 'tab', 40); await sleep(500); await keys(page, 'g g', 40); await sleep(200);
+  if ((await visible(page)).includes('a1')) { await keys(page, 'tab', 40); await sleep(400); }
+  check('folded to start with', !(await visible(page)).includes('a1'), await visible(page));
+  await keys(page, 'y y', 15); await sleep(300); await keys(page, 'G', 40); await keys(page, 'p', 40); let t = await done('y1.org');
+  check('yy on a folded heading, typed fast, copies all of it', t === T + '\n* A\na1\n** B\nb1'.slice(1) + '\n' || t === T + '* A\na1\n** B\nb1\n' || t === T.trimEnd() + '\n\n* A\na1\n** B\nb1\n' || t === T + '\n* A\na1\n** B\nb1', t);
+  await keys(page, 'u', 60); t = await done('y1.org'); check('one u takes the paste back', t === T, t);
+  await keys(page, 'g g', 40); await sleep(200); check('still folded', !(await visible(page)).includes('a1'), await visible(page));
+  await keys(page, 'd d', 15); t = await done('y1.org'); check('dd takes the hidden lines too', t === '* C\nc1\n* D\nd1\n', t);
+  await keys(page, 'p', 40); t = await done('y1.org'); check('and p puts them back', t === '* C\n* A\na1\n** B\nb1\nc1\n* D\nd1\n' || t === '* C\nc1\n* A\na1\n** B\nb1\n* D\nd1\n', t);
+  await keys(page, 'u u', 100); t = await done('y1.org'); check('undone', t === T, t);
+  await put('y2.org', '#+STARTUP: overview\n* Alpha beta\nx\n* Gamma\ny\n* Last one\nz\n', 1); await keys(page, 'j', 60); await sleep(250);
+  check('on a folded heading', !(await visible(page)).includes('x') && /Ln 2,/.test(await status(page)), [await visible(page), await status(page)]);
+  await keys(page, 'w y i w', 12); await sleep(250); await keys(page, 'P', 40); t = await done('y2.org'); check('yiw on a folded heading', t.includes('* AlphaAlpha beta\nx'), t); await keys(page, 'u', 60);
+  await keys(page, '0 w d w', 12); t = await done('y2.org'); check('dw on a folded heading', t.includes('* beta\nx'), t); await keys(page, 'u', 60); await sleep(200);
+  await keys(page, 'V j', 60); await sleep(200); await keys(page, 'y', 40); await sleep(400);
+  await keys(page, 'G p', 60); t = await done('y2.org'); check('V over folded headings, y', /z\n+\* Alpha beta\nx\n\* Gamma\ny/.test(t), t); await keys(page, 'u', 60); await sleep(200);
+  await put('y4.org', '#+STARTUP: overview\n* Alpha beta\nx\n* Gamma\ny\n* Last one\nz\n', 1); await keys(page, 'j j j', 60); await sleep(300); check('on the last heading', /Ln 6,/.test(await status(page)), await status(page));
+  await keys(page, 'y y', 30); await sleep(400); await keys(page, 'g g P', 60); t = await done('y4.org'); check('the last heading of a file', t.startsWith('* Last one\nz\n'), t); await keys(page, 'u', 60);
+  await keys(page, 'g g y y P', 40); t = await done('y4.org'); check('yy on an ordinary line', t.startsWith('#+STARTUP: overview\n#+STARTUP: overview\n* A'), t); await keys(page, 'u', 60);
+  await put('y3.org', '#+STARTUP: showall\n* A\nbody\n* B\n', 2); await keys(page, 'y y p', 40); t = await done('y3.org'); check('yy on an open heading copies one line', t === '#+STARTUP: showall\n* A\n* A\nbody\n* B\n', t); await keys(page, 'u', 60);
+  await keys(page, 'g g j A', 60); await sleep(250); await keys(page, 'tab', 40); await sleep(250); await page.keyboard.type('x', { delay: 35 }); await keys(page, 'tab', 40); await sleep(250); check('Tab keeps insert mode', (await mode(page)) === 'INSERT'); await page.keyboard.type('y', { delay: 35 }); await keys(page, 'S-Tab', 40); await sleep(250); await page.keyboard.type('z', { delay: 35 }); await keys(page, 'esc', 60);
+  t = await done('y3.org'); check('Tab and Shift+Tab in insert mode', t === '#+STARTUP: showall\n** Axyz\nbody\n* B\n', t);
+  await open(page, 'y3.org', 3); await keys(page, 'I', 60); await sleep(200); await keys(page, 'tab', 40); await keys(page, 'esc', 60); t = await done('y3.org'); check('Tab in ordinary text still indents', /\n +body\n/.test(t), t);
+});
 console.log(`${n - bad} of ${n} passed`);
 await stop();
 process.exit(bad ? 1 : 0);

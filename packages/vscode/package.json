@@ -1,7 +1,7 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "scott-local",
   "description": "Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
@@ -127,12 +127,12 @@
     {
       "command": "org.shiftRight",
       "title": "Demote Heading, With Its Subtree if Folded",
-      "keys": "> >"
+      "keys": "> >   Tab"
     },
     {
       "command": "org.shiftLeft",
       "title": "Promote Heading, With Its Subtree if Folded",
-      "keys": "< <"
+      "keys": "< <   S-Tab"
     },
     {
       "command": "org.moveSubtreeDown",
@@ -317,8 +317,14 @@
     "configurationDefaults": {
       "[org]": {
         "editor.semanticHighlighting.enabled": true,
-        "editor.wordWrap": "bounded",
-        "editor.wordWrapColumn": 100,
+        "editor.wordWrap": "on",
+        "editor.wrappingIndent": "same",
+        "editor.scrollbar.verticalScrollbarSize": 80,
+        "editor.scrollbar.verticalSliderSize": 14,
+        "editor.overviewRulerBorder": false,
+        "editor.hideCursorInOverviewRuler": true,
+        "editor.minimap.enabled": false,
+        "editor.guides.indentation": false,
         "editor.foldingMaximumRegions": 50000,
         "editor.quickSuggestions": {
           "other": "off",
@@ -517,6 +523,11 @@
       {
         "command": "org.openSettings",
         "title": "Open Org Settings File",
+        "category": "Org"
+      },
+      {
+        "command": "org.diagnostics",
+        "title": "Copy Version and Settings for a Bug Report",
         "category": "Org"
       },
       {
@@ -1949,6 +1960,1783 @@
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
+        "key": "cmd+r",
+        "command": "workbench.action.gotoSymbol",
+        "when": "editorTextFocus && editorLangId == 'org' && isMac"
+      },
+      {
+        "key": "cmd+shift+r",
+        "command": "workbench.action.showAllSymbols",
+        "when": "editorTextFocus && editorLangId == 'org' && isMac"
+      },
+      {
+        "key": "y a",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "a"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+a",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "A"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y b",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "b"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+b",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "B"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y c",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "c"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+c",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "C"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y d",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "d"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+d",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "D"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y e",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "e"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+e",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "E"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y f",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "f"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+f",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "F"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y g",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "g"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+g",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "G"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y h",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "h"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+h",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "H"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y i",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "i"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+i",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "I"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y j",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "j"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+j",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "J"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y k",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "k"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+k",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "K"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y l",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "l"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+l",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "L"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y m",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "m"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+m",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "M"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y n",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "n"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+n",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "N"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y o",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "o"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+o",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "O"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y p",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "p"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+p",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "P"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y q",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "q"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+q",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "Q"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y r",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "r"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+r",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "R"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y s",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "s"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+s",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "S"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y t",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "t"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+t",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "T"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y u",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "u"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+u",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "U"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y v",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "v"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+v",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "V"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y w",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "w"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+w",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "W"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y x",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "x"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+x",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "X"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y y",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "y"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+y",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "Y"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y z",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "z"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+z",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "Z"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 0",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "0"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 1",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "1"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 2",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "2"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 3",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "3"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 4",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "4"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 5",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "5"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 6",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "6"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 7",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "7"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 8",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "8"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y 9",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "9"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y `",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "`"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y -",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "-"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y =",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "="
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y [",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "["
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y ]",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "]"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y \\",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "\\"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y ;",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": ";"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y '",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "'"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y ,",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": ","
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y .",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "."
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y /",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "/"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+0",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": ")"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+1",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "!"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+2",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "@"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+3",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "#"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+4",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "$"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+5",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "%"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+6",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "^"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+7",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "&"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+8",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "*"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+9",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "("
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+`",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "~"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+-",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "_"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+=",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "+"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+[",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "{"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+]",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "}"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+\\",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "|"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+;",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": ":"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+'",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "\""
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+,",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "<"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+.",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": ">"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y shift+/",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "?"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y escape",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "<Esc>"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y space",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": " "
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d a",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "a"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+a",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "A"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d b",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "b"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+b",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "B"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d c",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "c"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+c",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "C"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d d",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "d"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+d",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "D"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d e",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "e"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+e",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "E"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d f",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "f"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+f",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "F"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d g",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "g"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+g",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "G"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d h",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "h"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+h",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "H"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d i",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "i"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+i",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "I"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d j",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "j"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+j",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "J"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d k",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "k"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+k",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "K"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d l",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "l"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+l",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "L"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d m",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "m"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+m",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "M"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d n",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "n"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+n",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "N"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d o",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "o"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+o",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "O"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d p",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "p"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+p",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "P"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d q",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "q"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+q",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "Q"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d r",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "r"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+r",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "R"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d s",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "s"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+s",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "S"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d t",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "t"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+t",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "T"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d u",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "u"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+u",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "U"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d v",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "v"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+v",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "V"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d w",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "w"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+w",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "W"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d x",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "x"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+x",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "X"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d y",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "y"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+y",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "Y"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d z",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "z"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+z",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "Z"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 0",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "0"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 1",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "1"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 2",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "2"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 3",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "3"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 4",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "4"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 5",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "5"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 6",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "6"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 7",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "7"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 8",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "8"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d 9",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "9"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d `",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "`"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d -",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "-"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d =",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "="
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d [",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "["
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d ]",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "]"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d \\",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "\\"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d ;",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": ";"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d '",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "'"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d ,",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": ","
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d .",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "."
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d /",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "/"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+0",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": ")"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+1",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "!"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+2",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "@"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+3",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "#"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+4",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "$"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+5",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "%"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+6",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "^"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+7",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "&"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+8",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "*"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+9",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "("
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+`",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "~"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+-",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "_"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+=",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "+"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+[",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "{"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+]",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "}"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+\\",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "|"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+;",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": ":"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+'",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "\""
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+,",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "<"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+.",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": ">"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d shift+/",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "?"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d escape",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": "<Esc>"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "d space",
+        "command": "org.vimFold",
+        "args": {
+          "op": "d",
+          "next": " "
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "shift+y",
+        "command": "org.vimFold",
+        "args": {
+          "op": "y",
+          "next": "y"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'Normal' && (!(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) || vim.command =~ /^\"[a-zA-Z]$/) && !(vim.command =~ /^(\"\\w)?\\d+$/)"
+      },
+      {
+        "key": "y",
+        "command": "org.vimFoldVisual",
+        "args": {
+          "op": "y"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'VisualLine' && !(vim.command =~ /^\"|[fFtTgiarz]$/)"
+      },
+      {
+        "key": "d",
+        "command": "org.vimFoldVisual",
+        "args": {
+          "op": "d"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'VisualLine' && !(vim.command =~ /^\"|[fFtTgiarz]$/)"
+      },
+      {
+        "key": "x",
+        "command": "org.vimFoldVisual",
+        "args": {
+          "op": "x"
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && vim.mode == 'VisualLine' && !(vim.command =~ /^\"|[fFtTgiarz]$/)"
+      },
+      {
+        "key": "ctrl+c",
+        "mac": "cmd+c",
+        "command": "org.copy",
+        "when": "editorTextFocus && editorLangId == 'org' && org.onClosed && isMac"
+      },
+      {
         "key": "ctrl+c ctrl+x ctrl+i",
         "command": "org.clockIn",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
@@ -2128,9 +3916,25 @@
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
       },
       {
+        "key": "tab",
+        "command": "org.shiftRight",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert' && !suggestWidgetVisible && !inSnippetMode",
+        "args": {
+          "insert": true
+        }
+      },
+      {
         "key": "shift+, shift+,",
         "command": "org.shiftLeft",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
+      },
+      {
+        "key": "shift+tab",
+        "command": "org.shiftLeft",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onHeading && vim.mode == 'Insert' && !suggestWidgetVisible && !inSnippetMode",
+        "args": {
+          "insert": true
+        }
       },
       {
         "key": "alt+j",

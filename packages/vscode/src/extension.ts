@@ -6,13 +6,14 @@ import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
 import { Bullets, Tokens } from './looks';
 import { expand, Settings } from './settings';
+import { Headlines } from './symbols';
 
 export function activate(context: vscode.ExtensionContext) {
   const settings = new Settings(context.asAbsolutePath('media/orgmode.jsonc'));
   const files = new Files(settings);
   const clocks = new Clocks(files, settings, context.globalState);
   const folding = new Folding(files, settings);
-  context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets(files));
+  context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets(files), new Headlines(files));
 
   const command = (id: string, f: (...args: never[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(id, async (...args: never[]) => {
     vimState.inserting = !!(args[0] as { insert?: boolean } | undefined)?.insert;
@@ -223,8 +224,32 @@ export function activate(context: vscode.ExtensionContext) {
   }
   // >> and <<: a folded heading takes what is hidden under it along, as Vim does with a closed fold.
   for (const [id, n] of [['org.shiftLeft', -1], ['org.shiftRight', 1]] as const) {
-    edit(id, (e, doc, line) => put(e, core.shiftSubtree(doc, line, n, folding.closed(e, line))));
+    edit(id, async (e, doc, line) => put(e, core.shiftSubtree(doc, line, n, (await folding.hiddenTo(e, line)) !== undefined)));
   }
+
+  // ---- Copying and deleting folded text ----------------------------------
+  // A line that hides others stands for all of them, as in Vim. VSCodeVim counts lines of the file, so it is
+  // given the real number: yy on a heading with 7 hidden lines becomes 8yy.
+  const vimKeys = (...after: string[]) => vscode.commands.executeCommand('vim.remap', { after });
+  const many = (op: string, lines: number) => [...String(lines), op, op];
+  edit('org.vimFold', async (e, _doc, line, arg: { op: string; next: string }) => {
+    const end = arg.next === arg.op ? await folding.hiddenTo(e, line) : undefined;
+    await vimKeys(...(end === undefined ? [arg.op, arg.next] : many(arg.op, end - line + 1)));
+  });
+  edit('org.vimFoldVisual', async (e, _doc, _line, arg: { op: string }) => {
+    const from = e.selection.start.line, to = e.selection.end.line;
+    const end = await folding.hiddenTo(e, to);
+    if (end === undefined) await vimKeys(arg.op);
+    else await vimKeys('<Esc>', ...String(from + 1), 'G', ...many(arg.op === 'y' ? 'y' : 'd', end - from + 1));
+  });
+  edit('org.copy', async e => {
+    const s = e.selection, whole = s.isEmpty || s.end.character >= e.document.lineAt(s.end.line).text.length;
+    const end = whole ? await folding.hiddenTo(e, s.end.line) : undefined;
+    if (end === undefined) return vscode.commands.executeCommand((await hasVim()) && vscode.workspace.getConfiguration('vim').get('overrideCopy') !== false ? 'extension.vim_cmd+c' : 'editor.action.clipboardCopyAction');
+    const from = s.isEmpty ? new vscode.Position(s.start.line, 0) : s.start;
+    await vscode.env.clipboard.writeText(e.document.getText(new vscode.Range(from, new vscode.Position(end, e.document.lineAt(end).text.length))) + '\n');
+    say(`${end - from.line + 1} lines copied`);
+  });
   edit('org.enter', async (e, doc, line) => {
     if (core.isEmptyItem(doc.lines[line])) await put(e, core.clearItem(doc, line), e.document.version, { line, ch: 0 });
     else await vscode.commands.executeCommand('type', { text: '\n' }); // typed text since the key was chosen
@@ -239,6 +264,15 @@ export function activate(context: vscode.ExtensionContext) {
     const rows = context.extension.packageJSON.orgKeys as { keys: string; title: string; command: string }[];
     const p = await vscode.window.showQuickPick(rows.map(r => ({ label: r.keys, description: r.title, command: r.command })), { title: 'Org keys', matchOnDescription: true, placeHolder: 'Type to search; Enter runs the command' });
     if (p) await vscode.commands.executeCommand(p.command);
+  });
+  command('org.diagnostics', async () => {
+    const e = vscode.window.activeTextEditor, c = vscode.workspace.getConfiguration(undefined, e?.document);
+    const keys = ['org.indent', 'org.prettyBullets', 'editor.wordWrap', 'editor.wrappingIndent', 'editor.wrappingStrategy', 'editor.scrollbar.verticalScrollbarSize', 'editor.minimap.enabled', 'editor.fontFamily', 'editor.fontSize', 'editor.fontLigatures', 'editor.letterSpacing', 'editor.experimentalGpuAcceleration', 'editor.accessibilitySupport', 'workbench.colorTheme', 'vim.foldfix', 'vim.overrideCopy', 'vim.useSystemClipboard'];
+    const text = [`Org Workbench ${version}, ${vscode.env.appName} ${vscode.version}, ${process.platform}`, `Language of the file: ${e?.document.languageId ?? 'none open'}`,
+      ...keys.map(k => `${k}: ${JSON.stringify(c.get(k))}`),
+      'Vim and org extensions: ' + vscode.extensions.all.filter(x => !x.packageJSON.isBuiltin && /vim|org/i.test(x.id.split('.')[1])).map(x => `${x.id} ${x.packageJSON.version}`).join(', ')].join('\n');
+    await vscode.env.clipboard.writeText(text);
+    void vscode.window.showInformationMessage('Copied. It lists versions and settings, and nothing from your notes.');
   });
   command('org.setUpVim', () => setUpVim(true));
   const setUpVim = async (asked: boolean) => {
@@ -263,17 +297,24 @@ export function activate(context: vscode.ExtensionContext) {
     const text = e.document.lineAt(line).text;
     set('org.onHeading', /^\*+[ \t]/.test(text));
     set('org.onFold', /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text));
+    set('org.onClosed', /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text) && folding.maybeClosed(e, line));
     set('org.onCheckbox', core.isCheckbox(text));
     set('org.onEmptyItem', core.isEmptyItem(text));
     set('org.onTimestamp', core.timestampsIn(text).some(f => character >= f.start && character < f.end));
   };
   context.subscriptions.push(
     vscode.window.onDidChangeTextEditorSelection(e => context_(e.textEditor)),
+    vscode.window.onDidChangeTextEditorVisibleRanges(e => { if (e.textEditor === vscode.window.activeTextEditor) context_(e.textEditor); }), // folding shows up here
     vscode.window.onDidChangeActiveTextEditor(e => { context_(e); if (e && isOrg(e.document)) void firstRun(); }),
     vscode.workspace.onDidChangeTextDocument(e => { if (e.document === vscode.window.activeTextEditor?.document) context_(vscode.window.activeTextEditor); }));
   context_(vscode.window.activeTextEditor);
 
+  const version = context.extension.packageJSON.version as string;
   const firstRun = async () => {
+    if (context.globalState.get('org.version') !== version) {
+      await context.globalState.update('org.version', version);
+      void vscode.window.showInformationMessage(`Org Workbench ${version} is running.`);
+    }
     if (!settings.exists && !context.globalState.get('org.settingsAsked')) {
       await context.globalState.update('org.settingsAsked', true);
       const x = await vscode.window.showInformationMessage('Org Workbench has no settings file yet, so it uses plain TODO and DONE. Create one?', 'Create', 'Not now');

@@ -9,8 +9,22 @@ export const ORG = "editorTextFocus && editorLangId == 'org'";
 const BUSY = 'vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/';
 const IDLE = `vim.mode == 'Normal' && !(${BUSY})`;
 export const NORMAL = `${ORG} && ${IDLE} && config.org.leaderKeys`;
+const TYPING = "org.onHeading && vim.mode == 'Insert' && !suggestWidgetVisible && !inSnippetMode";
 /** Alt+Space is the leader in insert mode, as in Doom. */
 export const INSERT = `${ORG} && vim.mode == 'Insert' && config.org.leaderKeys`;
+
+// Two-key Vim commands on a folded line. VS Code waits for the second key itself, so fast typing can't slip past.
+// Whatever isn't a doubled key is handed on to VSCodeVim. Not after a count: 3yy stays three lines.
+const PLAIN = { '`': '`', '-': '-', '=': '=', '[': '[', ']': ']', '\\': '\\', ';': ';', "'": "'", ',': ',', '.': '.', '/': '/' };
+const SHIFTED = { 1: '!', 2: '@', 3: '#', 4: '$', 5: '%', 6: '^', 7: '&', 8: '*', 9: '(', 0: ')', '`': '~', '-': '_', '=': '+', '[': '{', ']': '}', '\\': '|', ';': ':', "'": '"', ',': '<', '.': '>', '/': '?' };
+const seconds = [...'abcdefghijklmnopqrstuvwxyz'].flatMap(c => [[c, c], [`shift+${c}`, c.toUpperCase()]]).concat([...'0123456789'].map(c => [c, c]), Object.entries(PLAIN), Object.entries(SHIFTED).map(([k, v]) => [`shift+${k}`, v]), [['escape', '<Esc>'], ['space', ' ']]);
+const FREE = `vim.mode == 'Normal' && (!(${BUSY}) || vim.command =~ /^"[a-zA-Z]$/) && !(vim.command =~ /^("\\w)?\\d+$/)`;
+export const folded = [
+  ...['y', 'd'].flatMap(op => seconds.map(([key, next]) => ({ key: `${op} ${key}`, command: 'org.vimFold', args: { op, next }, when: `${ORG} && org.onClosed && ${FREE}` }))),
+  { key: 'shift+y', command: 'org.vimFold', args: { op: 'y', next: 'y' }, when: `${ORG} && org.onClosed && ${FREE}` },
+  ...['y', 'd', 'x'].map(op => ({ key: op, command: 'org.vimFoldVisual', args: { op }, when: `${ORG} && org.onClosed && vim.mode == 'VisualLine' && !(vim.command =~ /^"|[fFtTgiarz]$/)` })),
+  { key: 'ctrl+c', mac: 'cmd+c', command: 'org.copy', when: `${ORG} && org.onClosed && isMac` },
+];
 
 /** [command, title, SPC keys, other keys (with an optional extra condition)] */
 export const commands = [
@@ -35,8 +49,8 @@ export const commands = [
   ['org.demoteSubtree', 'Demote Subtree', 'm s l', [['alt+shift+l', 'org.onHeading']]],
   ['org.promote', 'Promote Heading Only', null, [['alt+h', 'org.onHeading']]],
   ['org.demote', 'Demote Heading Only', null, [['alt+l', 'org.onHeading']]],
-  ['org.shiftRight', 'Demote Heading, With Its Subtree if Folded', null, [['shift+. shift+.', `org.onHeading && ${IDLE}`]]],
-  ['org.shiftLeft', 'Promote Heading, With Its Subtree if Folded', null, [['shift+, shift+,', `org.onHeading && ${IDLE}`]]],
+  ['org.shiftRight', 'Demote Heading, With Its Subtree if Folded', null, [['shift+. shift+.', `org.onHeading && ${IDLE}`], ['tab', TYPING]]],
+  ['org.shiftLeft', 'Promote Heading, With Its Subtree if Folded', null, [['shift+, shift+,', `org.onHeading && ${IDLE}`], ['shift+tab', TYPING]]],
   ['org.moveSubtreeDown', 'Move Subtree Down', 'm s j', [['alt+j', 'org.onHeading']]],
   ['org.moveSubtreeUp', 'Move Subtree Up', 'm s k', [['alt+k', 'org.onHeading']]],
   ['org.insertHeadingBelow', 'Insert List Item or Heading Below', null, [['ctrl+enter'], ['cmd+enter', null, 'mac']]],
@@ -51,8 +65,15 @@ export const commands = [
   ['org.cycle', 'Fold or Unfold Here', null, [['tab', "org.onFold && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
   ['org.globalCycle', 'Fold or Unfold the Whole File', null, [['shift+tab', "vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
   ['org.openSettings', 'Open Org Settings File', null],
+  ['org.diagnostics', 'Copy Version and Settings for a Bug Report', null],
   ['org.showKeys', 'Show Keys', 'm shift+/'],
   ['org.setUpVim', 'Set Up VSCodeVim for Org', null],
+];
+
+/** VS Code's own pickers, which list headlines in org files. */
+export const pickers = [
+  ['cmd+r', 'Jump to a headline in this file', 'workbench.action.gotoSymbol'],
+  ['cmd+shift+r', 'Jump to a headline in the open folder', 'workbench.action.showAllSymbols'],
 ];
 
 /** Doom basics, so SPC isn't dead in org files for everything that isn't org. */

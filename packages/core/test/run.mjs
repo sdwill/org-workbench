@@ -63,6 +63,12 @@ test('an empty bullet can be taken away', () => {
   assert.deepEqual(['- ', '- [ ] ', '  1. ', '- x', '-', '* ', '- [ ] x'].map(core.isEmptyItem), [true, true, true, false, false, false, false]);
 });
 
+test('layout on screen', () => {
+  const at = (t, l) => { const x = core.layoutAt(doc(t), l); return [x.shift, x.hang, x.at]; };
+  const t = 'top\n* A\nbody\n** B\n- item\n  10. [ ] x\n* C\n  * star\n#+begin_src sh\n- a\n#+end_src\n-no\n';
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 7, 9, 11].map(l => at(t, l)), [[0, 0, 0], [0, 2, 0], [2, 0, 0], [1, 3, 0], [4, 2, 0], [4, 4, 2], [2, 2, 2], [2, 0, 0], [2, 0, 0]]);
+});
+
 test('the newest open clock comes first', () => {
   const d = doc('* a\nCLOCK: [2026-01-01 Thu 09:00]\n* b\nCLOCK: [2026-01-02 Fri 09:00]\n');
   assert.deepEqual(d.openClocks().map(o => o.heading.title), ['b', 'a']);

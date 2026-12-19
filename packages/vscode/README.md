@@ -18,10 +18,16 @@ and you stay in insert mode afterwards: `M-SPC m d i` inserts the time while you
 
 In a list, `C-RET` adds an item. `RET` on an empty bullet takes it away again. `RET` in normal mode ticks a checkbox.
 
-Text is indented on screen to match its heading; the file doesn't change. Turn that off with `org.indent`.
-Lines wrap at 100 columns, or at the edge of a narrower window. VS Code can't take the indent into account when it wraps,
-so in a window narrower than about 106 columns the end of a long indented line can run under the edge. To change the width,
-put `"[org]": { "editor.wordWrapColumn": 80 }` in your VS Code settings.
+Text is indented on screen to match its heading, and wrapped rows line up with the text after a bullet. The file doesn't
+change. Turn that off with `org.indent`. To leave room for the indent at the right edge, org files get a wide scroll bar area
+(`editor.scrollbar.verticalScrollbarSize`) and no minimap. Below about the fourth level, long lines can still run under the edge.
+
+A folded line stands for everything hidden under it: `yy`, `dd`, `V … y`, `V … d` and Cmd+C take it all, and so do `>>` and `<<`.
+After a count or a register typed before `y` in visual mode, VSCodeVim's own rules apply.
+
+`Cmd-r` lists the headlines in the file and `Cmd-S-R` those in every `.org` file in the open folder.
+
+If something looks wrong, run **Org: Copy Version and Settings for a Bug Report**.
 
 Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete for the cursor.
 
@@ -48,8 +54,8 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `SPC m s l` or `M-S-l` | Demote Subtree |
 | `M-h` | Promote Heading Only |
 | `M-l` | Demote Heading Only |
-| `> >` | Demote Heading, With Its Subtree if Folded |
-| `< <` | Promote Heading, With Its Subtree if Folded |
+| `> >` or `Tab` | Demote Heading, With Its Subtree if Folded |
+| `< <` or `S-Tab` | Promote Heading, With Its Subtree if Folded |
 | `SPC m s j` or `M-j` | Move Subtree Down |
 | `SPC m s k` or `M-k` | Move Subtree Up |
 | `C-RET` or `Cmd-RET` | Insert List Item or Heading Below |
@@ -64,6 +70,8 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `Tab` | Fold or Unfold Here |
 | `S-Tab` | Fold or Unfold the Whole File |
 | `SPC m ?` | Show Keys |
+| `Cmd-r` (Mac) | Jump to a headline in this file |
+| `Cmd-S-R` (Mac) | Jump to a headline in the open folder |
 | `SPC SPC` | Find file |
 | `SPC f f` | Open file |
 | `SPC f s` | Save |
