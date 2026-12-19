@@ -63,13 +63,16 @@ export class Bullets implements vscode.Disposable {
       }),
       vscode.window.onDidChangeTextEditorVisibleRanges(e => { if (isOrg(e.textEditor.document)) soon(30); }),
       vscode.window.onDidChangeVisibleTextEditors(() => soon(10)),
-      vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('org.prettyBullets') || e.affectsConfiguration('org.indent')) soon(10); }),
+      vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('org.prettyBullets') || e.affectsConfiguration('org.indent') || e.affectsConfiguration('editor.experimentalGpuAcceleration')) soon(10); }),
     ];
     soon(10);
   }
   private draw(e: vscode.TextEditor) {
     if (!isOrg(e.document)) return;
-    const c = vscode.workspace.getConfiguration('org', e.document), on = c.get<boolean>('prettyBullets');
+    const c = vscode.workspace.getConfiguration('org', e.document);
+    // The GPU renderer would hide the stars and not draw the bullets. Off is our default for org files; respect a change, but keep the stars.
+    const gpu = vscode.workspace.getConfiguration('editor', e.document).get<string>('experimentalGpuAcceleration', 'off') !== 'off';
+    const on = c.get<boolean>('prettyBullets') && !gpu;
     const hide: vscode.Range[] = [];
     const marks: vscode.Range[][] = this.marks.map(() => []);
     if (on) for (const r of e.visibleRanges) for (let i = Math.max(0, r.start.line - 20); i <= Math.min(e.document.lineCount - 1, r.end.line + 20); i++) {
@@ -80,7 +83,7 @@ export class Bullets implements vscode.Disposable {
       marks[(n - 1) % marks.length].push(new vscode.Range(i, n - 1, i, n));
     }
     const shifted = new Map<vscode.TextEditorDecorationType, vscode.Range[]>();
-    if (c.get<boolean>('indent')) {
+    if (c.get<boolean>('indent') && !gpu) {
       const doc = this.files.parse(e.document), folds = new Set(foldsOf(doc).map(f => f.start));
       for (const r of e.visibleRanges) for (let i = Math.max(0, r.start.line - 20); i <= Math.min(e.document.lineCount - 1, r.end.line + 20); i++) {
         const { shift, hang, at } = layoutAt(doc, i), n = doc.lines[i].length;

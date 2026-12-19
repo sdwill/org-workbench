@@ -22,6 +22,9 @@ Text is indented on screen to match its heading, and wrapped rows line up with t
 change. Turn that off with `org.indent`. To leave room for the indent at the right edge, org files get a wide scroll bar area
 (`editor.scrollbar.verticalScrollbarSize`) and no minimap. Below about the fourth level, long lines can still run under the edge.
 
+VS Code's experimental GPU renderer can't draw bullets or the indent, so org files use the normal renderer even when
+`editor.experimentalGpuAcceleration` is on. Other files keep it.
+
 A folded line stands for everything hidden under it: `yy`, `dd`, `V … y`, `V … d` and Cmd+C take it all, and so do `>>` and `<<`.
 After a count or a register typed before `y` in visual mode, VSCodeVim's own rules apply.
 

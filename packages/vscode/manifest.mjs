@@ -25,7 +25,7 @@ export const orgKeys = commands.map(([command, title, spc, keys]) => ({
 })).filter(k => k.keys).map(k => (k.command === 'org.todo' ? { ...k, keys: 'SPC m t + state key   ' + k.keys } : k));
 
 const manifest = {
-  name: 'org-workbench', displayName: 'Org Workbench', version: '0.3.0', publisher: 'scott-local',
+  name: 'org-workbench', displayName: 'Org Workbench', version: '0.3.1', publisher: 'scott-local',
   description: 'Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.',
   license: 'SEE LICENSE IN LICENSE.txt', private: true,
   engines: { vscode: '^1.90.0' }, categories: ['Programming Languages', 'Other'],
@@ -53,10 +53,12 @@ const manifest = {
       'org.indent': { type: 'boolean', default: true, description: 'Indent text on screen to match its heading, like org-indent-mode. The file is not changed.' },
       'org.prettyBullets': { type: 'boolean', default: true, description: 'Show headline stars as bullets, like org-bullets.' },
     } },
+    // VS Code's GPU renderer ("on" since some 2026 release means @vscode/editor-view) leaves out bullets, margins and
+    // positions, so org files use the normal one. An [org] default outranks the user's general setting.
     // Wrapped lines are slid to the right, which VS Code doesn't know when it picks where to wrap. A wide scroll bar
-    // area keeps that many columns free. The minimap would lie over them.
+    // area keeps that many columns free. The minimap would lie over them, and marks in the area would be drawn that wide too.
     configurationDefaults: { '[org]': {
-      'editor.semanticHighlighting.enabled': true, 'editor.wordWrap': 'on', 'editor.wrappingIndent': 'same', 'editor.scrollbar.verticalScrollbarSize': 80, 'editor.scrollbar.verticalSliderSize': 14, 'editor.overviewRulerBorder': false, 'editor.hideCursorInOverviewRuler': true, 'editor.minimap.enabled': false, 'editor.guides.indentation': false, 'editor.foldingMaximumRegions': 50000, 'editor.quickSuggestions': { other: 'off', comments: 'off', strings: 'off' },
+      'editor.semanticHighlighting.enabled': true, 'editor.wordWrap': 'on', 'editor.wrappingIndent': 'same', 'editor.scrollbar.verticalScrollbarSize': 80, 'editor.scrollbar.verticalSliderSize': 14, 'editor.occurrencesHighlight': 'off', 'editor.selectionHighlight': false, 'editor.stickyScroll.enabled': false, 'editor.overviewRulerBorder': false, 'editor.hideCursorInOverviewRuler': true, 'editor.experimentalGpuAcceleration': 'off', 'editor.minimap.enabled': false, 'editor.guides.indentation': false, 'editor.foldingMaximumRegions': 50000, 'editor.quickSuggestions': { other: 'off', comments: 'off', strings: 'off' },
       'editor.wordBasedSuggestions': 'off', 'editor.bracketPairColorization.enabled': false, 'editor.autoClosingBrackets': 'never', 'editor.insertSpaces': true, 'editor.tabSize': 2, 'editor.detectIndentation': false } },
     commands: commands.map(([command, title]) => ({ command, title, category: 'Org' })),
     menus: { commandPalette: commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys|diagnostics)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: 'editorLangId == org' })) },
