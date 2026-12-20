@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { BULLETS } from '../bullets';
 import { folds as foldsOf, layoutAt } from '../../core/src';
 import { Files, isOrg } from './files';
 import { Settings } from './settings';
@@ -38,7 +39,7 @@ const END = 1e6;
 /** Stars shown as bullets, and text indented to match its heading. The file itself doesn't change. Only what is on screen is decorated, after a pause in typing. */
 export class Bullets implements vscode.Disposable {
   private readonly hidden = vscode.window.createTextEditorDecorationType({ opacity: '0' });
-  private readonly marks = ['◉', '○', '✸', '✿'].map(contentText => vscode.window.createTextEditorDecorationType({
+  private readonly marks = BULLETS.map(contentText => vscode.window.createTextEditorDecorationType({
     color: 'transparent', before: { contentText, color: new vscode.ThemeColor('textLink.foreground'), textDecoration: 'none; position: absolute;' },
   }));
   // letterSpacing makes VS Code measure where the characters really are, so the cursor lands on them.

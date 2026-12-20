@@ -101,6 +101,13 @@ export const general = [
 /** SPC m t followed by a state's own key. Bound letter by letter so fast typing never gets ahead of a menu. */
 export const letters = [...'abcdefghijklmnopqrstuvwxyz0123456789'].flatMap(c => [[c, c], ...(/[a-z]/.test(c) ? [[`shift+${c}`, c.toUpperCase()]] : [])]).concat([['space', ' ']]);
 
+/** Vim's window keys after C-w, for the pages; in text VSCodeVim has them. The second key works with Ctrl held down too. */
+export const windowKeys = [
+  ...general.filter(g => /^w [vshjkl]$/.test(g[0])).map(([k, ...rest]) => [k.slice(2), ...rest]),
+  ['w', 'Next window', 'workbench.action.focusNextGroup'], ['p', 'Previous window', 'workbench.action.focusPreviousGroup'],
+  ['q', 'Close window', 'workbench.action.closeGroup'], ['c', 'Close editor', 'workbench.action.closeActiveEditor'], ['o', 'Close the other windows', 'workbench.action.closeEditorsInOtherGroups'],
+].flatMap(([k, ...rest]) => [[k, ...rest], [`ctrl+${k}`, ...rest]]).concat([['shift+w', 'Previous window', 'workbench.action.focusPreviousGroup']]);
+
 /** Keys in the agenda, as evil-org has them where it has any: [keys, title, id] */
 export const agendaKeys = [
   ['j', 'Next task', 'next'], ['k', 'Previous task', 'previous'], ['g g', 'First task', 'first'], ['shift+g', 'Last task', 'last'],

@@ -5,7 +5,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { createOnigScanner, createOnigString, loadWASM } from 'vscode-oniguruma';
 import { IGrammar, INITIAL, IRawGrammar, parseRawGrammar, Registry, StateStack } from 'vscode-textmate';
-import { parseJsonc } from '../../core/src';
+import { parse } from 'jsonc-parser/lib/esm/main.js';
 
 type Rule = { scope?: string | string[]; settings: { foreground?: string; background?: string; fontStyle?: string } };
 interface Theme { name: string; colors: Record<string, string>; rules: Rule[] }
@@ -30,7 +30,8 @@ const NAMES: Record<string, string> = {
   'emacs-lisp': 'emacs-lisp|elisp|lisp|clojure', elisp: 'emacs-lisp|elisp|lisp|clojure', lisp: 'lisp|clojure', scheme: 'scheme|clojure', latex: 'latex', tex: 'latex', 'jupyter-julia': 'julia', f90: 'fortran-modern|FortranFreeForm|fortran', fortran: 'fortran-modern|FortranFreeForm|fortran',
 };
 
-const readJson = async (file: string) => parseJsonc((await fs.readFile(file, 'utf8')).replace(/^\uFEFF/, '')) as Record<string, any>;
+/** With comments and stray commas, and as much as can be read of a file with mistakes in it. */
+const readJson = async (file: string) => (parse((await fs.readFile(file, 'utf8')).replace(/^\uFEFF/, ''), [], { allowTrailingComma: true }) ?? {}) as Record<string, any>;
 /** The older kind of theme file, an XML property list. */
 function readPlist(xml: string): any {
   const tags = [...xml.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)(dict|array|key|string|integer|real|true|false)\s*(\/?)>([^<]*)/g)]; let i = 0;
@@ -59,12 +60,15 @@ export function themeName(): string {
   if (auto.get('autoDetectColorScheme')) { const n = w.get<string>(kind === K.Light || kind === K.HighContrastLight ? 'preferredLightColorTheme' : 'preferredDarkColorTheme'); if (n) return n; }
   return w.get<string>('colorTheme') ?? '';
 }
-async function currentTheme(): Promise<Theme> {
-  const name = themeName(); let found = { colors: {} as Record<string, string>, rules: [] as Rule[] };
+type Look = Record<string, string>;
+const rgb = (c: string | undefined) => { const h = /^#([\da-f]{3,8})$/i.exec(c?.trim() ?? '')?.[1], f = /^rgba?\(([^)]+)\)$/.exec(c?.trim() ?? '')?.[1]; if (f) return f.split(/[\s,\/]+/).slice(0, 3).map(Number).join(); if (!h) return undefined; const x = h.length < 6 ? [...h].map(d => d + d).join('') : h; return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)).join(); };
+async function currentTheme(name: string, look: Look): Promise<Theme> { let found = { colors: {} as Record<string, string>, rules: [] as Rule[] };
   const all = vscode.extensions.all.flatMap(x => ((x.packageJSON.contributes?.themes ?? []) as { id?: string; label?: string; path: string }[]).map(t => ({ ...t, file: path.join(x.extensionPath, t.path) })));
   // The setting holds a theme's id, or its label when it has none. One theme's id can be another one's label.
-  const t = all.find(t => (t.id ?? t.label) === name) ?? all.find(t => t.label === name);
-  if (t) try { found = await readTheme(t.file); } catch (e) { console.error('Org: the theme could not be read', e); }
+  const exact = all.filter(t => (t.id ?? t.label) === name), same = exact.length ? exact : all.filter(t => t.label === name);
+  // Two extensions can both have a theme of this name. The right one has the colours that the page was given.
+  let best = -1;
+  for (const t of same) try { const r = await readTheme(t.file), n = Object.entries(look).filter(([k, c]) => rgb(r.colors[k]) !== undefined && rgb(r.colors[k]) === rgb(c)).length; if (n > best) { best = n; found = r; } } catch (e) { console.error('Org: the theme could not be read', e); }
   // The person's own changes to the theme, for every theme and for this one.
   const custom = vscode.workspace.getConfiguration('editor').get<Record<string, any>>('tokenColorCustomizations') ?? {}, rules = [...found.rules];
   const GROUPS: Record<string, string[]> = { comments: ['comment'], strings: ['string'], keywords: ['keyword', 'storage'], numbers: ['constant.numeric'], types: ['entity.name.type', 'entity.name.class', 'support.type', 'support.class'], functions: ['entity.name.function', 'support.function'], variables: ['variable'] };
@@ -77,6 +81,10 @@ async function currentTheme(): Promise<Theme> {
 }
 
 export class Colours implements vscode.Disposable {
+  /** The theme that a page says it is drawn in. Only a page knows, while someone moves through the list of themes to try them. */
+  private seen?: string;
+  private look: Look = {};
+  private used = '';
   private readonly changed = new vscode.EventEmitter<void>();
   readonly onDidChange = this.changed.event;
   private readonly subs: vscode.Disposable[];
@@ -85,18 +93,21 @@ export class Colours implements vscode.Disposable {
   private timer?: NodeJS.Timeout;
 
   constructor(private readonly dist: string) {
-    const again = () => { clearTimeout(this.timer); this.timer = setTimeout(() => { this.registry = undefined; this.changed.fire(); }, 60); };
+    const again = () => this.again();
     this.subs = [
       vscode.window.onDidChangeActiveColorTheme(again), vscode.extensions.onDidChange(again),
-      vscode.workspace.onDidChangeConfiguration(e => { if (['workbench.colorTheme', 'workbench.preferredDarkColorTheme', 'workbench.preferredLightColorTheme', 'window.autoDetectColorScheme', 'editor.tokenColorCustomizations'].some(k => e.affectsConfiguration(k))) again(); }),
+      vscode.workspace.onDidChangeConfiguration(e => { if (['workbench.colorTheme', 'workbench.preferredDarkColorTheme', 'workbench.preferredLightColorTheme', 'window.autoDetectColorScheme', 'editor.tokenColorCustomizations'].some(k => e.affectsConfiguration(k))) { this.seen = undefined; again(); } }),
     ];
   }
+  private again() { clearTimeout(this.timer); this.timer = setTimeout(() => { this.registry = undefined; this.changed.fire(); }, 60); }
+  /** From a page: the theme's id, and some of its colours. Nothing when the page is closed. */
+  report(id?: string, look: Look = {}) { const other = JSON.stringify(look) !== JSON.stringify(this.look); this.seen = id || undefined; this.look = look; if (id && (id !== this.used || other)) this.again(); }
   dispose() { clearTimeout(this.timer); this.subs.forEach(s => s.dispose()); this.changed.dispose(); }
 
   private load() {
     return this.registry ??= (async () => {
       await (this.wasm ??= fs.readFile(path.join(this.dist, 'onig.wasm')).then(b => loadWASM(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer)));
-      const theme = await currentTheme(), dark = [vscode.ColorThemeKind.Dark, vscode.ColorThemeKind.HighContrast].includes(vscode.window.activeColorTheme.kind);
+      const theme = await currentTheme(this.used = this.seen ?? themeName(), this.look), dark = [vscode.ColorThemeKind.Dark, vscode.ColorThemeKind.HighContrast].includes(vscode.window.activeColorTheme.kind);
       // A rule without a scope is the theme's colour for plain text, which goes by the editor's colour when there is none.
       const base = theme.rules.filter(r => !r.scope).reduce((s, r) => ({ ...s, ...r.settings }), {} as Rule['settings']);
       const plain = (theme.colors['editor.foreground'] ?? base.foreground ?? (dark ? '#d4d4d4' : '#333333')).toUpperCase();

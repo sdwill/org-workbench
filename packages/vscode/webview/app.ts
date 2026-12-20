@@ -10,8 +10,17 @@ export const app = {
   post: (_message: unknown) => {},
   /** Give the keyboard back to the page after a question. */
   focus: () => {},
+  /** Letters typed now go into the text. */
+  inserting: false,
 };
 
+const LOOK = ['editor.background', 'editor.foreground', 'editorCursor.foreground', 'editorLineNumber.foreground', 'sideBar.background', 'activityBar.background', 'statusBar.background', 'statusBar.foreground', 'textLink.foreground', 'list.activeSelectionBackground', 'terminal.ansiRed', 'terminal.ansiGreen', 'terminal.ansiBlue', 'button.background'];
+/** Tell VS Code which theme the page is drawn in, now and whenever it changes. VS Code writes it on the page itself. */
+export function watchTheme() {
+  const tell = () => { const id = document.body?.dataset.vscodeThemeId ?? document.body?.dataset.vscodeThemeName; if (!id) return; const s = getComputedStyle(document.documentElement);
+    app.post({ type: 'theme', id, look: Object.fromEntries(LOOK.map(k => [k, s.getPropertyValue(`--vscode-${k.replace('.', '-')}`).trim()])) }); };
+  new MutationObserver(tell).observe(document.body, { attributes: true, attributeFilter: ['data-vscode-theme-id', 'data-vscode-theme-name'] }); tell(); return tell;
+}
 export const $ = (id: string) => document.getElementById(id)!;
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

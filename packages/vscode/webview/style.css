@@ -70,7 +70,10 @@ body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: va
 
 /* Title and headings. The size is set on the line, so indentation is undone for it. */
 .o-title { font-size: calc(1em * var(--title-size)); font-weight: 700; color: var(--c-title) }
-.o-h { --k: 1; font-weight: 700; font-size: calc(1em * var(--k)); padding-left: calc(var(--in, 0) * var(--step) / var(--k) + 6px) !important; padding-top: var(--heading-gap) !important }
+.o-h { --k: 1; font-weight: 700; font-size: calc(1em * var(--k)); padding-left: calc(var(--in, 0) * var(--step) / var(--k) + 6px) !important; text-indent: calc(var(--step) / var(--k) * -1); padding-top: var(--heading-gap) !important }
+/* The bullet hangs in front of the heading, so the text under it lines up with the heading's words. */
+.o-star { display: inline-block; width: calc(var(--step) / var(--k)); font-family: var(--mono); font-weight: 400; white-space: pre }
+.o-star.here::first-letter { background: var(--accent); color: var(--bg) }
 .o-h1 { --k: var(--h1-size); color: var(--c-h1, inherit) }
 .o-h2 { --k: var(--h2-size); color: var(--c-h2, inherit) }
 .o-h3 { --k: var(--h3-size); color: var(--c-h3, inherit) }

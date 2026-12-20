@@ -16,12 +16,12 @@ folding and outline editing, as plain text or as rendered notes, with an agenda.
 `SPC m v`, or the button at the top right, switches a file between its text and a rendered page that you edit in place.
 Both work on the same file, and the file stays plain org text. **Org: Open Org Files Rendered by Default** makes the page the normal view.
 
-Headings, emphasis, links, dates, checkboxes, tags and TODO states are drawn in place. Put the cursor on one to see and edit its text.
+Headings have bullets in place of their stars; the stars show while you type at them. Headings, emphasis, links, dates, checkboxes, tags and TODO states are drawn in place. Put the cursor on one to see and edit its text.
 Drawers, tables and clock tables are drawn whole, and the cursor stands on them as if they were one line. `RET` or `Tab` opens
 the text, and it closes again when the cursor leaves. `SPC m c R` adds a clock table and `C-c C-c` updates it, as in the text view;
 what you see is what the file holds, so a table never changes by itself.
 
-All the keys below work here too, and so do `za`, `zo`, `zc`, `zM`, `zR`, `gx` (open a link; or Cmd+click), `gt`, `gT`, `C-w h/j/k/l`,
+All the keys below work here too, and so do `za`, `zo`, `zc`, `zM`, `zR`, `gx` (open a link; or Cmd+click), `gt`, `gT`, `C-w` with `h` `j` `k` `l` `w` `p` `q` `o` (Ctrl can stay down),
 `:w` and `:q`. The page has its own Vim emulator, because VSCodeVim can't work inside it. It uses your `vim.useSystemClipboard` and
 the key changes in `vim.insertModeKeyBindings` and its siblings that have `before` and `after`. Others are left out, and so are
 features of other editor extensions. `u` takes back what was done in the page, not what was done earlier in the text view.

@@ -5,7 +5,7 @@ import { foldEffect, unfoldEffect } from '@codemirror/language';
 import { isolateHistory, redo, undo } from '@codemirror/commands';
 import { getCM, Vim } from '@replit/codemirror-vim';
 import * as org from '../../core/src';
-import { commands, general, letters, pickers } from '../keys.mjs';
+import { commands, general, letters, pickers, windowKeys } from '../keys.mjs';
 import { $, app, attempt, esc, name, say } from './app';
 import { ask, askDate, closeAsk, Item } from './ask';
 import { order, pretty, strokeOf } from './stroke';
@@ -219,7 +219,7 @@ export function bindAll() {
   }
   for (const [keys, title, id] of pickers) bind(mac ? keys : keys.replace('cmd', 'ctrl+alt'), null, run[id], title);
   for (const [id, title, , more] of commands) for (const [keys, when, os] of more ?? []) if (run[id] && (os !== 'mac' || mac)) bind(keys, when, run[id], title);
-  for (const [keys, title, id, args] of [...general.filter(g => /^w [a-z]$/.test(g[0])), ['w q', 'Close window', 'workbench.action.closeGroup'], ['w c', 'Close editor', 'workbench.action.closeActiveEditor'], ['w w', 'Next window', 'workbench.action.focusNextGroup']] as typeof general) bind(`ctrl+${keys}`, NORMAL, () => vscode(id, args), title);
+  for (const [k, title, id, args] of windowKeys) bind(`ctrl+w ${k}`, NORMAL, () => vscode(id, args), title);
   const cmd = mac ? 'cmd' : 'ctrl';
   bind(`${cmd}+s`, null, run[SAVE], 'Save'); bind(`${cmd}+z`, null, () => { if (!undo(app.view)) say('Nothing more to undo'); }, 'Undo'); bind(`${cmd}+shift+z`, null, () => { if (!redo(app.view)) say('Nothing more to redo'); }, 'Redo');
 }

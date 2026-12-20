@@ -1,7 +1,7 @@
 // The agenda page: clocked time on a day grid, tasks in groups, and a month calendar. VS Code sends what to show; each change goes back as an edit of the notes.
 import * as org from '../../core/src';
-import { agendaKeys, commands, general, letters } from '../keys.mjs';
-import { $, app, attempt, esc, HostSettings, hours, say } from './app';
+import { agendaKeys, commands, general, letters, windowKeys } from '../keys.mjs';
+import { $, app, attempt, esc, HostSettings, hours, say, watchTheme } from './app';
 import { ask, askDate, Item } from './ask';
 import { order, pretty, strokeOf } from './stroke';
 import { clockHtml } from './tables';
@@ -181,7 +181,8 @@ const bind = (keys: string, title: string, f: () => void) => bindings.push({ key
 for (const [k, title, id] of agendaKeys) bind(k, title, () => run[id]());
 for (const [id, title, spc] of commands) if (spc) { if (FROM[id]) bind(`space ${spc}`, title, () => run[FROM[id]]()); else if (/^org\.clock(?!Table)/.test(id)) bind(`space ${spc}`, title, () => vscode(id)); }
 for (const [key, char] of letters) bind(`space m t ${key}`, char, () => { const i = need(); if (char === ' ') return setState(i); const k = D!.states[i.file].find(k => k.key === char); if (!k) throw new org.OrgError(`No TODO state uses the key "${char}"`); setState(i, k.name); });
-for (const [k, title, id, args] of general) if (id !== 'vim.remap' && id !== 'workbench.action.files.save') { bind(`space ${k}`, title, () => vscode(id, args)); if (/^w [a-z]$/.test(k)) bind(`ctrl+${k}`, title, () => vscode(id, args)); }
+for (const [k, title, id, args] of general) if (id !== 'vim.remap' && id !== 'workbench.action.files.save') { bind(`space ${k}`, title, () => vscode(id, args)); }
+for (const [k, title, id, args] of windowKeys) bind(`ctrl+w ${k}`, title, () => vscode(id, args));
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
 const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
 const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', f: 'file', b: 'buffer', w: 'window' };
@@ -220,7 +221,7 @@ const sheet = (id: string, css: string) => { const e = document.getElementById(i
 window.addEventListener('message', ({ data: m }) => {
   switch (m.type) {
     case 'settings': { const s = m.settings as HostSettings; app.settings = s; app.config = m.config; sheet('s-size', `:root{${s.fontFamily ? `--text:${s.fontFamily.replace(/[;{}<]/g, '')};` : ''}--size:${s.fontSize}px;--lh:${s.lineHeight};--wide:${s.width}px}`); if (!S.day) { if (!isSet) S.span = m.span; go(org.dayKey(new Date())); } break; }
-    case 'style': sheet('s-theme', m.theme); sheet('s-user', m.user); break;
+    case 'style': sheet('s-theme', m.theme); sheet('s-user', m.user); tellTheme(); break;
     case 'data': if (dragging) late = m; else { const first = !D, sameDay = D?.days.join() === m.days.join(); if (!sameDay && !first) scrolled = false; D = m; draw(); corner(); if (first && flat.length) select(0); } break;
     case 'note': ask({ title: `Note for ${m.to}`, hint: 'Leave empty for none' }, (note: string) => app.post({ type: 'todo', at: m.at, to: m.to, note })); break;
     case 'run': attempt(() => run[m.id]?.()); break;
@@ -230,4 +231,5 @@ window.addEventListener('message', ({ data: m }) => {
 window.addEventListener('focus', () => { if ($('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus(); });
 setInterval(() => { if (!D || dragging || document.hidden) return; if (org.dayKey(new Date()) !== D.today) return S.day === D.today ? go(org.dayKey(new Date())) : get(); if (D.running) draw(); else { const l = $('grid').querySelector<HTMLElement>('.nowl'); if (l) l.style.top = `calc(${(wall(Date.now()) % 1440) / 60}*var(--hour))`; } }, 30_000);
 (globalThis as unknown as { agendaTest: unknown }).agendaTest = { S, run, get D() { return D; }, get flat() { return flat; } };
+const tellTheme = watchTheme();
 app.post({ type: 'ready' });

@@ -50,7 +50,7 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
     const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist'), web = panel.webview, at = (f: string) => web.asWebviewUri(vscode.Uri.joinPath(dist, f)), nonce = randomBytes(16).toString('hex');
     panel.iconPath = new vscode.ThemeIcon('calendar') as unknown as vscode.Uri;
     web.options = { enableScripts: true, localResourceRoots: [dist] };
-    panel.onDidDispose(() => { this.panel = undefined; this.live = false; this.watched.forEach(s => s.dispose()); this.watched = []; this.watching = ''; });
+    panel.onDidDispose(() => { this.panel = undefined; this.styles.colours.report(); this.live = false; this.watched.forEach(s => s.dispose()); this.watched = []; this.watching = ''; });
     panel.onDidChangeViewState(() => { if (panel.visible && this.stale) this.soon(0); });
     web.onDidReceiveMessage(m => void this.receive(m).catch(e => { if (!(e instanceof core.OrgError)) console.error(e); this.post({ type: 'say', text: (e as Error).message }); void this.send(); }));
     web.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; font-src ${web.cspSource}; script-src 'nonce-${nonce}'">
@@ -61,7 +61,8 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
 <script nonce="${nonce}" src="${at('agenda.js')}"></script></body></html>`;
   }
   private look() { const s = this.rendered.look(), a = this.settings.config.agenda; this.post({ type: 'settings', settings: s, config: this.settings.config, span: a.span }); }
-  private async style() { if (!this.panel) return; const s = await this.styles.get(); this.post({ type: 'style', theme: s.theme, user: s.user }); }
+  private styling = 0;
+  private async style() { if (!this.panel) return; const n = ++this.styling, s = await this.styles.get(); if (n !== this.styling) return; this.post({ type: 'style', theme: s.theme, user: s.user }); }
 
   /** Draw again shortly, unless the page is out of sight; then when it comes back. */
   private soon(ms = 250) { if (!this.panel) return; this.stale = true; clearTimeout(this.timer); if (this.panel.visible) this.timer = setTimeout(() => void this.send().catch(console.error), ms); }
@@ -110,6 +111,7 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
 
   private async receive(m: any) {
     switch (m.type) {
+      case 'theme': this.styles.colours.report(m.id, m.look); return;
       case 'ready': this.live = true; this.look(); await this.style(); return;
       case 'get': this.asked = { span: m.span, day: m.day, month: m.month }; await this.send(); return;
       case 'command': vimState.inserting = true; await vscode.commands.executeCommand(m.command, ...(m.args === undefined ? [] : [m.args])); return;

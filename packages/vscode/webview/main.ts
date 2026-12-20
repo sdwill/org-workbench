@@ -4,8 +4,8 @@ import { defaultKeymap, history, isolateHistory } from '@codemirror/commands';
 import { search, searchKeymap } from '@codemirror/search';
 import { getCM, vim } from '@replit/codemirror-vim';
 import type { OrgConfig } from '../../core/src';
-import { $, app, attempt, HostSettings, say } from './app';
-import { cursorLine, folded, rendered, reread } from './notes';
+import { $, app, attempt, HostSettings, say, watchTheme } from './app';
+import { cursorLine, folded, redraw, rendered, reread } from './notes';
 import * as keys from './keys';
 import { forget, receive } from './code';
 import { Sync, Wire } from './sync';
@@ -46,7 +46,8 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
   // A finished normal-mode command ends its undo step.
   const cm = getCM(app.view) as unknown as { on(e: string, f: (x: unknown) => void): void };
   const cut = () => queueMicrotask(() => { if (!keys.inInsert()) app.view.dispatch({ annotations: isolateHistory.of('full') }); });
-  cm.on('vim-command-done', cut); cm.on('vim-mode-change', () => { cut(); keys.corner(); });
+  cm.on('vim-command-done', cut); cm.on('vim-mode-change', () => { cut(); keys.corner(); app.inserting = keys.inInsert(); queueMicrotask(() => app.view.dispatch({ effects: redraw.of(null) })); });
+  app.inserting = false;
   const was = host.getState() as Kept | undefined;
   if (was && was.lines === app.view.state.doc.lines && m.line === undefined) { keys.restoreFolds(was.folds); keys.reveal(was.line); } else { keys.startup(); if (m.line) keys.reveal(m.line); }
   if (document.hasFocus()) app.view.focus();
@@ -54,7 +55,7 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
 let ready = false;
 
 window.addEventListener('message', ({ data: m }) => {
-  if (m.type === 'style') { sheet('s-theme', m.theme); sheet('s-user', m.user); forget(); app.view?.requestMeasure(); return; }
+  if (m.type === 'style') { sheet('s-theme', m.theme); sheet('s-user', m.user); forget(); app.view?.requestMeasure(); tellTheme(); return; }
   if (m.type === 'open') return open(m);
   if (!app.view) return;
   switch (m.type) {
@@ -77,4 +78,5 @@ window.addEventListener('keydown', e => { if (e.defaultPrevented || (e.key.lengt
 document.addEventListener('keydown', e => { if (e.defaultPrevented || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) e.stopPropagation(); });
 window.addEventListener('focus', () => { app.post({ type: 'focus' }); if (app.view && $('ask').hidden && !document.activeElement?.closest('.cm-panels')) app.view.focus(); });
 (globalThis as unknown as { orgTest: unknown }).orgTest = { app, keys, line: cursorLine };
+const tellTheme = watchTheme();
 app.post({ type: 'ready' });

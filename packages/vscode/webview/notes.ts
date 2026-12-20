@@ -3,13 +3,14 @@ import { EditorSelection, EditorState, Range, StateEffect, StateField, Transacti
 import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetType } from '@codemirror/view';
 import { codeFolding, foldedRanges, foldGutter, foldService } from '@codemirror/language';
 import { isolateHistory } from '@codemirror/commands';
+import { BULLETS } from '../bullets';
 import * as org from '../../core/src';
 import { colours, Token } from './code';
 import { bookTable, clockHtml } from './tables';
 import { app, attempt, esc, hours, midnight, niceStamp } from './app';
 import { remote } from './sync';
 
-export const reread = StateEffect.define<null>();
+export const reread = StateEffect.define<null>(), redraw = StateEffect.define<null>();
 const read = (s: { toString(): string }) => new org.Doc(s.toString().split('\n'), app.config);
 /** The parsed notes, kept beside the text and read by everything else. */
 export const parsed = StateField.define<org.Doc>({ create: s => read(s.doc), update: (v, tr) => tr.docChanged || tr.effects.some(e => e.is(reread)) ? read(tr.newDoc) : v });
@@ -60,18 +61,18 @@ function find(s: EditorState): Piece[] {
     const c = d.clocks(h).filter(c => c.line > w.start && c.line < w.end), min = c.reduce((n, c) => n + (c.end ? org.minutesBetween(c.start, c.end) : 0), 0);
     add('drawer', w.start, w.end, h.level, `<button class="o-chip" data-open tabindex="-1">${c.length ? `<b>${hours(min)}</b> clocked in ${c.length} ${c.length === 1 ? 'entry' : 'entries'}${c.some(c => !c.end) ? ', running now' : ''}` : esc(w.name.toLowerCase())}</button>`);
   }
-  for (const b of blocks) if (b.name === 'clocktable') add('clock', b.start, b.end, d.headingAt(b.start)?.level ?? 1, clockHtml(d.lines.slice(b.start + 1, b.end)) || '<span class="o-chip">Empty clock table. <b>C-c C-c</b> fills it in.</span>');
+  for (const b of blocks) if (b.name === 'clocktable') add('clock', b.start, b.end, d.headingAt(b.start)?.level ?? 0, clockHtml(d.lines.slice(b.start + 1, b.end)) || '<span class="o-chip">Empty clock table. <b>C-c C-c</b> fills it in.</span>');
   for (let i = 0, k = 0; i < d.lines.length; i++) if (org.isTable(d.lines[i])) {
     let z = i; while (z + 1 < d.lines.length && org.isTable(d.lines[z + 1])) z++;
     while (k < blocks.length && blocks[k].end < i) k++;
-    if (!blocks.some(b => i >= b.start && i <= b.end) && !all.some(p => i >= p.start && i <= p.end)) add('table', i, z, d.headingAt(i)?.level ?? 1, bookTable(d.lines.slice(i, z + 1).map(org.readRow)));
+    if (!blocks.some(b => i >= b.start && i <= b.end) && !all.some(p => i >= p.start && i <= p.end)) add('table', i, z, d.headingAt(i)?.level ?? 0, bookTable(d.lines.slice(i, z + 1).map(org.readRow)));
     i = z;
   }
   return all.sort((a, b) => a.from - b.from);
 }
 function drawPieces(all: Piece[], open: number | undefined, s: EditorState): Pieces {
   const at = here(all, s);
-  return { all, open, set: Decoration.set(all.filter(p => p.from !== open).map(p => Decoration.replace({ block: true, widget: new Html(p.html, { block: true, cls: `o-block${p.from === at ? ' here' : ''}`, style: `--in:${p.level - 1}`, on: (e, v) => {
+  return { all, open, set: Decoration.set(all.filter(p => p.from !== open).map(p => Decoration.replace({ block: true, widget: new Html(p.html, { block: true, cls: `o-block${p.from === at ? ' here' : ''}`, style: `--in:${p.level}`, on: (e, v) => {
     e.onmousedown = ev => { ev.preventDefault(); const l = v.state.doc.lineAt(v.posAtDOM(e)), open = (ev.target as Element).closest('[data-open]') || ev.detail > 1; v.dispatch({ selection: { anchor: l.from }, effects: open ? [opening.of(l.from)] : [] }); v.focus(); };
   } }) }).range(p.from, p.to))) };
 }
@@ -82,7 +83,7 @@ const stand = EditorState.transactionFilter.of(tr => {
   const s = tr.startState, head = tr.selection.main.head, p = closedAt(s, s.doc.lineAt(head).number - 1);
   return p && head !== p.from ? [tr, { selection: EditorSelection.cursor(p.from), sequential: true }] : tr;
 });
-const onPiece = EditorView.editorAttributes.compute([pieces, 'selection'], s => ({ class: closedAt(s, s.doc.lineAt(s.selection.main.head).number - 1) ? 'on-piece' : '' }));
+const onPiece = EditorView.editorAttributes.compute([pieces, 'selection'], s => { const l = s.doc.lineAt(s.selection.main.head); return { class: closedAt(s, l.number - 1) || s.selection.main.head - l.from < (/^\*+[ \t]/.exec(l.text)?.[0].length ?? 0) ? 'on-piece' : '' }; });
 
 // ---- Inside a line ----
 const EMPH = /(^|[\s('"{\-])([*/_=~+])(?=\S)(.*?\S)\2(?=$|[\s.,;:!?'")}\-\[])/g, KIND: Record<string, string> = { '*': 'o-b', '/': 'o-i', _: 'o-u', '=': 'o-c', '~': 'o-c', '+': 'o-s' };
@@ -129,15 +130,16 @@ function draw(v: EditorView): DecorationSet {
       for (const m of text.matchAll(URL)) if (free(a + m.index, a + m.index + m[0].length)) mark(a + m.index, a + m.index + m[0].length, 'o-l');
     };
     if (h?.line === n) {
-      const stars = /^\*+[ \t]*/.exec(t)![0].length, done = h.todo?.done; row(`o-h o-h${h.level > 6 ? (h.level - 1) % 6 + 1 : h.level}${done ? ' o-done' : ''}`, h.level - 1);
-      if (near(o, o + stars - 1) || stars === t.length) mark(o, o + stars, 'o-dim'); else hide(o, o + stars);
+      const stars = /^\*+[ \t]*/.exec(t)![0].length, done = h.todo?.done; row(`o-h o-h${h.level > 6 ? (h.level - 1) % 6 + 1 : h.level}${done ? ' o-done' : ''}`, h.level);
+      // The bullet stays when the cursor only passes over it. While typing there, the stars show.
+      if (app.inserting && near(o, o + stars - 1)) mark(o, o + stars, 'o-dim'); else swap(o, o + stars, BULLETS[(h.level - 1) % BULLETS.length], { cls: `o-star${v.state.selection.main.empty && near(o, o + stars - 1) ? ' here' : ''}` });
       let a = stars;
       if (h.todo) { mark(o + a, o + a + h.todo.name.length, `o-kw ${done ? 'done' : /^(NEXT|ACTIVE|STRT|STARTED|DOING|PROG\w*|IN-?PROGRESS|\[-\])$/i.test(h.todo.name) ? 'next' : /^(A?WAIT\w*|HOLD|BLOCKED|LATER|SOMEDAY|MAYBE|IDEA|\[\?\])$/i.test(h.todo.name) ? 'wait' : ''}`); a += h.todo.name.length; }
       const g = /[ \t]+(:[^\s]+:)[ \t]*$/.exec(t), z = g && h.tags.length ? Math.max(a, g.index) : t.length;
       if (z < t.length) { if (near(o + z + 1, l.to)) mark(o + z, l.to, 'o-dim'); else swap(o + z, l.to, h.tags.map(x => `<span class="o-tag">${esc(x)}</span>`).join(''), {}); }
       rich(o + a, t.slice(a, z)); continue;
     }
-    const level = h ? h.level - 1 : 0;
+    const level = h ? h.level : 0;
     if (block) { const edge = n === block.start ? ' o-src1' : n === block.end ? ' o-src2' : ''; row(`o-src${edge}`, level); if (edge) { mark(o, l.to, 'o-dim'); continue; }
       const language = block.name === 'src' ? /^\s*#\+begin_src\s+(\S+)/i.exec(d.lines[block.start])?.[1] : undefined; if (!language || block.end - block.start > 3000) continue;
       let tokens = code.get(block.start); if (!tokens) code.set(block.start, tokens = colours(block.start, language, d.lines.slice(block.start + 1, block.end)));

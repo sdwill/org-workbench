@@ -1,0 +1,20 @@
+// Window keys in every kind of view, and headline colours while a theme is only being tried out.
+import { start, open, keys, write, sleep, WS, HOME } from './lib.mjs'; import fs from 'node:fs';
+let n = 0, bad = 0; const ok = (name, c, x) => { n++; if (!c) { bad++; console.log('FAIL', name, JSON.stringify(x)?.slice(0, 500)); } else if (process.env.V) console.log('ok', name, JSON.stringify(x)?.slice(0, 200) ?? ''); };
+fs.rmSync(WS, { recursive: true, force: true }); fs.rmSync(HOME + '/.config/orgmode/org.css', { force: true }); write('a.org', '* TODO One\ntext\n** Two\ntext\n*** Three\n'); write('b.org', '* B\n');
+const { page, stop } = await start({ org: '{ "agendaFiles": ["~/ws"], "startupFolded": "showall" }', settings: { 'workbench.colorTheme': 'Everforest Dark' } });
+const active = () => page.evaluate(() => [...document.querySelectorAll('.editor-group-container')].sort((a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x).findIndex(e => e.classList.contains('active')));
+const frame = async () => { for (let i = 0; i < 80; i++) { for (const f of page.frames()) try { if (await f.evaluate(() => !!window.orgTest?.app.view && document.visibilityState === 'visible')) return f; } catch {} await sleep(100); } throw new Error('no view'); };
+await open(page, 'a.org'); await sleep(800); await page.keyboard.press('Escape'); await page.keyboard.press('Control+Backslash'); await sleep(1200); await page.keyboard.press('Escape');
+const tour = async view => { // the right group has the focus, and the left one holds text or a page too
+  for (const [k, want] of [['Control+h', 0], ['Control+l', 1], ['h', 0], ['l', 1], ['Control+w', 0], ['Control+w', 1], ['w', 0], ['w', 1]]) { await page.keyboard.press('Control+w'); await sleep(60); await page.keyboard.press(k); await sleep(700); const a = await active(); ok(`${view}: C-w ${k.replace('Control+', 'C-')}`, a === want, a); }
+};
+await tour('text'); await keys(page, 'space m v', 60); await frame(); await sleep(1000); await tour('page on the right, text on the left');
+await page.keyboard.press('Control+1'); await sleep(500); await page.keyboard.press('Escape'); await keys(page, 'j', 60); await keys(page, 'space m v', 60); await sleep(1800); await page.keyboard.press('Control+2'); await sleep(700); await tour('two pages'); await keys(page, 'space z', 60); await sleep(2500); await tour('agenda');
+// themes
+await page.keyboard.press('Control+1'); await sleep(600); const f = await frame(), h1 = () => f.evaluate(() => [getComputedStyle(document.querySelector('.o-h1')).color, getComputedStyle(document.body).backgroundColor]), first = await h1();
+await page.locator('.explorer-folders-view .monaco-list-row').last().click(); await sleep(500); await page.keyboard.press('Control+k'); await page.keyboard.press('Control+t'); await sleep(1200); await page.keyboard.type('Ayu Light', { delay: 15 }); await sleep(2000); const tried = await h1(); ok('headings follow a theme that is only tried out', tried[0] !== first[0] && tried[1] !== first[1], [first, tried]);
+await page.keyboard.press('Escape'); await sleep(2000); ok('and go back', (await h1())[0] === first[0], await h1()); // two extensions with a theme of the same name
+const twin = async downs => { await page.locator('.explorer-folders-view .monaco-list-row').last().click(); await sleep(500); await page.keyboard.press('Control+k'); await page.keyboard.press('Control+t'); await sleep(1200); await page.keyboard.type('Twin', { delay: 15 }); await sleep(900); await page.screenshot({ path: '/tmp/twin.png' }); for (let i = 0; i < downs; i++) await page.keyboard.press('ArrowDown'); await sleep(700); await page.keyboard.press('Enter'); await sleep(2000); return h1(); };
+const pair = { 'rgb(16, 16, 16)': 'rgb(255, 0, 0)', 'rgb(32, 32, 32)': 'rgb(0, 255, 0)' }, t1 = await twin(0), t2 = await twin(1); ok('themes of the same name', t1[1] !== t2[1] && pair[t1[1]] === t1[0] && pair[t2[1]] === t2[0], [t1, t2]);
+console.log(`${n - bad} of ${n} passed`); await stop(); process.exit(bad ? 1 : 0);

@@ -41,11 +41,13 @@ class View {
   dispose() { this.live = false; this.subs.forEach(s => s.dispose()); this.flushes.forEach(f => f()); }
   post(m: unknown) { void this.panel.webview.postMessage(m); }
 
-  async style() { const s = await this.owner.styles.get(); this.post({ type: 'style', theme: s.theme, user: s.user }); if (s.problem) this.post({ type: 'say', text: s.problem }); }
+  private styling = 0;
+  async style() { const n = ++this.styling, s = await this.owner.styles.get(); if (n !== this.styling) return; /* a newer one is on its way */ this.post({ type: 'style', theme: s.theme, user: s.user }); if (s.problem) this.post({ type: 'say', text: s.problem }); }
 
   private async receive(m: any) {
     const d = this.document;
     switch (m.type) {
+      case 'theme': this.owner.styles.colours.report(m.id, m.look); return;
       case 'ready':
         this.live = true; this.expected = undefined; void this.style();
         this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
@@ -157,7 +159,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
     const uri = document.uri.toString(), line = this.next.get(uri); this.next.delete(uri);
     const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist'), web = panel.webview, at = (f: string) => web.asWebviewUri(vscode.Uri.joinPath(dist, f)), nonce = randomBytes(16).toString('hex');
     const view = new View(document, panel, this, line);
-    this.views.add(view); this.prefer = true; panel.onDidDispose(() => { this.views.delete(view); view.dispose(); });
+    this.views.add(view); this.prefer = true; panel.onDidDispose(() => { this.views.delete(view); view.dispose(); this.styles.colours.report(); });
     web.options = { enableScripts: true, localResourceRoots: [dist] };
     web.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; font-src ${web.cspSource}; script-src 'nonce-${nonce}'">
 <link rel="stylesheet" href="${at('webview.css')}"><style id="s-size"></style><style id="s-theme"></style><style id="s-user"></style></head><body><div id="ed"></div><div id="hint" hidden></div><span id="keys" aria-live="polite"></span><div id="toast" role="status" hidden></div>
