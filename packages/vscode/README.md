@@ -1,7 +1,7 @@
 # Org Workbench
 
 Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps, scheduling,
-folding and outline editing, as plain text or as rendered notes, with an agenda. There is no server, and Emacs isn't needed.
+folding, outline editing and code blocks you can run, as plain text or as rendered notes, with an agenda. There is no server, and Emacs isn't needed.
 
 ## Install
 
@@ -79,6 +79,59 @@ first group that it fits:
 Conditions: `date`, `deadline` and `scheduled` (`past`, `today`, `future`, `any`, `none`), `kind`, `timed`, `todo`, `tag`, `priority`, `category`,
 `file`, `heading` (a regular expression), `any` (a list of alternatives), `not`, and `hide` to leave tasks out.
 
+## Code blocks
+
+`C-c C-c` in a source block, or on its results, runs it and writes what it prints under `#+RESULTS:`, replacing what was there.
+Each run is a fresh program (there are no sessions). It works in the text view and the rendered page. The status bar shows
+what is running; click it, or run **Org: Stop Running Code**, to stop it. Code runs only in a trusted workspace.
+
+```org
+#+begin_src python :conda data
+import pandas as pd
+print(pd.__version__)
+#+end_src
+
+#+RESULTS:
+: 2.3.1
+```
+
+**Which program.** The first of these that is set wins:
+
+1. On the block, or for the file or a heading (see below): `:python PATH`, `:conda NAME`, or `:interpreter COMMAND` for any language.
+   A path can be the program itself or an environment's folder, whose `bin/python` is used. `:conda` takes an environment's name
+   or folder; environments are found in `~/.conda/environments.txt` and the usual install folders, without running conda.
+2. `"run": { "interpreters": { "python": "~/miniconda3/envs/data" } }` in `orgmode.jsonc`. Use `"machines"` for paths that differ between computers.
+3. `python3`, `sh`, `bash`, `zsh`, `node`, `ruby`, `perl`, `Rscript`, `julia`, `lua`… from the PATH.
+
+A command can say where the code goes with `{file}`, as in `"c": "sh -c 'cc -x c {file} -o /tmp/a && /tmp/a'"`; otherwise the file goes last.
+`C-c C-v i` lists your conda environments and nearby virtualenvs, and writes the choice into the block or into a `#+PROPERTY` line for the whole file.
+
+**Header arguments** come from `#+PROPERTY: header-args :dir ~/data` and `#+PROPERTY: header-args:python …` lines,
+then `:header-args:` and `:header-args:python:` properties of the headings above the block, then `#+header:` lines, then the `#+begin_src` line.
+
+| Argument | Does |
+| --- | --- |
+| `:results output` | What the program prints, errors included. The default |
+| `:results value` | Python only: the value of the last line, as Jupyter shows it, instead of what is printed |
+| `:results table` | Tab- or comma-separated output (or a list of rows, or a DataFrame, with `value`) as an org table |
+| `:results raw`, `drawer` | The output as org text, bare or in a `:RESULTS:` drawer |
+| `:results silent` | Shown in the status bar and the **Org Code Blocks** output, not written to the file |
+| `:dir PATH` | Where it runs. The file's own folder by default. Python can import modules from there |
+| `:cmdline ARGS` | Arguments after the file |
+| `:timeout SECONDS` | Stop it after this long. `"run": { "timeout": … }` sets it for all blocks |
+| `:eval no` | Never run it |
+
+Short output is written as `: ` lines, longer output as an example block. `#+name: x` above a block gives `#+RESULTS: x`.
+For Python, plots use the Agg backend, so `plt.show()` doesn't keep a block running; save them with `plt.savefig`.
+
+| Keys | Code blocks |
+| --- | --- |
+| `C-c C-c` or `C-c C-v e` | Run the block |
+| `C-c C-v s` | Run every block under this heading |
+| `C-c C-v b` | Run every block in the file |
+| `C-c C-v k` | Remove the block's results |
+| `C-c C-v i` | Choose the program for the block or the file |
+
 ## Keys
 
 In normal mode, Space is the leader key in org files. In insert mode it is Alt+Space (Option+Space on a Mac),
@@ -113,6 +166,11 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `SPC m c l` | Clock Out, or Back Into Last Task |
 | `SPC m c R` | Insert Clock Table |
 | `C-c C-c` | Update the Thing at the Cursor |
+| `C-c C-v e` or `C-c C-v C-e` | Run Code Block |
+| `C-c C-v b` or `C-c C-v C-b` | Run All Code Blocks in File |
+| `C-c C-v s` or `C-c C-v C-s` | Run Code Blocks Under This Heading |
+| `C-c C-v k` | Remove Results of Code Block |
+| `C-c C-v i` | Choose Program for Code Block |
 | `SPC m t` then the state's key or `SPC m t RET` or `C-c C-t` | Set TODO State |
 | `SPC m q` or `C-c C-q` | Set Tags |
 | `SPC m d s` or `C-c C-s` | Schedule |

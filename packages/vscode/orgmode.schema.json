@@ -145,6 +145,35 @@
               "description": "Clock entries are dragged in steps of this many minutes."
             }
           }
+        },
+        "run": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Running source blocks with C-c C-c. Output goes under #+RESULTS:.",
+          "properties": {
+            "interpreters": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "The program for each language, by the name written after #+begin_src. A command (\"python3 -X dev\"), a path, a folder holding bin/python or the like (a conda environment or virtualenv), or \"conda:NAME\". {file} stands for the code; without it, the file goes last. A block's :python, :conda or :interpreter takes precedence.",
+              "examples": [
+                {
+                  "python": "~/miniconda3/envs/data",
+                  "sh": "zsh"
+                }
+              ]
+            },
+            "conda": {
+              "type": "string",
+              "description": "Where conda is installed, for :conda NAME. Leave it empty to look in the usual places (~/miniconda3, ~/miniforge3, ~/anaconda3, Homebrew…)."
+            },
+            "timeout": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Seconds a block may run before it is stopped. 0 for no limit. A block's :timeout takes precedence."
+            }
+          }
         }
       }
     },

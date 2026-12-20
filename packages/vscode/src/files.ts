@@ -61,7 +61,8 @@ export const vimState = { inserting: false };
 const range = (e: Edit) => new vscode.Range(e.start.line, e.start.ch, e.end.line, e.end.ch);
 
 /** Apply edits as one undo step, and optionally move the cursor. The document must not have changed since they were worked out. */
-export async function apply(d: vscode.TextDocument, version: number, edits: Edit[], to?: Pos, vimKey = '<Esc>'): Promise<void> {
+/** `vimKey` null: press nothing, for changes that arrive later, such as the output of a block, while the user may be typing. */
+export async function apply(d: vscode.TextDocument, version: number, edits: Edit[], to?: Pos, vimKey: string | null = '<Esc>'): Promise<void> {
   if (!edits.length) return;
   if (d.version !== version) throw new OrgError('The file changed while the command was running. Try again');
   const editor = vscode.window.visibleTextEditors.find(e => e.document === d);
@@ -89,7 +90,7 @@ export async function apply(d: vscode.TextDocument, version: number, edits: Edit
   }
   // VSCodeVim bundles changes it didn't make into one undo step until its next key, so u would
   // undo several org commands together. Esc in normal mode does nothing but close the step.
-  if (!vimState.inserting && editor === vscode.window.activeTextEditor && (await hasVim())) await vscode.commands.executeCommand('vim.remap', { after: [vimKey] });
+  if (vimKey !== null && !vimState.inserting && editor === vscode.window.activeTextEditor && (await hasVim())) await vscode.commands.executeCommand('vim.remap', { after: [vimKey] });
 }
 
 let vim: boolean | undefined;

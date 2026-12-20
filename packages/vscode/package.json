@@ -1,9 +1,9 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "publisher": "scott-local",
-  "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, clocking, clock tables, TODO states, timestamps and folding.",
+  "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, clocking, clock tables, code blocks, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
   "private": true,
   "engines": {
@@ -63,6 +63,31 @@
       "command": "org.ctrlCCtrlC",
       "title": "Update the Thing at the Cursor",
       "keys": "C-c C-c"
+    },
+    {
+      "command": "org.runBlock",
+      "title": "Run Code Block",
+      "keys": "C-c C-v e   C-c C-v C-e"
+    },
+    {
+      "command": "org.runAllBlocks",
+      "title": "Run All Code Blocks in File",
+      "keys": "C-c C-v b   C-c C-v C-b"
+    },
+    {
+      "command": "org.runSubtreeBlocks",
+      "title": "Run Code Blocks Under This Heading",
+      "keys": "C-c C-v s   C-c C-v C-s"
+    },
+    {
+      "command": "org.clearResults",
+      "title": "Remove Results of Code Block",
+      "keys": "C-c C-v k"
+    },
+    {
+      "command": "org.pickInterpreter",
+      "title": "Choose Program for Code Block…",
+      "keys": "C-c C-v i"
     },
     {
       "command": "org.todo",
@@ -447,6 +472,36 @@
         "category": "Org"
       },
       {
+        "command": "org.runBlock",
+        "title": "Run Code Block",
+        "category": "Org"
+      },
+      {
+        "command": "org.runAllBlocks",
+        "title": "Run All Code Blocks in File",
+        "category": "Org"
+      },
+      {
+        "command": "org.runSubtreeBlocks",
+        "title": "Run Code Blocks Under This Heading",
+        "category": "Org"
+      },
+      {
+        "command": "org.clearResults",
+        "title": "Remove Results of Code Block",
+        "category": "Org"
+      },
+      {
+        "command": "org.pickInterpreter",
+        "title": "Choose Program for Code Block…",
+        "category": "Org"
+      },
+      {
+        "command": "org.stopBlocks",
+        "title": "Stop Running Code",
+        "category": "Org"
+      },
+      {
         "command": "org.todo",
         "title": "Set TODO State…",
         "category": "Org"
@@ -655,6 +710,30 @@
         },
         {
           "command": "org.updateTables",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.runBlock",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.runAllBlocks",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.runSubtreeBlocks",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.clearResults",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.pickInterpreter",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.stopBlocks",
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
@@ -3931,6 +4010,110 @@
       {
         "key": "ctrl+c ctrl+c",
         "command": "org.ctrlCCtrlC",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v e",
+        "command": "org.runBlock",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v e",
+        "command": "org.runBlock",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+e",
+        "command": "org.runBlock",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+e",
+        "command": "org.runBlock",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v b",
+        "command": "org.runAllBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v b",
+        "command": "org.runAllBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+b",
+        "command": "org.runAllBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+b",
+        "command": "org.runAllBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v s",
+        "command": "org.runSubtreeBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v s",
+        "command": "org.runSubtreeBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+s",
+        "command": "org.runSubtreeBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+s",
+        "command": "org.runSubtreeBlocks",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v k",
+        "command": "org.clearResults",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v k",
+        "command": "org.clearResults",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v i",
+        "command": "org.pickInterpreter",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v i",
+        "command": "org.pickInterpreter",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
         "args": {
           "insert": true

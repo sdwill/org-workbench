@@ -137,3 +137,53 @@ test('a 10,000-line file stays under 10 ms per command', () => {
   console.log(`${lines.length} lines:`, Object.entries(times).map(([k, v]) => `${k} ${v.toFixed(1)} ms`).join(', '));
   for (const [k, v] of Object.entries(times)) assert.ok(v < (process.env.CI ? 40 : 10), `${k} took ${v.toFixed(1)} ms`);
 });
+
+// ---- Running source blocks ----
+const S = { interpreters: {} };
+test('header arguments come from the file, the headings, #+header and the block, in that order', () => {
+  const d = doc('#+PROPERTY: header-args :dir /tmp\n#+PROPERTY: header-args:python :python ~/envs/a\n* h\n:PROPERTIES:\n:header-args:python: :conda b :results value\n:END:\n#+header: :cmdline -v\n#+begin_src python :results table\nprint(1)\n#+end_src\n');
+  const p = core.planRun(d, 8, S);
+  assert.equal(p.args.dir, '/tmp'); assert.equal(p.args.cmdline, '-v');
+  assert.deepEqual([...p.results].sort(), ['replace', 'table', 'value']);
+  assert.deepEqual(p.interpreter, { from: 'block', kind: 'conda', value: 'b' });
+  const q = core.planRun(doc('#+PROPERTY: header-args:python :conda b\n#+begin_src python :python "/a b/python"\nx\n#+end_src'), 2, S);
+  assert.deepEqual(q.interpreter, { from: 'block', kind: 'command', value: '/a b/python' });
+  assert.deepEqual(core.planRun(doc('#+begin_src py\nx\n#+end_src'), 1, { interpreters: { python: '~/envs/c' } }).interpreter, { from: 'settings', kind: 'command', value: '~/envs/c' });
+  assert.deepEqual(core.planRun(doc('#+begin_src sh\nx\n#+end_src'), 1, S).interpreter, { from: 'default', kind: 'command', value: 'sh' });
+  assert.throws(() => core.planRun(doc('#+begin_src cobol\nx\n#+end_src'), 1, S), /No program is known/);
+});
+test('the code loses its indentation and org\'s commas', () => {
+  const b = core.srcBlockAt(doc('- item\n  #+begin_src sh\n    echo a\n  ,* not a heading\n  #+end_src\n'), 2);
+  assert.equal(b.code, '  echo a\n* not a heading'); assert.equal(b.indent, '  ');
+});
+test('results go below the block and replace the old ones', () => {
+  const t = '* h\n#+name: n\n#+begin_src sh\necho 1\n#+end_src\ntext after\n';
+  const write = (text, out, how = 'output replace') => { const d = doc(text), b = core.srcBlockAt(d, 3); return core.applyEdits(d.lines, core.setResults(d, b, core.resultLines(out, new Set(how.split(' ')), b.indent))).join('\n'); };
+  const once = write(t, '1\n2\n');
+  assert.equal(once, '* h\n#+name: n\n#+begin_src sh\necho 1\n#+end_src\n\n#+RESULTS: n\n: 1\n: 2\n\ntext after\n');
+  assert.equal(write(once, '3'), '* h\n#+name: n\n#+begin_src sh\necho 1\n#+end_src\n\n#+RESULTS: n\n: 3\n\ntext after\n');
+  const long = write(once, Array.from({ length: 12 }, (_, i) => i ? String(i) : '* star').join('\n'));
+  assert.match(long, /#\+RESULTS: n\n#\+begin_example\n,\* star\n1\n[\s\S]*11\n#\+end_example\n\ntext after/);
+  assert.equal(write(long, 'x'), once.replace(': 1\n: 2', ': x'));
+  assert.equal(write(once, 'a\tb\n1\t22', 'table'), once.replace(': 1\n: 2', '| a |  b |\n| 1 | 22 |'));
+  assert.equal(write(once, '- a', 'raw drawer'), once.replace(': 1\n: 2', ':RESULTS:\n- a\n:END:'));
+  assert.equal(write(once, ''), once.replace('\n: 1\n: 2', ''));
+  const d = doc(once), b = core.srcBlockAt(d, 8);
+  assert.equal(b.start, 2, 'C-c C-c on the results finds the block');
+  assert.equal(core.applyEdits(d.lines, core.setResults(d, b, null)).join('\n'), t.replace('#+end_src\n', '#+end_src\n\n'));
+});
+test('a block is found again after the text above it changes', () => {
+  const d = doc('#+begin_src sh\necho 1\n#+end_src\n'), b = core.srcBlockAt(d, 1);
+  assert.equal(core.findAgain(doc('* new\n\n#+begin_src sh\necho 1\n#+end_src\n'), b).start, 2);
+  assert.equal(core.findAgain(doc('#+begin_src sh\necho 2\n#+end_src\n'), b), undefined);
+});
+test('header arguments can be set on a block or for a whole file', () => {
+  assert.equal(core.withArg('#+begin_src python :results output :conda x', 'python', '/a b/py', ['conda']), '#+begin_src python :results output :python "/a b/py"');
+  const d = doc('#+title: T\n\n* h\n');
+  assert.equal(core.applyEdits(d.lines, core.setFileArg(d, 'python', 'python', '~/e')).join('\n'), '#+title: T\n#+PROPERTY: header-args:python :python ~/e\n\n* h\n');
+  assert.deepEqual(core.splitCommand(`conda run -n "my env" python '{file}'`), ['conda', 'run', '-n', 'my env', 'python', '{file}']);
+});
+test('settings name a program for any language', () => {
+  const { config, problems } = core.readConfig('{ "run": { "interpreters": { "python": "~/x", "haskell": "runghc" }, "timeout": 30 } }');
+  assert.deepEqual(problems, []); assert.equal(config.run.interpreters.haskell, 'runghc'); assert.equal(config.run.timeout, 30);
+});

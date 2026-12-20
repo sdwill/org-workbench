@@ -13,3 +13,4 @@ export { clearItem, layoutAt, insertItem, isEmptyItem, folds, insertHeading, isC
 export type { Fold } from './structure';
 export * from './agenda';
 export { allTags } from './clocktable';
+export * from './run';

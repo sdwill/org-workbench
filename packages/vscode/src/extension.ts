@@ -6,6 +6,7 @@ import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
 import { Bullets, Tokens } from './looks';
 import { Rendered } from './rendered';
+import { Runner } from './run';
 import { Settings } from './settings';
 import { Headlines } from './symbols';
 import { Styles } from './styles';
@@ -49,11 +50,29 @@ export function activate(context: vscode.ExtensionContext) {
   const refreshAll = async (d: vscode.TextDocument) => { const all = tableLines(files, d); for (const line of all) await refreshTable(d, line); return all.length; };
   edit('org.clockTable', async (e, doc, line) => { await (core.dynamicBlockAt(doc.lines, line) ? refreshTable : addTable)(e.document, line); });
 
+  // ---- Source blocks ---------------------------------------------------
+  const runner = new Runner(files, settings);
+  context.subscriptions.push(runner);
+  const blockAction = async (what: string, d: vscode.TextDocument, line: number) => {
+    switch (what) {
+      case 'run': return runner.block(d, line);
+      case 'all': return runner.all(d);
+      case 'subtree': return runner.all(d, line);
+      case 'clear': return runner.clear(d, line);
+      case 'pick': return runner.pick(d, line);
+    }
+  };
+  for (const [id, what] of [['org.runBlock', 'run'], ['org.runAllBlocks', 'all'], ['org.runSubtreeBlocks', 'subtree'], ['org.clearResults', 'clear'], ['org.pickInterpreter', 'pick']] as const) {
+    edit(id, (e, _doc, line) => blockAction(what, e.document, line));
+  }
+  command('org.stopBlocks', () => runner.stop());
+
   // ---- The rendered view -----------------------------------------------
   const rendered: Rendered = new Rendered(context, files, settings, styles, {
     clock: async (id, d, line) => { vimState.inserting = true; await (id === 'org.clockIn' ? clocks.in(d, line) : clockCommands[id]()); },
     table: async (what, d, line) => { vimState.inserting = true; if (what === 'insert') return addTable(d, line); if (what === 'all') return refreshAll(d); await refreshTable(d, line); return undefined; },
     headlines: () => headlines.all(),
+    block: async (what, d, line) => { vimState.inserting = true; await blockAction(what, d, line); },
   });
   context.subscriptions.push(rendered);
   clocks.rendered = (file, line) => rendered.reveal(file, line);
@@ -73,6 +92,7 @@ export function activate(context: vscode.ExtensionContext) {
   edit('org.ctrlCCtrlC', async (e, doc, line) => {
     const text = doc.lines[line];
     if (core.dynamicBlockAt(doc.lines, line)) { await refreshTable(e.document, line); say('Clock table updated'); return; }
+    if (core.srcBlockAt(doc, line)) return runner.block(e.document, line);
     if (/^[ \t]*CLOCK:/.test(text)) { await replaceLine(e, line, core.resumLine(text)); return; }
     if (core.isCheckbox(text)) return put(e, core.toggleCheckbox(doc, line));
     if (core.isTable(text)) return put(e, core.alignTable(doc.lines, line));

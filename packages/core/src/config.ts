@@ -47,6 +47,15 @@ export interface OrgConfig {
     /** Clock entries move in steps of this many minutes. */
     snap: number;
   };
+  /** Running source blocks. */
+  run: {
+    /** Program for each language: a command, a folder holding bin/<program> (a conda environment or virtualenv), or "conda:NAME". */
+    interpreters: Record<string, string>;
+    /** Where conda is installed, for :conda NAME. Empty: look in the usual places. */
+    conda: string;
+    /** Seconds a block may run before it is stopped. 0: no limit. */
+    timeout: number;
+  };
 }
 
 export const defaultConfig: OrgConfig = {
@@ -64,6 +73,7 @@ export const defaultConfig: OrgConfig = {
   clockTable: ':scope file :maxlevel 3',
   stylesheet: 'org.css',
   agenda: { groups: [], span: 'day', weekStart: 'monday', warningDays: 14, skipDone: true, clockReport: ':maxlevel 3 :fileskip0 t', snap: 5 },
+  run: { interpreters: {}, conda: '', timeout: 0 },
 };
 
 /** JSON with comments and trailing commas. */
@@ -98,6 +108,11 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
   for (const [k, v] of Object.entries(over)) {
     if (k === '$schema' || (path === '' && k === 'machines')) continue;
     const was = base[k];
+    if (path === 'run.' && k === 'interpreters') { // any language may be named
+      if (isObj(v) && Object.values(v).every(x => typeof x === 'string')) out[k] = { ...(was as Obj), ...v };
+      else problems.push('"run.interpreters" should name a program for each language, as in { "python": "~/miniconda3/envs/data" }');
+      continue;
+    }
     if (!(k in base)) { problems.push(`Unknown setting "${path}${k}"`); continue; }
     if (isObj(was)) {
       if (isObj(v)) out[k] = merge(was, v, `${path}${k}.`, problems);
@@ -109,7 +124,7 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
       : k === 'tab' ? v === 'toggle' || v === 'cycle'
       : path === 'agenda.' && k === 'span' ? ['day', '3days', 'week'].includes(v as string)
       : path === 'agenda.' && k === 'weekStart' ? v === 'monday' || v === 'sunday'
-      : k === 'snap' || k === 'warningDays' ? typeof v === 'number' && v >= (k === 'snap' ? 1 : 0)
+      : k === 'snap' || k === 'warningDays' || k === 'timeout' ? typeof v === 'number' && v >= (k === 'snap' ? 1 : 0)
       : k === 'startupFolded' ? ['overview', 'content', 'showall'].includes(v as string)
       : typeof v === typeof was;
     if (ok) out[k] = v; else problems.push(`"${path}${k}" has a value that isn't allowed: ${JSON.stringify(v)}`);

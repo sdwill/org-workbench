@@ -148,6 +148,8 @@ function draw(v: EditorView): DecorationSet {
     }
     let m = /^#\+title:[ \t]*/i.exec(t);
     if (m) { row('o-title', 0); if (near(o, o + m[0].length) || m[0].length === t.length) mark(o, o + m[0].length, 'o-dim'); else hide(o, o + m[0].length); continue; }
+    // Fixed-width lines (": output"), as code blocks write their results: drawn as code, without the colon.
+    if ((m = /^[ \t]*:(?:[ \t]|$)/.exec(t))) { row('o-src', level); const z = o + m[0].length; if (near(o, z)) mark(o, z, 'o-dim'); else hide(o, z); continue; }
     if (/^[ \t]*#(\+|[ \t]|$)/.test(t) || /^[ \t]*(:[\w-]+:|CLOCK:)/.test(t)) { row('', level); raw(o, 0, t.length, t); continue; }
     if (/^[ \t]*-{5,}[ \t]*$/.test(t)) { row('', level); if (!near(o, l.to)) swap(o, l.to, '', { cls: 'o-rule' }); continue; }
     if (h && /^[ \t]*(SCHEDULED|DEADLINE|CLOSED):/.test(t)) {

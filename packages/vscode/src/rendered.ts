@@ -19,6 +19,7 @@ export interface Actions {
   clock(id: string, d: vscode.TextDocument, line: number): Promise<void>;
   table(what: 'insert' | 'update' | 'all', d: vscode.TextDocument, line: number): Promise<number | undefined>;
   headlines(): Promise<{ label: string; more: string; path: string; line: number }[]>;
+  block(what: string, d: vscode.TextDocument, line: number): Promise<void>;
 }
 
 /** One rendered view of a file. The document in VS Code is the real one; the page has a copy and sends its edits here. */
@@ -64,6 +65,7 @@ class View {
         this.post({ type: 'say', text: m.what === 'all' ? `${n} clock ${n === 1 ? 'table' : 'tables'} updated` : m.what === 'update' ? 'Clock table updated' : 'Clock table added' }); return;
       }
       case 'code': this.post({ type: 'code', id: m.id, tokens: (await this.owner.styles.colours.code(m.language, m.text).catch(() => undefined)) ?? [] }); return;
+      case 'block': await this.owner.actions.block(m.what, d, m.line); return;
       case 'headlines': this.post({ type: 'headlines', items: await this.owner.actions.headlines() }); return;
       case 'open': await this.owner.show(m.path, m.line); return;
       case 'text': await this.owner.toText(d, m.line); return;

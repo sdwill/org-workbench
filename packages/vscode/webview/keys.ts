@@ -157,17 +157,20 @@ export function openLink(to: string | undefined) {
 
 const clock = (id: string) => () => toHost(line => app.post({ type: 'clock', id, line }));
 const table = (what: 'insert' | 'update' | 'all') => () => toHost(line => app.post({ type: 'table', what, line }));
+const block = (what: 'run' | 'all' | 'subtree' | 'clear' | 'pick') => () => toHost(line => app.post({ type: 'block', what, line }));
 export const run: Record<string, (arg?: any) => void> = {
   'org.clockIn': clock('org.clockIn'), 'org.clockOut': clock('org.clockOut'), 'org.clockCancel': clock('org.clockCancel'), 'org.clockGoto': clock('org.clockGoto'), 'org.clockInLast': clock('org.clockInLast'), 'org.clockToggleLast': clock('org.clockToggleLast'),
   'org.clockTable': () => table(org.dynamicBlockAt(doc().lines, cursorLine()) ? 'update' : 'insert')(), 'org.updateTables': table('all'),
   'org.ctrlCCtrlC': () => {
     const { d, line } = here(), t = d.lines[line]; if (org.dynamicBlockAt(d.lines, line)) return table('update')();
+    if (org.srcBlockAt(d, line)) return block('run')();
     if (/^[ \t]*CLOCK:/.test(t)) return setLine(line, org.resumLine(t));
     if (org.isCheckbox(t)) return apply(org.toggleCheckbox(d, line));
     if (org.isTable(t)) return apply(org.alignTable(d.lines, line));
     if (d.headingAt(line)?.line === line) return setTags(line);
     throw new org.OrgError('Nothing to update here');
   },
+  'org.runBlock': block('run'), 'org.runAllBlocks': block('all'), 'org.runSubtreeBlocks': block('subtree'), 'org.clearResults': block('clear'), 'org.pickInterpreter': block('pick'), 'org.stopBlocks': () => vscode('org.stopBlocks'),
   'org.todo': () => { const { d, line } = here(); ask({ title: name(d.needHeading(line)), hint: 'Press a key, or Space for no state', instant: true, items: [...states().map(k => ({ label: k.name, more: k.key, key: k.key, to: k.name })), { label: 'No state', more: 'Space', key: ' ' }] }, (i: Item) => setState(line, i.to)); },
   'org.todoKey': (key: string) => { const { line } = here(); if (key === ' ') return setState(line, undefined); const k = states().find(x => x.key === key); if (!k) throw new org.OrgError(`No TODO state uses the key "${key}"`); setState(line, k.name); },
   'org.tags': () => setTags(cursorLine()), 'org.schedule': plan('SCHEDULED', 'Schedule'), 'org.deadline': plan('DEADLINE', 'Deadline'),
