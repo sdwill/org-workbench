@@ -7,7 +7,9 @@ import { Bullets, Tokens } from './looks';
 import { Rendered } from './rendered';
 import { Settings } from './settings';
 import { Headlines } from './symbols';
+import { Styles } from './styles';
 import { newTable, tableLines, updateTable } from './tables';
+import { Colours } from './theme';
 
 export function activate(context: vscode.ExtensionContext) {
   const settings = new Settings(context.asAbsolutePath('media/orgmode.jsonc'));
@@ -15,6 +17,8 @@ export function activate(context: vscode.ExtensionContext) {
   const clocks = new Clocks(files, settings, context.globalState);
   const folding = new Folding(files, settings);
   context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets(files));
+  const colours = new Colours(context.asAbsolutePath('dist')), styles = new Styles(settings, colours, context.asAbsolutePath('media'));
+  context.subscriptions.push(colours, styles);
   const headlines = new Headlines(files);
   context.subscriptions.push(headlines);
 
@@ -45,13 +49,15 @@ export function activate(context: vscode.ExtensionContext) {
   edit('org.clockTable', async (e, doc, line) => { await (core.dynamicBlockAt(doc.lines, line) ? refreshTable : addTable)(e.document, line); });
 
   // ---- The rendered view -----------------------------------------------
-  const rendered: Rendered = new Rendered(context, files, settings, {
+  const rendered: Rendered = new Rendered(context, files, settings, styles, {
     clock: async (id, d, line) => { vimState.inserting = true; await (id === 'org.clockIn' ? clocks.in(d, line) : clockCommands[id]()); },
     table: async (what, d, line) => { vimState.inserting = true; if (what === 'insert') return addTable(d, line); if (what === 'all') return refreshAll(d); await refreshTable(d, line); return undefined; },
     headlines: () => headlines.all(),
   });
   context.subscriptions.push(rendered);
   clocks.rendered = (file, line) => rendered.reveal(file, line);
+  command('org.editStylesheet', () => styles.edit());
+  command('org.showDefaultStylesheet', () => styles.showDefault());
   command('org.toggleRendered', () => rendered.toggle());
   command('org.openRendered', () => rendered.toggle());
   command('org.openText', () => rendered.toggle());

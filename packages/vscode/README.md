@@ -26,7 +26,16 @@ All the keys below work here too, and so do `za`, `zo`, `zc`, `zM`, `zR`, `gx` (
 the key changes in `vim.insertModeKeyBindings` and its siblings that have `before` and `after`. Others are left out, and so are
 features of other editor extensions. `u` takes back what was done in the page, not what was done earlier in the text view.
 
-Font, size and width: `org.rendered.fontFamily`, `org.rendered.fontSize`, `org.rendered.width`. Colours come from your theme.
+### Looks
+
+The page has the density of your editor: the same text size and line height, and no extra space around headings. Level 1 and 2 headings are
+1.125 and 1.0675 times the text. Colours come from your theme, also inside code blocks. Headings take the colours that the theme
+gives to Markdown headings, level by level. If it gives them none, they use its colours for code.
+
+To change any of it, run **Org: Edit Stylesheet for Rendered Notes**. It makes `org.css` beside `orgmode.jsonc`, with every size and colour
+explained, and changes show when you save. `"stylesheet"` in `orgmode.jsonc` can point to another file. **Org: Show the Default Stylesheet
+for Rendered Notes** shows what you are building on. `org.rendered.fontFamily`, `org.rendered.fontSize` and `org.rendered.width` in VS Code's
+settings still work; the stylesheet has the last word.
 
 ## Keys
 

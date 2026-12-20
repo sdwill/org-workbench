@@ -5,6 +5,7 @@ import { OrgError } from '../../core/src';
 import { say } from './clock';
 import { Files, isOrg } from './files';
 import { expand, Settings } from './settings';
+import { Styles } from './styles';
 
 export const VIEW = 'org.rendered';
 interface At { line: number; ch: number }
@@ -40,11 +41,13 @@ class View {
   dispose() { this.live = false; this.subs.forEach(s => s.dispose()); this.flushes.forEach(f => f()); }
   post(m: unknown) { void this.panel.webview.postMessage(m); }
 
+  async style() { const s = await this.owner.styles.get(); this.post({ type: 'style', theme: s.theme, user: s.user }); if (s.problem) this.post({ type: 'say', text: s.problem }); }
+
   private async receive(m: any) {
     const d = this.document;
     switch (m.type) {
       case 'ready':
-        this.live = true; this.expected = undefined;
+        this.live = true; this.expected = undefined; void this.style();
         this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
         this.line = undefined; await this.owner.clipboard(this); return;
       case 'edit': this.queue = this.queue.then(() => this.edit(m.seq, m.changes)); return;
@@ -58,6 +61,7 @@ class View {
         if (m.what === 'insert' && n !== undefined) this.post({ type: 'reveal', line: n });
         this.post({ type: 'say', text: m.what === 'all' ? `${n} clock ${n === 1 ? 'table' : 'tables'} updated` : m.what === 'update' ? 'Clock table updated' : 'Clock table added' }); return;
       }
+      case 'code': this.post({ type: 'code', id: m.id, tokens: (await this.owner.styles.colours.code(m.language, m.text).catch(() => undefined)) ?? [] }); return;
       case 'headlines': this.post({ type: 'headlines', items: await this.owner.actions.headlines() }); return;
       case 'open': await this.owner.show(m.path, m.line); return;
       case 'text': await this.owner.toText(d, m.line); return;
@@ -115,12 +119,12 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
   private readonly next = new Map<string, number>();
   private readonly subs: vscode.Disposable[];
 
-  constructor(private readonly context: vscode.ExtensionContext, readonly files: Files, readonly settings: Settings, readonly actions: Actions) {
+  constructor(private readonly context: vscode.ExtensionContext, readonly files: Files, readonly settings: Settings, readonly styles: Styles, readonly actions: Actions) {
     const again = () => { for (const v of this.views) v.post({ type: 'settings', config: settings.config, settings: this.look(v.document) }); };
     this.subs = [
       vscode.window.registerCustomEditorProvider(VIEW, this, { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }),
-      settings.onDidChange(again),
-      vscode.workspace.onDidChangeConfiguration(e => { if (['org', 'vim', 'editor.fontFamily'].some(k => e.affectsConfiguration(k))) again(); }),
+      settings.onDidChange(again), styles.onDidChange(() => { for (const v of this.views) void v.style(); }),
+      vscode.workspace.onDidChangeConfiguration(e => { if (['org', 'vim', 'editor.fontFamily', 'editor.fontSize', 'editor.lineHeight'].some(k => e.affectsConfiguration(k))) again(); }),
       vscode.window.onDidChangeWindowState(w => { if (w.focused && this.active) void this.clipboard(this.active); }),
       vscode.workspace.onWillSaveTextDocument(e => { if ([...this.views].some(v => v.document === e.document)) e.waitUntil(this.flush(e.document).then(() => [])); }),
     ];
@@ -136,10 +140,13 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
     const key = (k: string) => k === '<leader>' ? (/^(<space>| )$/i.test(leader) ? '<Space>' : leader) : k === ' ' ? '<Space>' : k;
     const list = (mode: 'insert' | 'normal' | 'visual', recursive: boolean) => (vim.get<{ before?: string[]; after?: string[] }[]>(`${mode}ModeKeyBindings${recursive ? '' : 'NonRecursive'}`) ?? [])
       .filter(k => Array.isArray(k.before) && Array.isArray(k.after) && k.before.length && k.after.length).map(k => ({ before: k.before!.map(key), after: k.after!.map(key), mode, recursive }));
+    const editor = vscode.workspace.getConfiguration('editor', d), fontSize = org.get<number>('rendered.fontSize') || editor.get<number>('fontSize') || 14, set = editor.get<number>('lineHeight') ?? 0;
+    // As VS Code reads it: 0 goes by the size of the text, a small number multiplies it, and a large one is in pixels.
+    const ratio = set === 0 ? (process.platform === 'darwin' ? 1.5 : 1.35) : set < 8 ? set : set / (editor.get<number>('fontSize') || 14), lineHeight = Math.max(8, Math.round(ratio * fontSize)) / fontSize;
     return {
       leader: org.get<boolean>('leaderKeys') !== false, systemClipboard: !!vim.get('useSystemClipboard'), mac: process.platform === 'darwin',
       vimKeys: (['insert', 'normal', 'visual'] as const).flatMap(m => [...list(m, true), ...list(m, false)]),
-      fontFamily: org.get<string>('rendered.fontFamily') ?? '', fontSize: org.get<number>('rendered.fontSize') || 17, width: org.get<number>('rendered.width') || 860,
+      fontFamily: org.get<string>('rendered.fontFamily') ?? '', fontSize, lineHeight, width: org.get<number>('rendered.width') || 860,
     };
   }
 
@@ -150,7 +157,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
     this.views.add(view); panel.onDidDispose(() => { this.views.delete(view); view.dispose(); });
     web.options = { enableScripts: true, localResourceRoots: [dist] };
     web.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; font-src ${web.cspSource}; script-src 'nonce-${nonce}'">
-<link rel="stylesheet" href="${at('webview.css')}"></head><body><div id="ed"></div><div id="hint" hidden></div><span id="keys" aria-live="polite"></span><div id="toast" role="status" hidden></div>
+<link rel="stylesheet" href="${at('webview.css')}"><style id="s-size"></style><style id="s-theme"></style><style id="s-user"></style></head><body><div id="ed"></div><div id="hint" hidden></div><span id="keys" aria-live="polite"></span><div id="toast" role="status" hidden></div>
 <div id="ask" role="dialog" aria-labelledby="ask-title" hidden><label id="ask-title" for="ask-in"></label><input id="ask-in" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="ask-list"><div id="ask-note"></div><div id="ask-list" role="listbox"></div></div>
 <script nonce="${nonce}" src="${at('webview.js')}"></script></body></html>`;
   }

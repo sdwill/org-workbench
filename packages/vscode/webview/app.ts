@@ -1,12 +1,12 @@
 import type { EditorView } from '@codemirror/view';
 import { defaultConfig, Doc, duration, Heading, OrgConfig, OrgError, plainTitle, Timestamp, toDate } from '../../core/src';
 
-export interface HostSettings { leader: boolean; systemClipboard: boolean; vimKeys: { before: string[]; after: string[]; mode: 'insert' | 'normal' | 'visual'; recursive: boolean }[]; fontFamily: string; fontSize: number; width: number; mac: boolean }
+export interface HostSettings { leader: boolean; systemClipboard: boolean; vimKeys: { before: string[]; after: string[]; mode: 'insert' | 'normal' | 'visual'; recursive: boolean }[]; fontFamily: string; fontSize: number; lineHeight: number; width: number; mac: boolean }
 /** What the parts of the rendered editor share. */
 export const app = {
   view: undefined as unknown as EditorView,
   config: defaultConfig as OrgConfig,
-  settings: { leader: true, systemClipboard: false, vimKeys: [], fontFamily: '', fontSize: 17, width: 860, mac: false } as HostSettings,
+  settings: { leader: true, systemClipboard: false, vimKeys: [], fontFamily: '', fontSize: 14, lineHeight: 1.5, width: 860, mac: false } as HostSettings,
   post: (_message: unknown) => {},
 };
 

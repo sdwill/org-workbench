@@ -1,7 +1,7 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "scott-local",
   "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, clocking, clock tables, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
@@ -242,7 +242,21 @@
           "meta.embedded.block.latex": "latex",
           "meta.embedded.block.json": "json",
           "meta.embedded.block.matlab": "matlab",
-          "meta.embedded.block.c": "c"
+          "meta.embedded.block.c": "c",
+          "meta.embedded.block.clojure": "clojure",
+          "meta.embedded.block.javascript": "javascript",
+          "meta.embedded.block.typescript": "typescript",
+          "meta.embedded.block.css": "css",
+          "meta.embedded.block.html": "html",
+          "meta.embedded.block.yaml": "yaml",
+          "meta.embedded.block.r": "r",
+          "meta.embedded.block.julia": "julia",
+          "meta.embedded.block.lua": "lua",
+          "meta.embedded.block.sql": "sql",
+          "meta.embedded.block.rust": "rust",
+          "meta.embedded.block.go": "go",
+          "meta.embedded.block.ini": "ini",
+          "meta.embedded.block.markdown": "markdown"
         }
       }
     ],
@@ -319,10 +333,10 @@
         },
         "org.rendered.fontSize": {
           "type": "number",
-          "default": 17,
-          "minimum": 8,
+          "default": 0,
+          "minimum": 0,
           "maximum": 40,
-          "description": "Size of the text in rendered notes, in pixels."
+          "description": "Size of the text in rendered notes, in pixels. 0 uses the size and line height of your editor."
         },
         "org.rendered.width": {
           "type": "number",
@@ -570,6 +584,16 @@
       {
         "command": "org.renderedByDefault",
         "title": "Open Org Files Rendered by Default (On or Off)",
+        "category": "Org"
+      },
+      {
+        "command": "org.editStylesheet",
+        "title": "Edit Stylesheet for Rendered Notes",
+        "category": "Org"
+      },
+      {
+        "command": "org.showDefaultStylesheet",
+        "title": "Show the Default Stylesheet for Rendered Notes",
         "category": "Org"
       },
       {

@@ -4,6 +4,7 @@ import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate, WidgetTy
 import { codeFolding, foldedRanges, foldGutter, foldService } from '@codemirror/language';
 import { isolateHistory } from '@codemirror/commands';
 import * as org from '../../core/src';
+import { colours, Token } from './code';
 import { app, attempt, esc, hours, midnight, niceStamp } from './app';
 import { remote } from './sync';
 
@@ -125,6 +126,8 @@ const inline = ViewPlugin.fromClass(class {
   constructor(v: EditorView) { this.decorations = draw(v); }
   update(u: ViewUpdate) { if (u.docChanged || u.viewportChanged || u.selectionSet || u.focusChanged || u.transactions.some(t => t.effects.length)) this.decorations = draw(u.view); }
 }, { decorations: p => p.decorations });
+/** Room for a checkbox, in em. */
+const BOX = 1.45;
 /** Only lines on screen are drawn, so long files cost nothing extra. What the cursor is on shows its text. */
 function draw(v: EditorView): DecorationSet {
   const d = v.state.field(parsed), out: Range<Decoration>[] = [], sel = v.hasFocus ? v.state.selection.ranges : [];
@@ -132,7 +135,9 @@ function draw(v: EditorView): DecorationSet {
   const hide = (a: number, z: number) => { if (z > a) out.push(Decoration.replace({}).range(a, z)); };
   const swap = (a: number, z: number, html: string, opt: Opt) => { if (z > a) out.push(Decoration.replace({ widget: new Html(html, opt) }).range(a, z)); };
   const mark = (a: number, z: number, cls: string) => { if (z > a) out.push(Decoration.mark({ class: cls }).range(a, z)); };
-  const verb = d.blocks().filter(b => /^(src|example|export|comment)$/.test(b.name)), today = midnight(new Date());
+  const all = d.blocks(), verb = all.filter(b => /^(src|example|export|comment)$/.test(b.name)), quotes = all.filter(b => /^(quote|verse)$/.test(b.name)), today = midnight(new Date()), code = new Map<number, Token[][]>();
+  /** Raw org text: dim, with its dates coloured. */
+  const raw = (o: number, a: number, z: number, text: string) => { let at = a; for (const f of org.timestampsIn(text)) { if (f.start < a || f.end > z) continue; mark(o + at, o + f.start, 'o-dim'); mark(o + f.start, o + f.end, 'o-dim o-date'); at = f.end; } mark(o + at, o + z, 'o-dim'); };
   for (const { from, to } of v.visibleRanges) for (let pos = from; pos <= to;) {
     const l = v.state.doc.lineAt(pos), n = l.number - 1, t = l.text, o = l.from; pos = l.to + 1;
     const h = d.headingAt(n), block = verb.find(b => n >= b.start && n <= b.end);
@@ -142,9 +147,9 @@ function draw(v: EditorView): DecorationSet {
       for (const m of text.matchAll(LINK)) {
         const s = a + m.index, z = s + m[0].length; taken.push([s, z]);
         if (near(s, z)) { mark(s, z, 'o-l'); continue; }
-        const at = s + (m[2] ? m[1].length + 4 : 2); hide(s, at); mark(at, z - 2, 'o-l'); hide(z - 2, z);
+        const at = s + (m[2] ? m[1].length + 4 : 2); hide(s, at); mark(at, z - 2, m[2] ? 'o-l o-lt' : 'o-l'); hide(z - 2, z);
       }
-      for (const f of org.timestampsIn(text)) { const s = a + f.start, z = a + f.end; if (!free(s, z)) continue; taken.push([s, z]); if (!near(s, z)) swap(s, z, `<b>${esc(niceStamp(f.stamp))}</b>`, { cls: 'o-chip' }); }
+      for (const f of org.timestampsIn(text)) { const s = a + f.start, z = a + f.end; if (!free(s, z)) continue; taken.push([s, z]); if (near(s, z)) mark(s, z, 'o-date'); else swap(s, z, esc(niceStamp(f.stamp)), { cls: 'o-date' }); }
       for (const m of text.matchAll(EMPH)) {
         const s = a + m.index + m[1].length, z = a + m.index + m[0].length, code = KIND[m[2]] === 'o-c';
         // A mark may wrap a whole link but not start or end inside one.
@@ -155,32 +160,37 @@ function draw(v: EditorView): DecorationSet {
       for (const m of text.matchAll(URL)) if (free(a + m.index, a + m.index + m[0].length)) mark(a + m.index, a + m.index + m[0].length, 'o-l');
     };
     if (h?.line === n) {
-      const stars = /^\*+[ \t]*/.exec(t)![0].length, done = h.todo?.done; row(`o-h o-h${Math.min(h.level, 3)}${done ? ' o-done' : ''}`, h.level - 1);
+      const stars = /^\*+[ \t]*/.exec(t)![0].length, done = h.todo?.done; row(`o-h o-h${h.level > 6 ? (h.level - 1) % 6 + 1 : h.level}${done ? ' o-done' : ''}`, h.level - 1);
       if (near(o, o + stars - 1) || stars === t.length) mark(o, o + stars, 'o-dim'); else hide(o, o + stars);
       let a = stars;
-      if (h.todo) { mark(o + a, o + a + h.todo.name.length, `o-kw ${done ? 'done' : /^(NEXT|ACTIVE|STRT|STARTED|DOING|PROG\w*|IN-?PROGRESS)$/i.test(h.todo.name) ? 'next' : /^(WAIT\w*|HOLD|BLOCKED|LATER|SOMEDAY|MAYBE)$/i.test(h.todo.name) ? 'wait' : ''}`); a += h.todo.name.length; }
+      if (h.todo) { mark(o + a, o + a + h.todo.name.length, `o-kw ${done ? 'done' : /^(NEXT|ACTIVE|STRT|STARTED|DOING|PROG\w*|IN-?PROGRESS|\[-\])$/i.test(h.todo.name) ? 'next' : /^(A?WAIT\w*|HOLD|BLOCKED|LATER|SOMEDAY|MAYBE|IDEA|\[\?\])$/i.test(h.todo.name) ? 'wait' : ''}`); a += h.todo.name.length; }
       const g = /[ \t]+(:[^\s]+:)[ \t]*$/.exec(t), z = g && h.tags.length ? Math.max(a, g.index) : t.length;
       if (z < t.length) { if (near(o + z + 1, l.to)) mark(o + z, l.to, 'o-dim'); else swap(o + z, l.to, h.tags.map(x => `<span class="o-tag">${esc(x)}</span>`).join(''), {}); }
       rich(o + a, t.slice(a, z)); continue;
     }
     const level = h ? h.level - 1 : 0;
-    if (block) { const edge = n === block.start ? ' o-src1' : n === block.end ? ' o-src2' : ''; row(`o-src${edge}`, level); if (edge) mark(o, l.to, 'o-dim'); continue; }
+    if (block) { const edge = n === block.start ? ' o-src1' : n === block.end ? ' o-src2' : ''; row(`o-src${edge}`, level); if (edge) { mark(o, l.to, 'o-dim'); continue; }
+      const language = block.name === 'src' ? /^\s*#\+begin_src\s+(\S+)/i.exec(d.lines[block.start])?.[1] : undefined; if (!language || block.end - block.start > 3000) continue;
+      let tokens = code.get(block.start); if (!tokens) code.set(block.start, tokens = colours(block.start, language, d.lines.slice(block.start + 1, block.end)));
+      for (const [a, z, colour, style] of tokens[n - block.start - 1] ?? []) if (z <= t.length) out.push(Decoration.mark({ attributes: { style: `color:${colour}${style & 1 ? ';font-style:italic' : ''}${style & 2 ? ';font-weight:700' : ''}${style & 4 ? ';text-decoration:underline' : ''}` } }).range(o + a, o + z));
+      continue;
+    }
     let m = /^#\+title:[ \t]*/i.exec(t);
     if (m) { row('o-title', 0); if (near(o, o + m[0].length) || m[0].length === t.length) mark(o, o + m[0].length, 'o-dim'); else hide(o, o + m[0].length); continue; }
-    if (/^[ \t]*#(\+|[ \t]|$)/.test(t) || /^[ \t]*(:[\w-]+:|CLOCK:)/.test(t)) { row('', level); mark(o, l.to, 'o-dim'); continue; }
+    if (/^[ \t]*#(\+|[ \t]|$)/.test(t) || /^[ \t]*(:[\w-]+:|CLOCK:)/.test(t)) { row('', level); raw(o, 0, t.length, t); continue; }
     if (/^[ \t]*-{5,}[ \t]*$/.test(t)) { row('', level); if (!near(o, l.to)) swap(o, l.to, '', { cls: 'o-rule' }); continue; }
     if (h && /^[ \t]*(SCHEDULED|DEADLINE|CLOSED):/.test(t)) {
       row('', level); const lead = /^[ \t]*/.exec(t)![0].length; if (!near(o, o + lead)) hide(o, o + lead);
       for (const p of t.matchAll(org.PLANNING_ITEM)) {
-        const s = o + p.index, z = s + p[0].length, st = org.parseTimestamp(p[2]); if (near(s, z) || !st) { mark(s, z, 'o-dim'); continue; }
-        swap(s, z, `${{ SCHEDULED: 'Scheduled', DEADLINE: 'Due', CLOSED: 'Closed' }[p[1]]} <b>${esc(niceStamp(st))}</b>`, { cls: `o-chip${p[1] !== 'CLOSED' && !h.todo?.done && midnight(org.toDate(st)) < today ? ' late' : ''}` });
+        const s = o + p.index, z = s + p[0].length, st = org.parseTimestamp(p[2]); if (near(s, z) || !st) { raw(o, p.index, p.index + p[0].length, t); continue; }
+        swap(s, z, `${{ SCHEDULED: 'Scheduled', DEADLINE: 'Due', CLOSED: 'Closed' }[p[1]]} <b>${esc(niceStamp(st))}</b>`, { cls: `o-chip o-plan${p[1] !== 'CLOSED' && !h.todo?.done && midnight(org.toDate(st)) < today ? ' late' : ''}` });
       }
       continue;
     }
     m = /^([ \t]*)([-+]|\d+[.)]|(?<=[ \t])\*)([ \t]+|$)(\[[ X-]\](?:[ \t]+|$))?/.exec(t);
     if (m) {
-      const deep = m[1].replace(/\t/g, '  ').length / 2, end = o + m[0].length - (m[4]?.length ?? 0), num = /\d/.test(m[2]), wide = num ? Math.max(22, 10 + m[2].length * 9) : 22; row('', level + deep, m[4] ? wide + 27 : wide);
-      if (near(o, end - 1) || end === l.to) mark(o, end, 'o-dim'); else swap(o, end, num ? esc(m[2]) : '•', { cls: 'o-bul', style: `width:${wide}px` });
+      const deep = m[1].replace(/\t/g, '  ').length / 2, end = o + m[0].length - (m[4]?.length ?? 0), num = /\d/.test(m[2]), wide = num ? Math.max(1.25, .55 + m[2].length * .55) : 1.1; row('', level + deep, m[4] ? wide + BOX : wide);
+      if (near(o, end - 1) || end === l.to) mark(o, end, 'o-dim'); else swap(o, end, num ? esc(m[2]) : '•', { cls: 'o-bul', style: `width:${wide}em` });
       if (m[4]) {
         const on = m[4][1] === 'X', half = m[4][1] === '-', z = o + m[0].length;
         if (!near(end, end + 2)) swap(end, z, `<input type="checkbox" class="o-box${half ? ' half' : ''}" aria-label="Done"${on ? ' checked' : ''} tabindex="-1">`, { on: (e, v) => { (e.firstChild as HTMLElement).onmousedown = ev => { ev.preventDefault(); if (!v.state.readOnly) attempt(() => apply(org.toggleCheckbox(doc(), v.state.doc.lineAt(v.posAtDOM(e)).number - 1))); }; } });
@@ -188,8 +198,8 @@ function draw(v: EditorView): DecorationSet {
       }
       rich(o + m[0].length, t.slice(m[0].length)); continue;
     }
-    const lead = /^[ \t]*/.exec(t)![0].length; if (org.isTable(t)) { row('o-src', level); continue; } // as typed, so that the columns stay in line
-    row('', level);
+    const lead = /^[ \t]*/.exec(t)![0].length, quoted = quotes.some(b => n > b.start && n < b.end); if (org.isTable(t)) { row('o-src', level); continue; } // as typed, so that the columns stay in line
+    row(quoted ? 'o-quote' : '', level);
     if (lead && lead < t.length && !near(o, o + lead - 1)) hide(o, o + lead);
     rich(o + lead, t.slice(lead));
   }

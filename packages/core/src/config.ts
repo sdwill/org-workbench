@@ -29,6 +29,8 @@ export interface OrgConfig {
   };
   /** Default parameters for new clock tables, in org syntax. */
   clockTable: string;
+  /** A CSS file for rendered notes. A relative path starts from the folder of the settings file. */
+  stylesheet: string;
 }
 
 export const defaultConfig: OrgConfig = {
@@ -44,6 +46,7 @@ export const defaultConfig: OrgConfig = {
   blankLineBeforeHeading: true,
   clock: { removeZero: true, outWhenDone: true, save: true },
   clockTable: ':scope file :maxlevel 3',
+  stylesheet: 'org.css',
 };
 
 /** JSON with comments and trailing commas. */

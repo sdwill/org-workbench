@@ -7,6 +7,7 @@ import type { OrgConfig } from '../../core/src';
 import { $, app, attempt, HostSettings, say } from './app';
 import { cursorLine, folded, rendered, reread } from './notes';
 import * as keys from './keys';
+import { forget, receive } from './code';
 import { Sync, Wire } from './sync';
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): unknown; setState(s: unknown): void };
@@ -19,10 +20,9 @@ let keeping: ReturnType<typeof setTimeout> | undefined;
 /** The cursor and folds come back after a window reload. */
 const keep = () => { clearTimeout(keeping); keeping = setTimeout(() => { if (app.view) host.setState({ line: cursorLine(), folds: folded().map(f => f.start), lines: app.view.state.doc.lines } satisfies Kept); }, 400); };
 
+const sheet = (id: string, css: string) => { const e = document.getElementById(id)!; if (e.textContent !== css) e.textContent = css; };
 function look(s: HostSettings) {
-  const r = document.documentElement.style; app.settings = s;
-  if (s.fontFamily) r.setProperty('--text', s.fontFamily); else r.removeProperty('--text');
-  r.setProperty('--size', `${s.fontSize}px`); r.setProperty('--wide', `${s.width}px`);
+  app.settings = s; sheet('s-size', `:root{${s.fontFamily ? `--text:${s.fontFamily.replace(/[;{}<]/g, '')};` : ''}--size:${s.fontSize}px;--lh:${s.lineHeight};--wide:${s.width}px}`);
   keys.bindAll();
 }
 
@@ -53,6 +53,7 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
 let ready = false;
 
 window.addEventListener('message', ({ data: m }) => {
+  if (m.type === 'style') { sheet('s-theme', m.theme); sheet('s-user', m.user); forget(); app.view?.requestMeasure(); return; }
   if (m.type === 'open') return open(m);
   if (!app.view) return;
   switch (m.type) {
@@ -65,6 +66,7 @@ window.addEventListener('message', ({ data: m }) => {
     case 'reveal': keys.reveal(m.line); break;
     case 'headlines': keys.pickHeadline(m.items); break;
     case 'clipboard': keys.clipboard(m.text); break;
+    case 'code': receive(m.id, m.tokens); break;
     case 'say': say(m.text); break;
     case 'flush': keys.toHost(() => app.post({ type: 'flushed', id: m.id })); break;
   }

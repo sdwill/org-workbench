@@ -26,7 +26,7 @@ export const orgKeys = commands.map(([command, title, spc, keys]) => ({
 
 const PAGE = "activeCustomEditorId == 'org.rendered'";
 const manifest = {
-  name: 'org-workbench', displayName: 'Org Workbench', version: '0.4.0', publisher: 'scott-local',
+  name: 'org-workbench', displayName: 'Org Workbench', version: '0.5.0', publisher: 'scott-local',
   description: 'Org-mode for VS Code with Doom Emacs keys: rendered notes, clocking, clock tables, TODO states, timestamps and folding.',
   license: 'SEE LICENSE IN LICENSE.txt', private: true,
   engines: { vscode: '^1.90.0' }, categories: ['Programming Languages', 'Other'],
@@ -39,7 +39,8 @@ const manifest = {
       { id: 'jsonc', filenames: ['orgmode.jsonc'] },
     ],
     grammars: [{ language: 'org', scopeName: 'text.org', path: './syntaxes/org.tmLanguage.json', embeddedLanguages: {
-      'meta.embedded.block.python': 'python', 'meta.embedded.block.shellscript': 'shellscript', 'meta.embedded.block.latex': 'latex', 'meta.embedded.block.json': 'json', 'meta.embedded.block.matlab': 'matlab', 'meta.embedded.block.c': 'c' } }],
+      'meta.embedded.block.python': 'python', 'meta.embedded.block.shellscript': 'shellscript', 'meta.embedded.block.latex': 'latex', 'meta.embedded.block.json': 'json', 'meta.embedded.block.matlab': 'matlab', 'meta.embedded.block.c': 'c',
+      ...Object.fromEntries(['clojure', 'javascript', 'typescript', 'css', 'html', 'yaml', 'r', 'julia', 'lua', 'sql', 'rust', 'go', 'ini', 'markdown'].map(l => [`meta.embedded.block.${l}`, l])) } }],
     jsonValidation: [{ fileMatch: 'orgmode.jsonc', url: './orgmode.schema.json' }],
     semanticTokenTypes: [
       { id: 'orgTodo', description: 'An unfinished TODO state' }, { id: 'orgDone', description: 'A finished TODO state' },
@@ -53,7 +54,7 @@ const manifest = {
       'org.leaderKeys': { type: 'boolean', default: true, description: 'Use Space as the Doom leader key in org files (Vim normal mode).' },
       'org.indent': { type: 'boolean', default: true, description: 'Indent text on screen to match its heading, like org-indent-mode. The file is not changed.' },
       'org.rendered.fontFamily': { type: 'string', default: '', description: 'Font for rendered notes. Leave it empty for Archivo, which comes with the extension. Code and raw org text use your editor font.' },
-      'org.rendered.fontSize': { type: 'number', default: 17, minimum: 8, maximum: 40, description: 'Size of the text in rendered notes, in pixels.' },
+      'org.rendered.fontSize': { type: 'number', default: 0, minimum: 0, maximum: 40, description: 'Size of the text in rendered notes, in pixels. 0 uses the size and line height of your editor.' },
       'org.rendered.width': { type: 'number', default: 860, minimum: 300, description: 'Widest that lines get in rendered notes, in pixels.' },
       'org.prettyBullets': { type: 'boolean', default: true, description: 'Show headline stars as bullets, like org-bullets.' },
     } },
@@ -68,7 +69,7 @@ const manifest = {
     commands: [...commands.map(([command, title]) => ({ command, title, category: 'Org' })),
       { command: 'org.openRendered', title: 'Show Rendered Notes', category: 'Org', icon: '$(open-preview)' }, { command: 'org.openText', title: 'Show Org Text', category: 'Org', icon: '$(file-code)' }],
     menus: {
-      commandPalette: [...commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys|diagnostics|renderedByDefault)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: `editorLangId == org || ${PAGE}` })), ...['org.openRendered', 'org.openText'].map(command => ({ command, when: 'false' }))],
+      commandPalette: [...commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys|diagnostics|renderedByDefault|editStylesheet|showDefaultStylesheet)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: `editorLangId == org || ${PAGE}` })), ...['org.openRendered', 'org.openText'].map(command => ({ command, when: 'false' }))],
       'editor/title': [{ command: 'org.openRendered', when: `editorLangId == org && !isInDiffEditor && !${PAGE}`, group: 'navigation@3' }, { command: 'org.openText', when: PAGE, group: 'navigation@3' }],
     },
     keybindings: [...spaces, ...pickers.map(([key, , command]) => ({ key, command, when: `${ORG} && isMac` })), ...folded, ...direct],

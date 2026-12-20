@@ -1,31 +1,162 @@
-@font-face{font-family:"Archivo Org";src:url("./archivo.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:normal}
-@font-face{font-family:"Archivo Org";src:url("./archivo-italic.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:italic}
-:root{--bg:var(--vscode-editor-background);--ink:var(--vscode-editor-foreground);--accent:var(--vscode-editorCursor-foreground,var(--ink));--soft:color-mix(in srgb,var(--ink) 70%,var(--bg));--line:color-mix(in srgb,var(--ink) 20%,var(--bg));--pale:color-mix(in srgb,var(--ink) 7%,var(--bg));--link:var(--vscode-textLink-foreground,var(--ink));--late:var(--vscode-errorForeground,var(--accent));--text:"Archivo Org",system-ui,sans-serif;--mono:var(--vscode-editor-font-family),ui-monospace,monospace;--size:17px;--wide:860px}
-*{box-sizing:border-box}html,body{height:100%}
-body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--text);display:flex;flex-direction:column;overflow:hidden;position:relative}
-.soft{color:var(--soft)}[hidden]{display:none!important}
-#ed{flex:1;min-height:0}.cm-editor{height:100%;outline:none!important;background:var(--bg);color:var(--ink)}.cm-scroller{font-family:var(--text)!important;font-size:var(--size);line-height:1.6!important}
-.cm-content{max-width:calc(var(--wide) + 20px);padding:8px 16px 40vh 4px!important;caret-color:var(--accent)}.cm-gutters{background:none!important;border:0!important;color:var(--soft)!important}.cm-foldGutter{width:26px}.cm-foldGutter .cm-gutterElement{display:flex;align-items:flex-end;justify-content:center;padding:0 0 2px!important}.cm-foldGutter span{cursor:pointer;font-size:15px}
-.cm-line{padding-left:calc(var(--in,0)*18px + var(--hang,0)*1px + 6px)!important;text-indent:calc(var(--hang,0)*-1px)}.cm-line *{text-indent:0}
-.cm-foldPlaceholder{background:none!important;border:0!important;color:var(--soft)!important}
-.cm-cursor{border-color:var(--accent)!important}.cm-fat-cursor{background:var(--accent)!important;color:var(--bg)!important;font-family:inherit!important}.cm-editor:not(.cm-focused) .cm-fat-cursor{background:none!important;outline:1px solid var(--accent)!important;color:transparent!important}
-.cm-selectionBackground{background:var(--vscode-editor-selectionBackground)!important}.cm-searchMatch{background:var(--vscode-editor-findMatchHighlightBackground)!important}.cm-searchMatch-selected{background:var(--vscode-editor-findMatchBackground)!important}
-.cm-panels{background:var(--pale)!important;color:var(--ink)!important;border-color:var(--line)!important;font-family:var(--mono);font-size:13px}.cm-vim-panel{padding:4px 16px!important;min-height:28px}.cm-vim-panel input{color:inherit;font:inherit;outline:none}
-.cm-search{font:14px var(--text)!important;padding:8px 16px!important}.cm-search input,.cm-search button{font:inherit!important}.cm-textfield{background:var(--bg)!important;color:inherit!important;border:1px solid var(--line)!important}.cm-button{background:none!important;color:inherit!important;border:1px solid var(--line)!important;border-radius:4px}
-.o-title{font-size:2.1em;font-weight:800;font-stretch:112%;line-height:1.15!important;padding-block:10px 4px!important}
-.o-h{font-weight:700}.o-h1{font-size:1.53em;font-weight:800;font-stretch:108%;line-height:1.25!important;padding-top:22px!important}.o-h2{font-size:1.12em;padding-top:12px!important}.o-h3{padding-top:8px!important}
-.o-dim{color:var(--soft);font-family:var(--mono);font-size:13px;font-weight:400}.o-kw{font-size:13px;font-weight:700;border-radius:4px;padding:3px 7px;margin-right:2px;cursor:pointer;background:var(--ink);color:var(--bg);vertical-align:2px}.o-kw.wait{background:none;box-shadow:inset 0 0 0 1.5px var(--ink);color:var(--ink)}.o-kw.next{background:var(--accent);color:var(--bg)}.o-kw.done{background:var(--pale);color:var(--soft)}
-.o-done{color:var(--soft)}.o-tag{font-size:13px;font-weight:500;font-stretch:100%;color:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1px 9px;margin-left:8px;vertical-align:2px}
-.o-chip{display:inline-block;font:500 14px var(--text);color:var(--soft)}.o-chip b{color:var(--ink);font-weight:600}.o-chip.late b{color:var(--late)}button.o-chip{background:none;cursor:pointer;border:0;padding:0;border-bottom:1px dotted var(--soft)}
-.o-b{font-weight:700}.o-h .o-b{font-weight:900}.o-i{font-style:italic}.o-u{text-decoration:underline}.o-s{text-decoration:line-through}.o-c{font-family:var(--mono);font-size:.86em;background:var(--pale);border-radius:4px;padding:2px 4px}.o-l{color:var(--link);text-decoration:underline;text-underline-offset:3px}
-.o-rule{display:inline-block;width:100%;height:0;border-top:1px solid var(--soft);vertical-align:middle}
-.o-bul{display:inline-block;color:var(--soft);white-space:pre}.o-box{appearance:none;width:18px;height:18px;border:1.5px solid var(--ink);border-radius:4px;margin:0 9px 0 0;vertical-align:-3px;cursor:pointer;display:inline-block;position:relative}.o-box:checked{background:var(--ink)}.o-box:checked::after{content:"";position:absolute;left:2.5px;top:3px;width:10px;height:6px;border:solid var(--bg);border-width:0 0 2px 2px;rotate:-45deg}.o-box.half::after{content:"";position:absolute;left:3px;right:3px;top:6.5px;height:2px;background:var(--ink)}.o-ticked{color:var(--soft);text-decoration:line-through}
-.o-src{font-family:var(--mono);font-size:14px;background:var(--pale)}.o-block{padding:6px 6px 8px calc(var(--in,0)*18px + 6px);margin:0}
-.bk{border-collapse:collapse;border-block:2.5px solid var(--ink);font-size:.94em;line-height:1.35}.scroll{overflow-x:auto;padding-bottom:2px}.scroll+.scroll{margin-top:18px}.bk caption{text-align:left;color:var(--soft);font-size:14px;padding-bottom:7px}
-.bk th,.bk td{padding:3px 0 3px 30px;text-align:left;white-space:nowrap;vertical-align:baseline}.bk :is(th,td):first-child{padding-left:2px}.bk :is(th,td):last-child{padding-right:2px}.bk .r{text-align:right;font-variant-numeric:tabular-nums}.bk th{font-weight:600;padding-block:6px}.bk thead tr:last-child th{border-bottom:1.25px solid var(--ink)}
-.bk td[style]{padding-left:calc(2px + var(--d)*20px)}.bk td[style]:not(:first-child){padding-left:calc(30px + var(--d)*20px)}.bk tbody tr:first-child td,.bk .mid td{padding-top:7px}.bk tbody tr:last-child td,.bk tr:has(+.mid) td{padding-bottom:7px}.bk .mid td{border-top:1.25px solid var(--ink)}
-.o-block.here>*{outline:2px solid var(--accent);outline-offset:4px;border-radius:2px;width:fit-content;max-width:100%}.on-piece .cm-fat-cursor{opacity:0}
-#ask{position:absolute;z-index:20;top:8px;left:50%;translate:-50% 0;width:min(620px,calc(100% - 24px));background:var(--vscode-quickInput-background,var(--bg));color:var(--vscode-quickInput-foreground,var(--ink));border:1px solid var(--line);border-radius:6px;padding:12px;box-shadow:0 8px 30px var(--vscode-widget-shadow,#0006)}#ask label{font-weight:700;display:block;margin-bottom:8px}#ask input{width:100%;font:inherit;color:var(--vscode-input-foreground,inherit);background:var(--vscode-input-background,var(--pale));border:1px solid var(--vscode-input-border,var(--line));border-radius:4px;padding:7px 10px}#ask input:focus{outline:1px solid var(--vscode-focusBorder,var(--accent));outline-offset:-1px}#ask-note:not(:empty){font:14px var(--mono);padding-top:8px;white-space:pre-wrap}
-#ask-list{max-height:min(46vh,380px);overflow:auto;margin-top:8px}#ask-list div{display:flex;justify-content:space-between;gap:16px;padding:5px 8px;border-radius:4px;cursor:pointer}#ask-list span:last-child{text-align:right}#ask-list [aria-selected=true]{background:var(--vscode-quickInputList-focusBackground,var(--ink));color:var(--vscode-quickInputList-focusForeground,var(--bg))}#ask-list [aria-selected=true] .soft{color:inherit}
-#keys{position:absolute;right:16px;bottom:5px;font:13px var(--mono);z-index:3;pointer-events:none}#hint{position:absolute;left:0;right:0;bottom:29px;z-index:5;background:var(--vscode-editorWidget-background,var(--bg));border-top:1px solid var(--line);padding:10px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 20px;font-size:14px}#hint kbd{display:inline-block;min-width:34px;font:600 13px var(--mono);color:var(--accent)}
-#toast{position:absolute;z-index:6;left:16px;bottom:38px;background:var(--ink);color:var(--bg);border-radius:6px;padding:6px 12px;font-size:14px;max-width:calc(100% - 32px)}
+/* Rendered org notes. Your own stylesheet ("stylesheet" in orgmode.jsonc) is applied after this one, so anything here can be changed there. */
+
+@font-face { font-family: "Archivo Org"; src: url("./archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal }
+@font-face { font-family: "Archivo Org"; src: url("./archivo-italic.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-style: italic }
+
+:root {
+  /* Type. --size and --lh (the line height, as a multiple of the size) come from your editor settings. */
+  --text: "Archivo Org", system-ui, sans-serif;
+  --mono: var(--vscode-editor-font-family), ui-monospace, monospace;
+  --size: 14px;
+  --lh: 1.5;
+  --wide: 860px;        /* widest that lines get */
+  --step: 1.25em;       /* indentation for each heading level */
+
+  /* Sizes of the title and the six heading levels, as multiples of the text. */
+  --title-size: 1;
+  --h1-size: 1.125;
+  --h2-size: 1.0675;
+  --h3-size: 1;
+  --h4-size: 1;
+  --h5-size: 1;
+  --h6-size: 1;
+  --heading-gap: 0em;   /* extra space above headings */
+
+  /* Base colours, from the windows of your theme. */
+  --bg: var(--vscode-editor-background);
+  --ink: var(--vscode-editor-foreground);
+  --accent: var(--vscode-editorCursor-foreground, var(--ink));
+  --soft: color-mix(in srgb, var(--ink) 68%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 22%, var(--bg));
+  --pale: color-mix(in srgb, var(--ink) 6%, var(--bg));
+  --late: var(--vscode-errorForeground, var(--accent));
+
+  /* Colours from your theme's syntax highlighting are added after this file, as
+     --c-h1 … --c-h6, --c-date, --c-link, --c-link-text, --c-bold, --c-italic, --c-strike, --c-code, --c-quote, --c-bullet,
+     --c-tag, --c-comment, --c-keyword, --c-string, --c-function, --c-type, --c-constant, --c-variable.
+     One that the theme leaves as plain as the text isn't set. */
+  --c-title: var(--c-h1, var(--ink));
+  --c-todo: var(--vscode-terminal-ansiGreen);
+  --c-next: var(--vscode-terminal-ansiYellow);
+  --c-wait: var(--vscode-terminal-ansiMagenta);
+  --c-done: var(--soft);
+}
+
+* { box-sizing: border-box }
+html, body { height: 100% }
+body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: var(--size)/var(--lh) var(--text); display: flex; flex-direction: column; overflow: hidden; position: relative }
+.soft { color: var(--soft) }
+[hidden] { display: none !important }
+
+/* The page */
+#ed { flex: 1; min-height: 0 }
+.cm-editor { height: 100%; outline: none !important; background: var(--bg); color: var(--ink) }
+.cm-scroller { font-family: var(--text) !important; font-size: var(--size); line-height: var(--lh) !important }
+.cm-content { max-width: calc(var(--wide) + 20px); padding: 6px 16px 40vh 2px !important; caret-color: var(--accent) }
+.cm-line { padding-left: calc(var(--in, 0) * var(--step) + var(--hang, 0) * 1em + 6px) !important; text-indent: calc(var(--hang, 0) * -1em) }
+.cm-line * { text-indent: 0 }
+.cm-line span { line-height: 1 } /* other fonts and sizes within a line don't make it taller */
+.cm-gutters { background: none !important; border: 0 !important; color: var(--soft) !important }
+.cm-foldGutter { width: 20px }
+.cm-foldGutter .cm-gutterElement { display: flex; align-items: center; justify-content: center; padding: 0 !important }
+.cm-foldGutter span { cursor: pointer; line-height: 1 }
+.cm-foldPlaceholder { background: none !important; border: 0 !important; color: var(--soft) !important }
+.cm-cursor { border-color: var(--accent) !important }
+.cm-fat-cursor { background: var(--accent) !important; color: var(--bg) !important; font-family: inherit !important }
+.cm-editor:not(.cm-focused) .cm-fat-cursor { background: none !important; outline: 1px solid var(--accent) !important; color: transparent !important }
+.cm-selectionBackground { background: var(--vscode-editor-selectionBackground) !important }
+.cm-searchMatch { background: var(--vscode-editor-findMatchHighlightBackground) !important }
+.cm-searchMatch-selected { background: var(--vscode-editor-findMatchBackground) !important }
+
+/* Title and headings. The size is set on the line, so indentation is undone for it. */
+.o-title { font-size: calc(1em * var(--title-size)); font-weight: 700; color: var(--c-title) }
+.o-h { --k: 1; font-weight: 700; font-size: calc(1em * var(--k)); padding-left: calc(var(--in, 0) * var(--step) / var(--k) + 6px) !important; padding-top: var(--heading-gap) !important }
+.o-h1 { --k: var(--h1-size); color: var(--c-h1, inherit) }
+.o-h2 { --k: var(--h2-size); color: var(--c-h2, inherit) }
+.o-h3 { --k: var(--h3-size); color: var(--c-h3, inherit) }
+.o-h4 { --k: var(--h4-size); color: var(--c-h4, inherit) }
+.o-h5 { --k: var(--h5-size); color: var(--c-h5, inherit) }
+.o-h6 { --k: var(--h6-size); color: var(--c-h6, inherit) }
+.o-done { color: var(--c-done) }
+
+/* TODO states: .next is NEXT, ACTIVE, STRT, STARTED, DOING…; .wait is WAIT, AWAIT, HOLD, BLOCKED, IDEA… */
+.o-kw { color: var(--c-todo); font-weight: 700; cursor: pointer; margin-right: .15em }
+.o-kw.next { color: var(--c-next) }
+.o-kw.wait { color: var(--c-wait) }
+.o-kw.done { color: var(--c-done) }
+.o-tag { font-size: calc(var(--size) * .86); font-weight: 500; color: var(--c-tag, var(--soft)); margin-left: .9em }
+.o-tag::before, .o-tag::after { content: ":"; opacity: .6 }
+
+/* Text */
+.o-b { font-weight: 700; color: var(--c-bold, inherit) }
+.o-i { font-style: italic; color: var(--c-italic, inherit) }
+.o-u { text-decoration: underline }
+.o-s { text-decoration: line-through; color: var(--c-strike, inherit) }
+.o-c { font-family: var(--mono); font-size: .93em; color: var(--c-code, inherit); background: var(--pale); border-radius: 3px; padding: 0 3px }
+.o-l { color: var(--c-link, var(--vscode-textLink-foreground)); text-decoration: underline; text-underline-offset: 2px }
+.o-lt { color: var(--c-link-text, var(--c-link, var(--vscode-textLink-foreground))) }
+.o-h :is(.o-b, .o-i, .o-s) { color: inherit }
+.o-h .o-b { font-weight: 900 }
+.o-dim { color: var(--soft); font-family: var(--mono); font-size: .93em; font-weight: 400 } /* raw org text: #+ lines, drawers, marks under the cursor */
+.o-date, .o-dim.o-date, .o-chip b { color: var(--c-date, var(--accent)) }
+.o-quote { color: var(--c-quote, inherit) }
+.o-rule { display: inline-block; width: 100%; height: 0; border-top: 1px solid var(--soft); vertical-align: middle }
+
+/* Scheduled, due and closed dates, and closed drawers */
+.o-chip { color: var(--soft) }
+.o-chip b { font-weight: 500 }
+.o-plan + .o-plan { margin-left: .8em }
+.o-chip.late b { color: var(--late); font-weight: 700 }
+button.o-chip { font: inherit; background: none; cursor: pointer; border: 0; padding: 0; text-decoration: underline dotted; text-underline-offset: 3px }
+
+/* Lists */
+.o-bul { display: inline-block; color: var(--c-bullet, var(--soft)); white-space: pre }
+.o-box { appearance: none; width: 1em; height: 1em; border: 1.5px solid currentColor; border-radius: 3px; margin: 0 .45em 0 0; vertical-align: -.14em; cursor: pointer; display: inline-block; position: relative; color: var(--ink) }
+.o-box:checked { background: var(--ink) }
+.o-box:checked::after { content: ""; position: absolute; left: 14%; top: 16%; width: 66%; height: 38%; border: solid var(--bg); border-width: 0 0 2px 2px; rotate: -45deg }
+.o-box.half::after { content: ""; position: absolute; inset: calc(50% - 1px) 15% auto; height: 2px; background: currentColor }
+.o-ticked { color: var(--soft); text-decoration: line-through }
+
+/* Code blocks. The colours of the code itself come straight from your theme. */
+.o-src { font-family: var(--mono); background: var(--pale) }
+.o-src .o-dim { font-size: 1em }
+
+/* Tables and clock tables, with rules like LaTeX booktabs */
+.o-block { padding: 0 6px 0 calc(var(--in, 0) * var(--step) + 6px); margin: 0 }
+.scroll { overflow-x: auto; padding-bottom: 1px }
+.scroll + .scroll { margin-top: .7em }
+.bk { border-collapse: collapse; border-block: 2px solid var(--ink); line-height: var(--lh) }
+.bk caption { text-align: left; white-space: nowrap; color: var(--soft) }
+.bk :is(th, td) { padding: 0 0 0 2em; text-align: left; white-space: nowrap; vertical-align: baseline }
+.bk :is(th, td):first-child { padding-left: 2px }
+.bk :is(th, td):last-child { padding-right: 2px }
+.bk .r { text-align: right; font-variant-numeric: tabular-nums }
+.bk th { font-weight: 600 }
+.bk thead tr:last-child th, .bk tr:has(+ .mid) td { border-bottom: 1px solid var(--ink) }
+.bk td[style] { padding-left: calc(2px + var(--d) * 1.3em) }
+.bk td[style]:not(:first-child) { padding-left: calc(2em + var(--d) * 1.3em) }
+.o-block.here > * { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 2px; width: fit-content; max-width: 100% }
+.on-piece .cm-fat-cursor { opacity: 0 }
+
+/* Around the page: search and Vim line, question box, key hints, messages */
+.cm-panels { background: var(--pale) !important; color: var(--ink) !important; border-color: var(--line) !important; font-family: var(--mono); font-size: 13px }
+.cm-vim-panel { padding: 2px 16px !important; min-height: 24px }
+.cm-vim-panel input { color: inherit; font: inherit; outline: none }
+.cm-search { font: 13px var(--text) !important; padding: 6px 16px !important }
+.cm-search input, .cm-search button { font: inherit !important }
+.cm-textfield { background: var(--bg) !important; color: inherit !important; border: 1px solid var(--line) !important }
+.cm-button { background: none !important; color: inherit !important; border: 1px solid var(--line) !important; border-radius: 4px }
+#ask { position: absolute; z-index: 20; top: 8px; left: 50%; translate: -50% 0; width: min(620px, calc(100% - 24px)); background: var(--vscode-quickInput-background, var(--bg)); color: var(--vscode-quickInput-foreground, var(--ink)); border: 1px solid var(--line); border-radius: 6px; padding: 10px; box-shadow: 0 8px 30px var(--vscode-widget-shadow, #0006); font-size: max(13px, var(--size)) }
+#ask label { font-weight: 700; display: block; margin-bottom: 6px }
+#ask input { width: 100%; font: inherit; color: var(--vscode-input-foreground, inherit); background: var(--vscode-input-background, var(--pale)); border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 4px; padding: 4px 8px }
+#ask input:focus { outline: 1px solid var(--vscode-focusBorder, var(--accent)); outline-offset: -1px }
+#ask-note:not(:empty) { font-family: var(--mono); padding-top: 6px; white-space: pre-wrap }
+#ask-list { max-height: min(46vh, 380px); overflow: auto; margin-top: 6px }
+#ask-list div { display: flex; justify-content: space-between; gap: 16px; padding: 2px 8px; border-radius: 4px; cursor: pointer }
+#ask-list span:last-child { text-align: right }
+#ask-list [aria-selected=true] { background: var(--vscode-quickInputList-focusBackground, var(--ink)); color: var(--vscode-quickInputList-focusForeground, var(--bg)) }
+#ask-list [aria-selected=true] .soft { color: inherit }
+#keys { position: absolute; right: 16px; bottom: 3px; font: 13px var(--mono); z-index: 3; pointer-events: none }
+#hint { position: absolute; left: 0; right: 0; bottom: 25px; z-index: 5; background: var(--vscode-editorWidget-background, var(--bg)); border-top: 1px solid var(--line); padding: 8px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 20px; font-size: 13px }
+#hint kbd { display: inline-block; min-width: 34px; font: 600 13px var(--mono); color: var(--accent) }
+#toast { position: absolute; z-index: 6; left: 16px; bottom: 32px; background: var(--ink); color: var(--bg); border-radius: 6px; padding: 4px 10px; font-size: 13px; max-width: calc(100% - 32px) }

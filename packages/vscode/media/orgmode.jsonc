@@ -40,6 +40,10 @@
   // Options for tables made with SPC m c R.
   "clockTable": ":scope file :maxlevel 3 :block thisweek",
 
+  // CSS for rendered notes, in this folder unless the path says otherwise.
+  // "Org: Edit Stylesheet for Rendered Notes" creates it, with every colour and size explained.
+  "stylesheet": "org.css",
+
   // Overrides for one computer, by host name (run "hostname" in a terminal).
   "machines": {
     // "work-macbook": { "agendaFiles": ["~/work/notes/"] }

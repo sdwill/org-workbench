@@ -13,10 +13,10 @@
     {
      "begin": "^(\\*{1})(?=[ \\t])",
      "end": "$",
-     "name": "heading.1.org markup.heading.1.org entity.name.section.org",
+     "name": "markup.heading.org.1 markup.heading.markdown heading.1.markdown entity.name.section.markdown",
      "beginCaptures": {
       "1": {
-       "name": "punctuation.definition.heading.org"
+       "name": "punctuation.definition.heading.markdown punctuation.definition.heading.org"
       }
      },
      "patterns": [
@@ -36,10 +36,10 @@
     {
      "begin": "^(\\*{2})(?=[ \\t])",
      "end": "$",
-     "name": "heading.2.org markup.heading.2.org entity.name.section.org",
+     "name": "markup.heading.org.2 markup.heading.markdown heading.2.markdown entity.name.section.markdown",
      "beginCaptures": {
       "1": {
-       "name": "punctuation.definition.heading.org"
+       "name": "punctuation.definition.heading.markdown punctuation.definition.heading.org"
       }
      },
      "patterns": [
@@ -59,10 +59,10 @@
     {
      "begin": "^(\\*{3})(?=[ \\t])",
      "end": "$",
-     "name": "heading.3.org markup.heading.3.org entity.name.section.org",
+     "name": "markup.heading.org.3 markup.heading.markdown heading.3.markdown entity.name.section.markdown",
      "beginCaptures": {
       "1": {
-       "name": "punctuation.definition.heading.org"
+       "name": "punctuation.definition.heading.markdown punctuation.definition.heading.org"
       }
      },
      "patterns": [
@@ -82,10 +82,10 @@
     {
      "begin": "^(\\*{4})(?=[ \\t])",
      "end": "$",
-     "name": "heading.4.org markup.heading.4.org entity.name.section.org",
+     "name": "markup.heading.org.4 markup.heading.markdown heading.4.markdown entity.name.section.markdown",
      "beginCaptures": {
       "1": {
-       "name": "punctuation.definition.heading.org"
+       "name": "punctuation.definition.heading.markdown punctuation.definition.heading.org"
       }
      },
      "patterns": [
@@ -105,10 +105,10 @@
     {
      "begin": "^(\\*{5})(?=[ \\t])",
      "end": "$",
-     "name": "heading.5.org markup.heading.5.org entity.name.section.org",
+     "name": "markup.heading.org.5 markup.heading.markdown heading.5.markdown entity.name.section.markdown",
      "beginCaptures": {
       "1": {
-       "name": "punctuation.definition.heading.org"
+       "name": "punctuation.definition.heading.markdown punctuation.definition.heading.org"
       }
      },
      "patterns": [
@@ -128,10 +128,10 @@
     {
      "begin": "^(\\*{6,})(?=[ \\t])",
      "end": "$",
-     "name": "heading.6.org markup.heading.6.org entity.name.section.org",
+     "name": "markup.heading.org.6 markup.heading.markdown heading.6.markdown entity.name.section.markdown",
      "beginCaptures": {
       "1": {
-       "name": "punctuation.definition.heading.org"
+       "name": "punctuation.definition.heading.markdown punctuation.definition.heading.org"
       }
      },
      "patterns": [
@@ -311,6 +311,384 @@
      ]
     },
     {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(emacs-lisp|elisp|lisp|scheme|clojure)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.clojure",
+     "patterns": [
+      {
+       "include": "source.clojure"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(js|javascript)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.javascript",
+     "patterns": [
+      {
+       "include": "source.js"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(ts|typescript)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.typescript",
+     "patterns": [
+      {
+       "include": "source.ts"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(css)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.css",
+     "patterns": [
+      {
+       "include": "source.css"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(html)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.html",
+     "patterns": [
+      {
+       "include": "text.html.basic"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(yaml|yml)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.yaml",
+     "patterns": [
+      {
+       "include": "source.yaml"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(r)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.r",
+     "patterns": [
+      {
+       "include": "source.r"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(julia|jupyter-julia)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.julia",
+     "patterns": [
+      {
+       "include": "source.julia"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(lua)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.lua",
+     "patterns": [
+      {
+       "include": "source.lua"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(sql)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.sql",
+     "patterns": [
+      {
+       "include": "source.sql"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(rust)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.rust",
+     "patterns": [
+      {
+       "include": "source.rust"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(go)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.go",
+     "patterns": [
+      {
+       "include": "source.go"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(ini|conf|toml)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.ini",
+     "patterns": [
+      {
+       "include": "source.ini"
+      }
+     ]
+    },
+    {
+     "begin": "(?i)^[ \\t]*(#\\+begin_src)[ \\t]+(markdown|md)\\b(.*)$",
+     "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
+     "name": "meta.block.src.org",
+     "beginCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      },
+      "2": {
+       "name": "entity.name.type.org"
+      },
+      "3": {
+       "name": "variable.parameter.org"
+      }
+     },
+     "endCaptures": {
+      "1": {
+       "name": "keyword.control.block.org"
+      }
+     },
+     "contentName": "meta.embedded.block.markdown",
+     "patterns": [
+      {
+       "include": "text.html.markdown"
+      }
+     ]
+    },
+    {
      "begin": "(?i)^[ \\t]*(#\\+begin_src)\\b(.*)$",
      "end": "(?i)^[ \\t]*(#\\+end_src)[ \\t]*$",
      "name": "meta.block.src.org",
@@ -407,7 +785,7 @@
        "name": "keyword.control.block.org"
       }
      },
-     "contentName": "markup.quote.org",
+     "contentName": "markup.quote.markdown",
      "patterns": [
       {
        "include": "#inline"
@@ -435,7 +813,7 @@
        "name": "keyword.other.directive.org"
       },
       "2": {
-       "name": "markup.heading.title.org entity.name.section.org"
+       "name": "markup.heading.title.org markup.heading.markdown heading.1.markdown entity.name.section.markdown"
       }
      }
     },
@@ -540,13 +918,13 @@
      "match": "^[ \\t]*([-+]|\\d+[.)])(?=[ \\t]|$)(?:[ \\t]+(\\[[ X-]\\]))?(?:[ \\t]+(.*?)[ \\t]+(::)(?=[ \\t]|$))?",
      "captures": {
       "1": {
-       "name": "punctuation.definition.list.begin.org"
+       "name": "punctuation.definition.list.begin.markdown"
       },
       "2": {
        "name": "constant.language.checkbox.org"
       },
       "3": {
-       "name": "markup.bold.org"
+       "name": "markup.bold.markdown"
       },
       "4": {
        "name": "punctuation.separator.org"
@@ -570,13 +948,13 @@
        "name": "punctuation.definition.link.org"
       },
       "2": {
-       "name": "markup.underline.link.org"
+       "name": "markup.underline.link.markdown"
       },
       "3": {
        "name": "punctuation.definition.link.org"
       },
       "4": {
-       "name": "string.other.link.title.org"
+       "name": "string.other.link.title.markdown"
       },
       "5": {
        "name": "punctuation.definition.link.org"
@@ -585,7 +963,7 @@
     },
     {
      "match": "https?://[^\\s>\\])]+",
-     "name": "markup.underline.link.org"
+     "name": "markup.underline.link.markdown"
     },
     {
      "match": "\\[(?:\\d*%|\\d*/\\d*)\\]",
@@ -593,19 +971,19 @@
     },
     {
      "match": "\\[fn:[^\\]]*\\]",
-     "name": "markup.underline.link.org"
+     "name": "markup.underline.link.markdown"
     },
     {
      "match": "(?<=^|[\\s\\-({'\"])(=)(?=\\S)([^=]*?\\S)(=)(?=$|[\\s\\-.,;:!?'\")}\\[])",
      "captures": {
       "1": {
-       "name": "punctuation.definition.markup.inline.raw.org.org"
+       "name": "punctuation.definition.markup.inline.raw.string.markdown.org"
       },
       "2": {
-       "name": "markup.inline.raw.org"
+       "name": "text.html.markdown markup.inline.raw.string.markdown"
       },
       "3": {
-       "name": "punctuation.definition.markup.inline.raw.org.org"
+       "name": "punctuation.definition.markup.inline.raw.string.markdown.org"
       }
      }
     },
@@ -613,13 +991,13 @@
      "match": "(?<=^|[\\s\\-({'\"])(~)(?=\\S)([^~]*?\\S)(~)(?=$|[\\s\\-.,;:!?'\")}\\[])",
      "captures": {
       "1": {
-       "name": "punctuation.definition.markup.inline.raw.org.org"
+       "name": "punctuation.definition.markup.inline.raw.string.markdown.org"
       },
       "2": {
-       "name": "markup.inline.raw.org"
+       "name": "text.html.markdown markup.inline.raw.string.markdown"
       },
       "3": {
-       "name": "punctuation.definition.markup.inline.raw.org.org"
+       "name": "punctuation.definition.markup.inline.raw.string.markdown.org"
       }
      }
     },
@@ -627,10 +1005,10 @@
      "match": "(?<=^|[\\s\\-({'\"])(\\*)(?=\\S)([^\\*]*?\\S)(\\*)(?=$|[\\s\\-.,;:!?'\")}\\[])",
      "captures": {
       "1": {
-       "name": "punctuation.definition.markup.bold.org.org"
+       "name": "punctuation.definition.markup.bold.markdown.org"
       },
       "2": {
-       "name": "markup.bold.org",
+       "name": "markup.bold.markdown",
        "patterns": [
         {
          "include": "#inline"
@@ -638,7 +1016,7 @@
        ]
       },
       "3": {
-       "name": "punctuation.definition.markup.bold.org.org"
+       "name": "punctuation.definition.markup.bold.markdown.org"
       }
      }
     },
@@ -646,13 +1024,13 @@
      "match": "(?<=^|[\\s\\-({'\"])(/)(?=\\S)([^/]*?\\S)(/)(?=$|[\\s\\-.,;:!?'\")}\\[])",
      "captures": {
       "1": {
-       "name": "punctuation.definition.markup.italic.org.org"
+       "name": "punctuation.definition.markup.italic.markdown.org"
       },
       "2": {
-       "name": "markup.italic.org"
+       "name": "markup.italic.markdown"
       },
       "3": {
-       "name": "punctuation.definition.markup.italic.org.org"
+       "name": "punctuation.definition.markup.italic.markdown.org"
       }
      }
     },
@@ -674,13 +1052,13 @@
      "match": "(?<=^|[\\s\\-({'\"])(\\+)(?=\\S)([^\\+]*?\\S)(\\+)(?=$|[\\s\\-.,;:!?'\")}\\[])",
      "captures": {
       "1": {
-       "name": "punctuation.definition.markup.strikethrough.org.org"
+       "name": "punctuation.definition.markup.strikethrough.markdown.org"
       },
       "2": {
-       "name": "markup.strikethrough.org"
+       "name": "markup.strikethrough.markdown"
       },
       "3": {
-       "name": "punctuation.definition.markup.strikethrough.org.org"
+       "name": "punctuation.definition.markup.strikethrough.markdown.org"
       }
      }
     },
@@ -698,7 +1076,7 @@
     },
     {
      "match": "\\[\\d{4}-\\d\\d-\\d\\d[^\\]\\n]*\\]",
-     "name": "comment.timestamp.inactive.org"
+     "name": "constant.other.timestamp.inactive.org constant.numeric.org"
     }
    ]
   }

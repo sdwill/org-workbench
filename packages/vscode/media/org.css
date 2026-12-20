@@ -1,0 +1,36 @@
+/* Your stylesheet for rendered org notes. It changes as soon as you save.
+
+   It is applied on top of the default one, so only write down what you want to be different.
+   To read the default one: "Org: Show the Default Stylesheet for Rendered Notes" in the command palette.
+   The values below are the defaults. Remove the comment marks around a line to change it. */
+
+:root {
+  /* ---- Type and density ---- */
+  /* --text: var(--mono); */             /* your editor's font, for everything */
+  /* --text: "Victor Mono"; */           /* or any font on this computer */
+  /* --size: 14px; */                    /* from your editor settings */
+  /* --lh: 1.5; */                       /* line height, as a multiple of the size; also from your editor */
+  /* --wide: 860px; */                   /* widest that lines get */
+  /* --step: 1.25em; */                  /* indentation for each heading level */
+
+  /* ---- Headings: size as a multiple of the text, from your config.org ---- */
+  /* --title-size: 1; */
+  /* --h1-size: 1.125; */
+  /* --h2-size: 1.0675; */
+  /* --h3-size: 1; */                    /* … up to --h6-size; deeper levels start over */
+  /* --heading-gap: 0em; */              /* extra space above headings */
+
+  /* ---- Colours: these come from your theme, so they follow it unless you set them ---- */
+  /* --c-title: var(--c-h1); */
+  /* --c-h1: #e67e80; */                 /* … up to --c-h6 */
+  /* --c-date: #d699b6; */
+  /* --c-todo: var(--vscode-terminal-ansiGreen); */
+  /* --c-next: var(--vscode-terminal-ansiYellow); */
+  /* --c-wait: var(--vscode-terminal-ansiMagenta); */
+  /* --c-done: var(--soft); */
+  /* Also: --c-link, --c-link-text, --c-bold, --c-italic, --c-code, --c-quote, --c-bullet, --c-tag */
+}
+
+/* One theme only: the page says which kind it is.
+body.vscode-light { --c-title: #e6a23c }
+body.vscode-dark  { --c-title: #ffcc66 } */

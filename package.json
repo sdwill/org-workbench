@@ -21,6 +21,8 @@
     "@types/vscode": "1.90.0",
     "@vscode/vsce": "^4",
     "esbuild": "^0.28",
-    "typescript": "^7"
+    "typescript": "^7",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
   }
 }

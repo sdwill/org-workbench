@@ -16,7 +16,8 @@
       "removeZero": { "type": "boolean", "description": "Delete clock entries of 0:00 when clocking out." },
       "outWhenDone": { "type": "boolean", "description": "Stop the clock when its task is finished." },
       "save": { "type": "boolean", "description": "Save the file after clocking in or out, unless it already had unsaved changes." } } },
-    "clockTable": { "type": "string", "description": "Options for new clock tables, for example \":scope agenda :maxlevel 2 :block thisweek\"." } } } },
+    "clockTable": { "type": "string", "description": "Options for new clock tables, for example \":scope agenda :maxlevel 2 :block thisweek\"." },
+    "stylesheet": { "type": "string", "description": "A CSS file for rendered notes, applied on top of the default one. A relative path starts from the folder of this file. Run \"Org: Edit Stylesheet for Rendered Notes\" to create it." } } } },
   "allOf": [{ "$ref": "#/definitions/settings" }],
   "properties": { "machines": { "type": "object", "description": "Settings that differ on one computer, by host name.", "additionalProperties": { "$ref": "#/definitions/settings" } } }
 }
