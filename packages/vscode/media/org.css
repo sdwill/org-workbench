@@ -1,4 +1,4 @@
-/* Your stylesheet for rendered org notes. It changes as soon as you save.
+/* Your stylesheet for rendered org notes and the agenda. It changes as soon as you save.
 
    It is applied on top of the default one, so only write down what you want to be different.
    To read the default one: "Org: Show the Default Stylesheet for Rendered Notes" in the command palette.
@@ -28,6 +28,10 @@
   /* --c-next: var(--vscode-terminal-ansiYellow); */
   /* --c-wait: var(--vscode-terminal-ansiMagenta); */
   /* --c-done: var(--soft); */
+  /* Agenda: colours for files, in the order of "agendaFiles", and the height of an hour */
+  /* --a1: var(--vscode-terminal-ansiBlue); */  /* … up to --a6 */
+  /* --hour: 45px; */
+
   /* Also: --c-link, --c-link-text, --c-bold, --c-italic, --c-code, --c-quote, --c-bullet, --c-tag */
 }
 

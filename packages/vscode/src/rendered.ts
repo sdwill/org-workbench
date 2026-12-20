@@ -35,7 +35,7 @@ class View {
     this.subs = [
       panel.webview.onDidReceiveMessage(m => void this.receive(m).catch(e => { if (!(e instanceof OrgError)) console.error(e); this.post({ type: 'say', text: (e as Error).message }); })),
       vscode.workspace.onDidChangeTextDocument(e => { if (e.document === document) this.changed(e); }),
-      panel.onDidChangeViewState(() => { if (panel.active) void this.owner.clipboard(this); }),
+      panel.onDidChangeViewState(() => { if (panel.active) { this.owner.prefer = true; void this.owner.clipboard(this); } }),
     ];
   }
   dispose() { this.live = false; this.subs.forEach(s => s.dispose()); this.flushes.forEach(f => f()); }
@@ -116,6 +116,8 @@ class View {
 /** Org files drawn as a page, with Vim keys. An optional editor for the same file; the text on disk stays plain org. */
 export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposable {
   private readonly views = new Set<View>();
+  /** The view last worked in was a rendered one, so files opened from elsewhere should be too. */
+  prefer = false;
   private readonly next = new Map<string, number>();
   private readonly subs: vscode.Disposable[];
 
@@ -125,6 +127,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
       vscode.window.registerCustomEditorProvider(VIEW, this, { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }),
       settings.onDidChange(again), styles.onDidChange(() => { for (const v of this.views) void v.style(); }),
       vscode.workspace.onDidChangeConfiguration(e => { if (['org', 'vim', 'editor.fontFamily', 'editor.fontSize', 'editor.lineHeight'].some(k => e.affectsConfiguration(k))) again(); }),
+      vscode.window.onDidChangeActiveTextEditor(e => { if (isOrg(e?.document)) this.prefer = false; }),
       vscode.window.onDidChangeWindowState(w => { if (w.focused && this.active) void this.clipboard(this.active); }),
       vscode.workspace.onWillSaveTextDocument(e => { if ([...this.views].some(v => v.document === e.document)) e.waitUntil(this.flush(e.document).then(() => [])); }),
     ];
@@ -135,7 +138,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
   async flush(d?: vscode.TextDocument) { await Promise.all([...this.views].filter(v => !d || v.document === d).map(v => v.flush())); }
   async clipboard(v: View) { if (vscode.env.uiKind === vscode.UIKind.Desktop && vscode.workspace.getConfiguration('vim').get('useSystemClipboard')) v.post({ type: 'clipboard', text: await vscode.env.clipboard.readText() }); }
 
-  look(d: vscode.TextDocument) {
+  look(d?: vscode.TextDocument) {
     const org = vscode.workspace.getConfiguration('org', d), vim = vscode.workspace.getConfiguration('vim'), leader = String(vim.get('leader') ?? '\\');
     const key = (k: string) => k === '<leader>' ? (/^(<space>| )$/i.test(leader) ? '<Space>' : leader) : k === ' ' ? '<Space>' : k;
     const list = (mode: 'insert' | 'normal' | 'visual', recursive: boolean) => (vim.get<{ before?: string[]; after?: string[] }[]>(`${mode}ModeKeyBindings${recursive ? '' : 'NonRecursive'}`) ?? [])
@@ -154,7 +157,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
     const uri = document.uri.toString(), line = this.next.get(uri); this.next.delete(uri);
     const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist'), web = panel.webview, at = (f: string) => web.asWebviewUri(vscode.Uri.joinPath(dist, f)), nonce = randomBytes(16).toString('hex');
     const view = new View(document, panel, this, line);
-    this.views.add(view); panel.onDidDispose(() => { this.views.delete(view); view.dispose(); });
+    this.views.add(view); this.prefer = true; panel.onDidDispose(() => { this.views.delete(view); view.dispose(); });
     web.options = { enableScripts: true, localResourceRoots: [dist] };
     web.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; font-src ${web.cspSource}; script-src 'nonce-${nonce}'">
 <link rel="stylesheet" href="${at('webview.css')}"><style id="s-size"></style><style id="s-theme"></style><style id="s-user"></style></head><body><div id="ed"></div><div id="hint" hidden></div><span id="keys" aria-live="polite"></span><div id="toast" role="status" hidden></div>
@@ -168,7 +171,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
   async reveal(file: string, line: number): Promise<boolean> {
     const open = [...this.views].filter(v => v.document.uri.fsPath === file), v = open.find(v => v.panel.active) ?? open.find(v => v.panel.visible) ?? open[0];
     if (v) { if (!v.panel.active) v.panel.reveal(); v.post({ type: 'reveal', line }); return true; }
-    if (!this.active && !this.byDefault) return false;
+    if (!this.active && !this.byDefault && !this.prefer) return false;
     const uri = vscode.Uri.file(file); this.next.set(uri.toString(), line);
     await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); return true;
   }

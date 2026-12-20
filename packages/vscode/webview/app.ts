@@ -8,6 +8,8 @@ export const app = {
   config: defaultConfig as OrgConfig,
   settings: { leader: true, systemClipboard: false, vimKeys: [], fontFamily: '', fontSize: 14, lineHeight: 1.5, width: 860, mac: false } as HostSettings,
   post: (_message: unknown) => {},
+  /** Give the keyboard back to the page after a question. */
+  focus: () => {},
 };
 
 export const $ = (id: string) => document.getElementById(id)!;

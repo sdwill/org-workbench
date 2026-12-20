@@ -1,9 +1,9 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "scott-local",
-  "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, clocking, clock tables, TODO states, timestamps and folding.",
+  "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, clocking, clock tables, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
   "private": true,
   "engines": {
@@ -198,6 +198,11 @@
       "command": "org.globalCycle",
       "title": "Fold or Unfold the Whole File",
       "keys": "S-Tab"
+    },
+    {
+      "command": "org.agenda",
+      "title": "Open the Agenda",
+      "keys": "SPC z"
     },
     {
       "command": "org.toggleRendered",
@@ -577,6 +582,11 @@
         "category": "Org"
       },
       {
+        "command": "org.agenda",
+        "title": "Open the Agenda",
+        "category": "Org"
+      },
+      {
         "command": "org.toggleRendered",
         "title": "Switch Between Rendered Notes and Text",
         "category": "Org"
@@ -875,6 +885,11 @@
       {
         "key": "space m s k",
         "command": "org.moveSubtreeUp",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space z",
+        "command": "org.agenda",
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
@@ -1412,6 +1427,14 @@
       {
         "key": "alt+space m s k",
         "command": "org.moveSubtreeUp",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space z",
+        "command": "org.agenda",
         "args": {
           "insert": true
         },

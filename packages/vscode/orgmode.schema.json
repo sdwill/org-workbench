@@ -1,23 +1,325 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Org Workbench settings",
-  "definitions": { "settings": { "type": "object", "properties": {
-    "agendaFiles": { "type": "array", "items": { "type": "string" }, "description": "Files and folders searched for running clocks, and by clock tables with \":scope agenda\". A folder stands for the .org files directly inside it." },
-    "todoKeywords": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "TODO sequences, written as in Emacs. \"NAME(k)\" sets the key k. States after \"|\" are finished. Add ! to log the time of a change, as in \"DONE(d!)\", or @ to ask for a note. A #+TODO line in a file replaces these for that file." },
-    "logDone": { "enum": [false, "time", "note"], "description": "When a task is finished: do nothing, add a CLOSED date, or add the date and ask for a note." },
-    "logRepeat": { "type": "boolean", "description": "Record each completion of a repeating task in its log drawer." },
-    "logDrawer": { "type": "string", "description": "Drawer for clocks and state changes." },
-    "logHeadings": { "type": "object", "additionalProperties": false, "description": "Wording of log entries. %t is the time, %s the new state, %S the old one.", "properties": { "state": { "type": "string" }, "done": { "type": "string" } } },
-    "enforceTodoDependencies": { "type": "boolean", "description": "Refuse to finish a task while tasks under it are unfinished." },
-    "startupFolded": { "enum": ["overview", "content", "showall"], "description": "How a file is folded when first opened. #+STARTUP in a file takes priority." },
-    "tab": { "enum": ["toggle", "cycle"], "description": "\"toggle\" opens and closes one level, as in Doom. \"cycle\" goes folded, children, everything, as in plain org." },
-    "blankLineBeforeHeading": { "type": "boolean", "description": "Leave a blank line before headings made with C-RET." },
-    "clock": { "type": "object", "additionalProperties": false, "properties": {
-      "removeZero": { "type": "boolean", "description": "Delete clock entries of 0:00 when clocking out." },
-      "outWhenDone": { "type": "boolean", "description": "Stop the clock when its task is finished." },
-      "save": { "type": "boolean", "description": "Save the file after clocking in or out, unless it already had unsaved changes." } } },
-    "clockTable": { "type": "string", "description": "Options for new clock tables, for example \":scope agenda :maxlevel 2 :block thisweek\"." },
-    "stylesheet": { "type": "string", "description": "A CSS file for rendered notes, applied on top of the default one. A relative path starts from the folder of this file. Run \"Org: Edit Stylesheet for Rendered Notes\" to create it." } } } },
-  "allOf": [{ "$ref": "#/definitions/settings" }],
-  "properties": { "machines": { "type": "object", "description": "Settings that differ on one computer, by host name.", "additionalProperties": { "$ref": "#/definitions/settings" } } }
+  "definitions": {
+    "settings": {
+      "type": "object",
+      "properties": {
+        "agendaFiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Files and folders shown in the agenda, searched for running clocks, and read by clock tables with \":scope agenda\". A folder stands for the .org files directly inside it."
+        },
+        "todoKeywords": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "TODO sequences, written as in Emacs. \"NAME(k)\" sets the key k. States after \"|\" are finished. Add ! to log the time of a change, as in \"DONE(d!)\", or @ to ask for a note. A #+TODO line in a file replaces these for that file."
+        },
+        "logDone": {
+          "enum": [
+            false,
+            "time",
+            "note"
+          ],
+          "description": "When a task is finished: do nothing, add a CLOSED date, or add the date and ask for a note."
+        },
+        "logRepeat": {
+          "type": "boolean",
+          "description": "Record each completion of a repeating task in its log drawer."
+        },
+        "logDrawer": {
+          "type": "string",
+          "description": "Drawer for clocks and state changes."
+        },
+        "logHeadings": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Wording of log entries. %t is the time, %s the new state, %S the old one.",
+          "properties": {
+            "state": {
+              "type": "string"
+            },
+            "done": {
+              "type": "string"
+            }
+          }
+        },
+        "enforceTodoDependencies": {
+          "type": "boolean",
+          "description": "Refuse to finish a task while tasks under it are unfinished."
+        },
+        "startupFolded": {
+          "enum": [
+            "overview",
+            "content",
+            "showall"
+          ],
+          "description": "How a file is folded when first opened. #+STARTUP in a file takes priority."
+        },
+        "tab": {
+          "enum": [
+            "toggle",
+            "cycle"
+          ],
+          "description": "\"toggle\" opens and closes one level, as in Doom. \"cycle\" goes folded, children, everything, as in plain org."
+        },
+        "blankLineBeforeHeading": {
+          "type": "boolean",
+          "description": "Leave a blank line before headings made with C-RET."
+        },
+        "clock": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "removeZero": {
+              "type": "boolean",
+              "description": "Delete clock entries of 0:00 when clocking out."
+            },
+            "outWhenDone": {
+              "type": "boolean",
+              "description": "Stop the clock when its task is finished."
+            },
+            "save": {
+              "type": "boolean",
+              "description": "Save the file after clocking in or out, unless it already had unsaved changes."
+            }
+          }
+        },
+        "clockTable": {
+          "type": "string",
+          "description": "Options for new clock tables, for example \":scope agenda :maxlevel 2 :block thisweek\"."
+        },
+        "stylesheet": {
+          "type": "string",
+          "description": "A CSS file for rendered notes and the agenda, applied on top of the default one. A relative path starts from the folder of this file. Run \"Org: Edit Stylesheet for Rendered Notes\" to create it."
+        },
+        "agenda": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The agenda (SPC z).",
+          "properties": {
+            "groups": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/group"
+              },
+              "description": "Named groups, like those of org-super-agenda. A task goes in the first one that it fits."
+            },
+            "span": {
+              "enum": [
+                "day",
+                "3days",
+                "week"
+              ],
+              "description": "Days shown when the agenda is first opened."
+            },
+            "weekStart": {
+              "enum": [
+                "monday",
+                "sunday"
+              ]
+            },
+            "warningDays": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Days before a deadline that it starts to show. A deadline can have its own, as in <2026-12-24 Thu -3d>."
+            },
+            "skipDone": {
+              "type": "boolean",
+              "description": "Leave out finished tasks that have a deadline or scheduled date."
+            },
+            "clockReport": {
+              "type": "string",
+              "description": "Clock table options for the report under the tasks."
+            },
+            "snap": {
+              "type": "number",
+              "minimum": 1,
+              "description": "Clock entries are dragged in steps of this many minutes."
+            }
+          }
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Heading shown above the group."
+        },
+        "hide": {
+          "type": "boolean",
+          "description": "Leave these tasks out."
+        },
+        "date": {
+          "enum": [
+            "past",
+            "today",
+            "future",
+            "any",
+            "none"
+          ],
+          "description": "The day that the task is for, compared with today."
+        },
+        "deadline": {
+          "enum": [
+            "past",
+            "today",
+            "future",
+            "any",
+            "none"
+          ],
+          "description": "Only deadlines, on such a day."
+        },
+        "scheduled": {
+          "enum": [
+            "past",
+            "today",
+            "future",
+            "any",
+            "none"
+          ],
+          "description": "Only scheduled tasks, on such a day."
+        },
+        "kind": {
+          "description": "deadline, scheduled or event (a plain date in the text).",
+          "anyOf": [
+            {
+              "enum": [
+                "deadline",
+                "scheduled",
+                "event"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "deadline",
+                  "scheduled",
+                  "event"
+                ]
+              }
+            }
+          ]
+        },
+        "timed": {
+          "type": "boolean",
+          "description": "With a time of day, or without one."
+        },
+        "todo": {
+          "description": "A state, a list of states, or true for any state.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "A tag, or a list of tags. Inherited ones count."
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "A priority, such as \"A\"."
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "The CATEGORY property, or else the file's name."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ],
+          "description": "Part of the file's path, such as \"guitar/\"."
+        },
+        "heading": {
+          "type": "string",
+          "description": "A regular expression that the headline matches."
+        },
+        "any": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/group"
+          },
+          "description": "At least one of these sets of conditions."
+        },
+        "not": {
+          "$ref": "#/definitions/group",
+          "description": "Not these conditions."
+        }
+      },
+      "description": "All conditions in a group have to be met. A list means any one of the list."
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/definitions/settings"
+    }
+  ],
+  "properties": {
+    "machines": {
+      "type": "object",
+      "description": "Settings that differ on one computer, by host name.",
+      "additionalProperties": {
+        "$ref": "#/definitions/settings"
+      }
+    }
+  }
 }

@@ -11,3 +11,5 @@ export { blockRange, clockTable, dynamicBlockAt, matcher, newClockTable, readPar
 export type { TableContext, TableSource, Range } from './clocktable';
 export { clearItem, layoutAt, insertItem, isEmptyItem, folds, insertHeading, isCheckbox, moveSubtree, setTags, shiftSubtree, toggleCheckbox } from './structure';
 export type { Fold } from './structure';
+export * from './agenda';
+export { allTags } from './clocktable';

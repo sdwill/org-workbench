@@ -2,7 +2,7 @@
   // Settings for Org Workbench. Changes take effect when you save.
   // Hover over a name for an explanation. ~ is your home folder.
 
-  // Searched for running clocks, and by clock tables with ":scope agenda".
+  // Shown in the agenda, searched for running clocks, and read by clock tables with ":scope agenda".
   // A folder stands for the .org files directly inside it.
   "agendaFiles": [
     "~/Documents/notes/guitar/",
@@ -40,7 +40,26 @@
   // Options for tables made with SPC m c R.
   "clockTable": ":scope file :maxlevel 3 :block thisweek",
 
-  // CSS for rendered notes, in this folder unless the path says otherwise.
+  "agenda": {
+    // Named groups. A task goes in the first one whose conditions it meets, and the rest go under "Other".
+    // Without any: Overdue, Today, Coming up. Examples to start from:
+    "groups": [
+      // { "name": "Guitar", "file": "guitar/" },
+      // { "name": "Books", "file": "books.org" },
+      // { "name": "Overdue", "date": "past" },
+      // { "name": "Today", "date": "today" },
+      // { "name": "Important", "priority": "A" },
+      // { "name": "Waiting", "todo": ["AWAIT", "BLOCKED"] }
+    ],
+    "span": "day",
+    "weekStart": "monday",
+    "warningDays": 14,
+    "skipDone": true,
+    "clockReport": ":maxlevel 3 :fileskip0 t",
+    "snap": 5
+  },
+
+  // CSS for rendered notes and the agenda, in this folder unless the path says otherwise.
   // "Org: Edit Stylesheet for Rendered Notes" creates it, with every colour and size explained.
   "stylesheet": "org.css",
 

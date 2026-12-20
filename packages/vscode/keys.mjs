@@ -64,6 +64,7 @@ export const commands = [
   ['org.down', 'Decrease the Date Part at the Cursor', null, [['shift+down', "org.onTimestamp && vim.mode == 'Normal'"]]],
   ['org.cycle', 'Fold or Unfold Here', null, [['tab', "org.onFold && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
   ['org.globalCycle', 'Fold or Unfold the Whole File', null, [['shift+tab', "vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
+  ['org.agenda', 'Open the Agenda', 'z'],
   ['org.toggleRendered', 'Switch Between Rendered Notes and Text', 'm v'],
   ['org.renderedByDefault', 'Open Org Files Rendered by Default (On or Off)', null],
   ['org.editStylesheet', 'Edit Stylesheet for Rendered Notes', null],
@@ -99,3 +100,15 @@ export const general = [
 
 /** SPC m t followed by a state's own key. Bound letter by letter so fast typing never gets ahead of a menu. */
 export const letters = [...'abcdefghijklmnopqrstuvwxyz0123456789'].flatMap(c => [[c, c], ...(/[a-z]/.test(c) ? [[`shift+${c}`, c.toUpperCase()]] : [])]).concat([['space', ' ']]);
+
+/** Keys in the agenda, as evil-org has them where it has any: [keys, title, id] */
+export const agendaKeys = [
+  ['j', 'Next task', 'next'], ['k', 'Previous task', 'previous'], ['g g', 'First task', 'first'], ['shift+g', 'Last task', 'last'],
+  ['enter', 'Go to the task', 'open'], ['tab', 'Open the task beside the agenda', 'beside'],
+  ['t', 'Set state…', 'todo'], ['shift+h', 'One day earlier', 'earlier'], ['shift+l', 'One day later', 'later'], ['ctrl+c ctrl+s', 'Schedule…', 'schedule'], ['ctrl+c ctrl+d', 'Set deadline…', 'deadline'],
+  ['shift+i', 'Clock in', 'clockIn'], ['shift+o', 'Clock out', 'clockOut'], ['c g', 'Go to the running clock', 'clockGoto'], ['c c', 'Cancel the clock', 'clockCancel'], ['c l', 'Clock out, or back into the last task', 'clockToggle'],
+  ['u', 'Take back the last change made here', 'undo'],
+  ['.', 'Today', 'today'], ['[ [', 'Earlier', 'back'], ['] ]', 'Later', 'forward'], ['h', 'Earlier', 'back'], ['l', 'Later', 'forward'], ['g d', 'Go to a date…', 'date'],
+  ['v d', 'One day', 'day'], ['v t', 'Three days', '3days'], ['v w', 'Week', 'week'], ['v m', 'Month calendar, shown or hidden', 'month'], ['v r', 'Clock report, shown or hidden', 'report'], ['v f', 'By group or by file', 'by'],
+  ['g r', 'Read the files again', 'refresh'], ['q', 'Close the agenda', 'quit'], ['shift+/', 'Show keys', 'keys'],
+];

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as core from '../../core/src';
+import { Agenda } from './agenda';
 import { Clocks, say } from './clock';
 import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
@@ -56,6 +57,9 @@ export function activate(context: vscode.ExtensionContext) {
   });
   context.subscriptions.push(rendered);
   clocks.rendered = (file, line) => rendered.reveal(file, line);
+  const agenda = new Agenda(context, files, settings, styles, clocks, rendered);
+  context.subscriptions.push(agenda);
+  command('org.agenda', () => agenda.show());
   command('org.editStylesheet', () => styles.edit());
   command('org.showDefaultStylesheet', () => styles.showDefault());
   command('org.toggleRendered', () => rendered.toggle());

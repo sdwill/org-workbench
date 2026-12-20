@@ -13,6 +13,7 @@ import { Sync, Wire } from './sync';
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): unknown; setState(s: unknown): void };
 const host = acquireVsCodeApi();
 app.post = m => host.postMessage(m);
+app.focus = () => app.view.focus();
 let sync: Sync;
 
 interface Kept { line: number; folds: number[]; lines: number }

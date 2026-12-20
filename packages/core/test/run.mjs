@@ -9,7 +9,7 @@ const here = new URL('.', import.meta.url).pathname;
 await esbuild.build({ entryPoints: [here + '../src/index.ts'], bundle: true, format: 'esm', outfile: here + '../../../dist/core.mjs', logLevel: 'error' });
 const core = await import(here + '../../../dist/core.mjs');
 
-for (const f of fs.readdirSync(here + 'fixtures')) {
+for (const f of fs.readdirSync(here + 'fixtures').filter(f => /^emacs-/.test(f))) {
   const { now, org, cases } = JSON.parse(fs.readFileSync(here + 'fixtures/' + f));
   const [y, m, d, h, mi] = now.split(/\D/).map(Number);
   const groups = Map.groupBy(cases, c => c.op);
@@ -95,6 +95,30 @@ test('settings: comments, machine overrides and mistakes', () => {
   assert.deepEqual(config.agendaFiles, ['~/w.org']);
   assert.equal(config.tab, 'toggle');
   assert.equal(problems.length, 2);
+});
+
+const ag = (text, name = 'a.org', c = cfg) => ({ path: `/notes/${name}`, name, doc: new core.Doc(text.split('\n'), c) });
+test('agenda: the same entries as Emacs', () => {
+  const c = { ...core.defaultConfig, todoKeywords: [['TODO(t)', 'WAIT(w)', '|', 'DONE(d)']] };
+  for (const r of JSON.parse(fs.readFileSync(new URL('fixtures/agenda.json', import.meta.url), 'utf8'))) {
+    const ours = core.agendaItems([ag(r.text, 'a.org', c)], r.days, r.today, c).map(i => `${i.day} ${i.kind} ${i.line + 1} ${i.kind === 'event' ? 0 : i.off} ${i.start === undefined ? '' : `${Math.floor(i.start / 60)}:${String(i.start % 60).padStart(2, '0')}`}`).sort();
+    assert.deepEqual(ours, r.theirs);
+  }
+});
+test('agenda: groups', () => {
+  const files = [ag('* TODO Late\nDEADLINE: <2026-12-17 Thu>\n* TODO Now :home:\nSCHEDULED: <2026-12-20 Sun 10:00-11:30>\n* TODO Soon\nDEADLINE: <2026-12-24 Thu>\n* Party <2026-12-20 Sun>'), ag('* TODO [#A] Read\nSCHEDULED: <2026-12-20 Sun>', 'books.org')];
+  const items = core.agendaItems(files, ['2026-12-20'], '2026-12-20', cfg), names = g => core.groupItems(items, g, files, '2026-12-20').map(x => `${x.name}: ${x.items.map(i => i.title).join(', ')}`);
+  assert.deepEqual(names([]), ['Overdue: Late', 'Today: Now, Party, Read', 'Coming up: Soon']);
+  assert.deepEqual(names([{ name: 'Books', file: 'books.org' }, { name: 'Home', tag: ['home', 'x'] }, { hide: true, date: 'past' }]), ['Books: Read', 'Home: Now', 'Other: Party, Soon']);
+  assert.deepEqual(names([{ name: 'A', any: [{ priority: 'A' }, { heading: '^now' }] }, { name: 'B', not: { deadline: 'any' } }, { name: 'C', deadline: 'future' }]), ['A: Now, Read', 'B: Party', 'C: Soon', 'Other: Late']);
+  const i = items.find(i => i.title === 'Now'); assert.deepEqual([i.start, i.end], [600, 690]);
+  const bad = core.readConfig('{"agenda":{"span":"year","groups":[{"name":"x","dedline":"past"}]}}'); assert.equal(bad.problems.length, 2); assert.match(bad.problems[1], /"dedline"/); assert.deepEqual(bad.config.agenda.groups, []);
+});
+test('agenda: clock entries and moving them', () => {
+  const text = '* A\n:LOGBOOK:\nCLOCK: [2026-12-20 Sun 09:00]--[2026-12-20 Sun 10:00] =>  1:00\nCLOCK: [2026-12-19 Sat 23:30]--[2026-12-20 Sun 00:30] =>  1:00\n:END:\n* B\nCLOCK: [2026-12-20 Sun 10:00]', f = ag(text), now = new Date(2026, 11, 20, 10, 15);
+  const c = core.agendaClocks([f], new Date(2026, 11, 20), new Date(2026, 11, 21), now); assert.deepEqual(c.map(x => [x.line, x.title, !!x.end]), [[3, 'A', true], [2, 'A', true], [6, 'B', false]]);
+  const e = core.moveClocks(f.doc, [{ line: 2, text: c[1].text, start: new Date(2026, 11, 20, 9, 5), end: new Date(2026, 11, 20, 10, 30) }]); assert.equal(core.applyEdits(f.doc.lines, e)[2], 'CLOCK: [2026-12-20 Sun 09:05]--[2026-12-20 Sun 10:30] =>  1:25');
+  assert.throws(() => core.moveClocks(f.doc, [{ line: 2, text: 'CLOCK: x', start: now, end: now }]), /has changed/);
 });
 
 test('a 10,000-line file stays under 10 ms per command', () => {

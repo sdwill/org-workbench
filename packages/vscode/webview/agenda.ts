@@ -1,0 +1,233 @@
+// The agenda page: clocked time on a day grid, tasks in groups, and a month calendar. VS Code sends what to show; each change goes back as an edit of the notes.
+import * as org from '../../core/src';
+import { agendaKeys, commands, general, letters } from '../keys.mjs';
+import { $, app, attempt, esc, HostSettings, hours, say } from './app';
+import { ask, askDate, Item } from './ask';
+import { order, pretty, strokeOf } from './stroke';
+import { clockHtml } from './tables';
+
+declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): unknown; setState(s: unknown): void };
+const host = acquireVsCodeApi(); app.post = m => host.postMessage(m); app.focus = () => $('page').focus();
+
+type Task = org.AgendaItem & { text: string };
+type Entry = org.AgendaClock & { head: string };
+interface Data {
+  today: string; days: string[]; month: string; files: { path: string; name: string }[]; clocks: Entry[]; fixed: org.AgendaItem[]; report: string[]; problem?: string; undo?: string;
+  running?: { file: number; line: number; text: string; title: string; start: number }; groups: { name: string; items: Task[] }[]; states: { name: string; key?: string; done: boolean }[][];
+  cells: { day: string; sums: number[]; due: { title: string; kind: string; file: number; done: boolean }[] }[];
+}
+interface Kept { span: 'day' | '3days' | 'week'; by: 'group' | 'file'; month: boolean; report: boolean }
+const S: Kept & { day: string; shown: string; sel: number } = { span: 'day', by: 'group', month: true, report: true, ...(host.getState() as Partial<Kept> | undefined ?? {}), day: '', shown: '', sel: -1 };
+const isSet = !!host.getState();
+let D: Data | undefined, dragging = false, late: Data | undefined, scrolled = false;
+
+// ---- Times as minutes on the clock's face, so that a day is always 24 hours ----
+const wall = (ms: number) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()) / 6e4; };
+const moment = (m: number) => { const d = new Date(m * 6e4); return +new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()); };
+const dayStart = (key: string) => { const [y, m, d] = key.split('-').map(Number); return Date.UTC(y, m - 1, d) / 6e4; };
+const face = (m: number) => { const x = ((m % 1440) + 1440) % 1440; return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+const words = (key: string, o: Intl.DateTimeFormatOptions) => org.dayOf(key).toLocaleDateString('en-GB', o);
+const short = (key: string) => words(key, { weekday: 'short', day: 'numeric', month: 'short', ...(key.slice(0, 4) !== D!.today.slice(0, 4) ? { year: 'numeric' } : {}) }).replace(',', '');
+const colour = (file: number) => `--c:var(--a${file % 6 + 1})`;
+const gap = (a: string, b: string) => Math.round((dayStart(b) - dayStart(a)) / 1440);
+
+function keep() { host.setState({ span: S.span, by: S.by, month: S.month, report: S.report } satisfies Kept); }
+function get() { keep(); app.post({ type: 'get', span: S.span, day: S.day, month: S.shown }); }
+function go(day: string) { S.day = day; S.shown = day.slice(0, 7); get(); }
+const step = (n: number) => go(org.addDays(S.day, n * (S.span === 'day' ? 1 : S.span === '3days' ? 3 : 7)));
+const at = (file: number, line: number, text: string) => ({ path: D!.files[file].path, line, text });
+
+// ---- Drawing ----
+const seg = (id: string, items: [string, string][], now: string) => `<span class="seg" role="group" data-seg="${id}">${items.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === now}">${t}</button>`).join('')}</span>`;
+function top() {
+  const d = D!, r = d.running, first = d.days[0], last = d.days[d.days.length - 1];
+  $('top').innerHTML = `<span class="seg"><button data-go="-1" aria-label="Earlier">‹</button><button data-go="0">Today</button><button data-go="1" aria-label="Later">›</button></span>
+    <h1>${d.days.length === 1 ? esc(words(first, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '')) : `${short(first)} to ${short(last)}`}</h1>
+    ${seg('span', [['day', 'Day'], ['3days', '3 days'], ['week', 'Week']], S.span)}${seg('by', [['group', 'Groups'], ['file', 'Files']], S.by)}
+    <span id="run">${r ? `<i></i><button data-run>${esc(r.title)}</button> <b class="num">${hours(Math.max(0, Math.floor((Date.now() - r.start) / 6e4)))}</b> <button data-out>Clock out</button>` : '<span class="soft">No clock running</span>'}</span>`;
+}
+interface Piece { from: number; to: number; lane?: number; lanes?: number }
+/** Things at the same time go side by side. */
+function lay<T extends Piece>(all: T[]): T[] {
+  all.sort((a, b) => a.from - b.from || b.to - a.to); let group: T[] = [], end = -Infinity;
+  const close = () => { const n = Math.max(0, ...group.map(g => g.lane! + 1)); for (const g of group) g.lanes = n; group = []; };
+  for (const p of all) { if (p.from >= end) close(); const used = group.filter(g => g.to > p.from).map(g => g.lane!); let l = 0; while (used.includes(l)) l++; p.lane = l; group.push(p); end = Math.max(end === -Infinity ? p.to : end, p.to); }
+  close(); return all;
+}
+const LEAST = 15; // minutes that a block is drawn high at least
+type Shown = Piece & { c?: number; i?: org.AgendaItem };
+let blocks: (Entry & { a: number; z: number })[] = [];
+function grid() {
+  const d = D!, box = $('grid'), was = box.querySelector('.hours')?.scrollTop, now = wall(Date.now());
+  blocks = d.clocks.map(c => ({ ...c, a: wall(c.start), z: c.end === undefined ? now : wall(c.end) }));
+  const cols = `grid-template-columns:repeat(${d.days.length},minmax(0,1fr))`;
+  const head = d.days.map(k => {
+    const s = dayStart(k), min = blocks.reduce((n, b) => n + Math.max(0, Math.min(b.z, s + 1440) - Math.max(b.a, s)), 0), whole = d.fixed.filter(i => i.day === k && i.start === undefined && i.kind !== 'closed');
+    return `<div class="dh${k === d.today ? ' now' : ''}"><div>${d.days.length > 1 ? `<button data-day="${k}">${words(k, { weekday: 'short', day: 'numeric' }).replace(',', '')}</button>` : 'Clocked'} <span class="num soft">${min || d.days.length === 1 ? hours(min) : ''}</span></div>${whole.slice(0, 4).map(i => `<div class="all${i.done ? ' done' : ''}" style="${colour(i.file)}" title="${esc(i.title)}">${esc(i.title)}</div>`).join('')}${whole.length > 4 ? `<div class="soft">${whole.length - 4} more</div>` : ''}</div>`;
+  }).join('');
+  const body = d.days.map((k, n) => {
+    const s = dayStart(k), e = s + 1440, all: Shown[] = [];
+    blocks.forEach((b, c) => { if (b.a < e && (b.z > s || b.a >= s)) all.push({ c, from: Math.max(b.a, s), to: Math.max(Math.min(b.z, e), Math.max(b.a, s) + LEAST) }); });
+    d.fixed.forEach(i => { if (i.day === k && i.start !== undefined && i.kind !== 'closed') all.push({ i, from: s + i.start, to: s + Math.max(i.end ?? i.start + 30, i.start + LEAST) }); });
+    return `<div class="day" data-n="${n}">${lay(all).map(p => {
+      const side = `left:calc(${(p.lane! / p.lanes!) * 100}% + 1px);width:calc(${100 / p.lanes!}% - 3px);`;
+      if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
+      const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
+    }).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
+  }).join('');
+  box.innerHTML = `<div class="heads" style="${cols}">${head}</div><div class="hours"><div class="days" style="${cols}">${Array.from({ length: 23 }, (_, i) => `<span class="hr num" style="top:calc(${i + 1}*var(--hour))">${i + 1}:00</span>`).join('')}${body}</div></div>`;
+  for (const e of box.querySelectorAll<HTMLElement>('.ev')) place(e);
+  const h = box.querySelector<HTMLElement>('.hours')!;
+  if (was !== undefined && scrolled) h.scrollTop = was; else { const first = Math.min(...blocks.map(b => b.a).filter(a => a >= dayStart(d.days[0])).map(a => a % 1440), d.days.includes(d.today) ? now % 1440 : 1440, 8 * 60); h.scrollTop = Math.max(0, first / 60 - .4) * (h.scrollHeight / 24); scrolled = true; }
+}
+/** Put a block where its entry says. */
+function place(e: HTMLElement) {
+  const b = blocks[+e.dataset.c!], s = dayStart(D!.days[+(e.parentElement as HTMLElement).dataset.n!]), from = Math.max(b.a, s), to = Math.min(Math.max(b.z, from), s + 1440), long = to - from;
+  e.style.top = `calc(${(from - s) / 60}*var(--hour))`; e.style.height = `calc(${Math.max(long, LEAST) / 60}*var(--hour) - 1px)`; e.hidden = b.a >= s + 1440 || (b.z <= s && b.a < s);
+  const when = b.end === undefined ? `since ${face(b.a)}` : `${face(b.a)} to ${face(b.z)}`, text = `${b.title}, ${when}, ${hours(Math.max(0, b.z - b.a))}`;
+  e.querySelector('.in')!.innerHTML = `<b>${esc(b.title)}</b> <small class="num">${when}</small>`; e.title = text; e.setAttribute('aria-label', text); e.classList.toggle('thin', long < 40); e.classList.toggle('tiny', long < 21);
+}
+
+let flat: Task[] = [];
+const same = (a: Task, b: Task) => a.file === b.file && a.line === b.line && a.kind === b.kind;
+function when(i: Task): string {
+  const n = gap(D!.today, i.date), t = i.start !== undefined ? face(i.start) : '', days = `${Math.abs(n)} ${Math.abs(n) === 1 ? 'day' : 'days'}`;
+  const day = n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 1 && n < 15 ? `in ${days}` : n < -1 ? `${days} ago` : short(i.date);
+  if (i.kind === 'deadline') return n < 0 && !i.done ? `${days} overdue` : `due ${day}${t && ` at ${t}`}`;
+  if (i.kind === 'closed') return `finished ${day}${t && ` at ${t}`}`;
+  return `${i.kind === 'scheduled' ? 'scheduled ' : ''}${day}${t && ` at ${t}${i.end !== undefined ? ` to ${face(i.end)}` : ''}`}`;
+}
+function list() {
+  const d = D!, old = flat[S.sel], seen: Task[] = [], groups = d.groups.map(g => ({ name: g.name, items: g.items.filter(i => { if (seen.some(x => same(x, i))) return false; seen.push(i); return true; }) })).filter(g => g.items.length);
+  const use = S.by === 'group' ? groups : d.files.map((f, n) => ({ name: f.name, items: seen.filter(i => i.file === n) })).filter(g => g.items.length);
+  flat = use.flatMap(g => g.items); if (old) { const k = flat.findIndex(i => same(i, old)); S.sel = k >= 0 ? k : Math.min(S.sel, flat.length - 1); }
+  let n = 0; const states = (i: Task) => /^(NEXT|ACTIVE|STRT|STARTED|DOING|PROG\w*|READING)$/i.test(i.todo!) ? ' next' : /^(A?WAIT\w*|HOLD|BLOCKED|PAUSED|IDEA)$/i.test(i.todo!) ? ' wait' : '';
+  $('list').innerHTML = `${d.problem ? `<p class="problem">${esc(d.problem)} <button data-settings>Open settings</button></p>` : ''}${use.map(g => `<h2>${esc(g.name)} <span class="soft num">${g.items.length}</span></h2>${g.items.map(i => { const k = n++; return `<div class="it${k === S.sel ? ' here' : ''}${i.done ? ' done' : ''}" data-i="${k}" style="${colour(i.file)}"><i title="${esc(d.files[i.file].name)}"></i>${i.todo ? `<button class="o-kw${i.done ? ' done' : states(i)}" data-todo tabindex="-1" aria-label="Change state: ${esc(i.todo)}">${esc(i.todo)}</button>` : ''}<button class="t" data-open tabindex="-1">${i.priority ? `<b class="pri">${esc(i.priority)}</b> ` : ''}${esc(i.title)}</button>${i.tags.map(t => `<span class="o-tag">${esc(t)}</span>`).join('')}<span class="w${i.date < d.today && !i.done && i.kind === 'deadline' ? ' late' : ''}">${esc(when(i))}</span></div>`; }).join('')}`).join('') || (d.problem ? '' : '<p class="soft">Nothing is due or scheduled.</p>')}${S.report && d.report.length ? `<h2>Clock report</h2>${clockHtml(d.report)}` : ''}`;
+}
+function month() {
+  const d = D!; $('page').classList.toggle('nomonth', !S.month); $('month').hidden = !S.month; if (!S.month) return;
+  const most = Math.max(240, ...d.cells.map(c => c.sums.reduce((a, b) => a + b, 0))), total = d.cells.filter(c => c.day.startsWith(d.month)).reduce((n, c) => n + c.sums.reduce((a, b) => a + b, 0), 0);
+  $('month').innerHTML = `<div class="mh"><h2>${words(`${d.month}-01`, { month: 'long', year: 'numeric' })}</h2><span class="soft num">${hours(Math.round(total))} clocked</span><span class="seg"><button data-month="-1" aria-label="Earlier month">‹</button><button data-month="1" aria-label="Later month">›</button></span></div>
+    <div class="cal">${d.cells.slice(0, 7).map(c => `<span class="wd soft">${words(c.day, { weekday: 'short' })}</span>`).join('')}${d.cells.map(c => {
+      const sum = c.sums.reduce((a, b) => a + b, 0), min = Math.round(sum), due = c.due.filter(x => !x.done);
+      return `<button data-day="${c.day}" class="${[c.day.startsWith(d.month) ? '' : 'out', c.day === d.today ? 'today' : '', d.days.includes(c.day) ? 'sel' : ''].join(' ')}" aria-label="${short(c.day)}${min ? `, ${hours(min)} clocked` : ''}${due.length ? `, ${due.length} due` : ''}"><span class="n"><b class="num">${+c.day.slice(8)}</b><span class="soft num">${due.length > 1 ? `${due.length} due${min ? ', ' : ''}` : ''}${min ? hours(min) : ''}</span></span>${due.slice(0, 1).map(x => `<span class="due" style="${colour(x.file)}">${esc(x.title)}</span>`).join('')}${min ? `<span class="bar" style="width:${Math.max(6, (sum / most) * 100)}%">${c.sums.map((s, f) => s ? `<i style="${colour(f)};flex:${s}"></i>` : '').join('')}</span>` : ''}</button>`;
+    }).join('')}</div>`;
+}
+function draw() { if (!D) return; const f = document.activeElement as HTMLElement | null, b = f?.dataset.c !== undefined ? blocks[+f.dataset.c] : undefined; top(); grid(); list(); month(); if (b) { const k = blocks.findIndex(x => x.file === b.file && x.line === b.line); $('grid').querySelector<HTMLElement>(`[data-c="${k}"]`)?.focus({ preventScroll: true }); } else if (document.hasFocus() && $('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus(); }
+
+// ---- Moving clock entries ----
+const closeTo = (n: number) => { const s = app.config.agenda.snap; return Math.round(n / s) * s; };
+function save(list: (Entry & { a: number; z: number })[]) {
+  const changed = list.filter(b => b.a !== wall(b.start) || b.z !== wall(b.end!)); if (!changed.length) return draw();
+  app.post({ type: 'move', changes: changed.map(b => ({ ...at(b.file, b.line, b.text), start: moment(b.a), end: moment(b.z) })) });
+  say(`${changed[0].title}: ${face(changed[0].a)} to ${face(changed[0].z)}, ${hours(changed[0].z - changed[0].a)}${changed.length > 1 ? `. "${changed[1].title}" follows` : ''}. u takes it back`);
+}
+$('grid').addEventListener('pointerdown', p => {
+  const e = (p.target as Element).closest<HTMLElement>('.ev'); if (!e || p.button) return;
+  const b = blocks[+e.dataset.c!]; e.focus(); p.preventDefault(); if (b.end === undefined) return;
+  const box = $('grid').querySelector<HTMLElement>('.hours')!, hour = box.scrollHeight / 24, part = p.target === e.firstElementChild ? 'a' : p.target === e.lastElementChild ? 'z' : 'both', a0 = b.a, z0 = b.z, y0 = p.clientY + box.scrollTop, n0 = +(e.parentElement as HTMLElement).dataset.n!, least = app.config.agenda.snap;
+  // An entry that touches this one shares the edge, so dragging the edge moves both.
+  const next = part === 'z' && !p.altKey ? blocks.find(o => o !== b && o.end !== undefined && o.a === z0 && o.z > o.a) : undefined, prev = part === 'a' && !p.altKey ? blocks.find(o => o !== b && o.end !== undefined && o.z === a0 && o.z > o.a) : undefined;
+  let moved = false, x = p.clientX, y = p.clientY, scroll = 0;
+  const show = () => {
+    const by = ((y + box.scrollTop - y0) / hour) * 60; if (!moved && Math.abs(y - p.clientY) < 4 && Math.abs(x - p.clientX) < 8) return;
+    if (!moved) { moved = dragging = true; e.classList.add('drag'); }
+    if (part === 'both') {
+      const col = document.elementsFromPoint(x, y).find(n => n.classList.contains('day')) as HTMLElement | undefined; if (col && col !== e.parentElement) col.append(e);
+      const n = +(e.parentElement as HTMLElement).dataset.n!, s = dayStart(D!.days[n]), want = a0 + closeTo(by) + (dayStart(D!.days[n]) - dayStart(D!.days[n0]));
+      b.a = a0 < dayStart(D!.days[n0]) ? want : Math.max(s, Math.min(s + 1440 - least, want)); b.z = b.a + z0 - a0; e.style.left = '1px'; e.style.width = 'calc(100% - 3px)';
+    } else if (part === 'z') { b.z = Math.max(a0 + least, Math.min(closeTo(z0 + by), next ? next.z - least : Infinity)); if (next) next.a = b.z; } else { b.a = Math.min(z0 - least, Math.max(closeTo(a0 + by), prev ? prev.a + least : -Infinity)); if (prev) prev.z = b.a; }
+    for (const o of $('grid').querySelectorAll<HTMLElement>('.ev')) if ([b, next, prev].includes(blocks[+o.dataset.c!])) place(o);
+  };
+  const near = () => { const r = box.getBoundingClientRect(), v = y < r.top + 24 && y < p.clientY ? -8 : y > r.bottom - 24 && y > p.clientY ? 8 : 0; if (moved && v) { box.scrollTop += v; show(); } scroll = requestAnimationFrame(near); };
+  const move = (q: PointerEvent) => { x = q.clientX; y = q.clientY; show(); };
+  const end = (keepIt: boolean) => { cancelAnimationFrame(scroll); box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', stop); window.removeEventListener('keydown', esc, true); dragging = false; if (late) { D = late; late = undefined; } if (moved && keepIt) save([b, next, prev].filter(x => !!x)); else if (moved) draw(); };
+  const up = () => end(true), stop = () => end(false), esc = (k: KeyboardEvent) => { if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); end(false); } };
+  // The block itself can move to another day, so the grid is what keeps hold of the pointer.
+  box.setPointerCapture(p.pointerId); box.addEventListener('pointermove', move); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', stop); window.addEventListener('keydown', esc, true); near();
+});
+let typed: ReturnType<typeof setTimeout> | undefined;
+/** Arrow keys on a block: move it, or with Shift change when it ends. */
+function nudge(e: HTMLElement, up: boolean, size: boolean) { const b = blocks[+e.dataset.c!], by = app.config.agenda.snap * (up ? -1 : 1); if (b.end === undefined) return; if (!size) b.a += by; b.z = Math.max(b.a + app.config.agenda.snap, b.z + by); for (const o of $('grid').querySelectorAll<HTMLElement>(`[data-c="${e.dataset.c}"]`)) place(o); clearTimeout(typed); dragging = true; typed = setTimeout(() => { dragging = false; if (late) { D = late; late = undefined; } save([b]); }, 600); }
+const openClock = (e: HTMLElement, beside = false) => { const b = blocks[+e.dataset.c!]; app.post({ type: 'open', at: at(b.file, b.heading, b.head), beside }); };
+// The grid holds the pointer while a block is pressed, so ask what is under it.
+$('grid').addEventListener('dblclick', p => { const e = document.elementsFromPoint(p.clientX, p.clientY).find(x => x.classList.contains('ev')) as HTMLElement | undefined; if (e) openClock(e); });
+
+// ---- Commands ----
+const need = () => { const i = flat[S.sel]; if (!i) throw new org.OrgError(flat.length ? 'Pick a task first, with j and k' : 'There is no task here'); return i; };
+const select = (n: number) => { if (!flat.length) return; S.sel = Math.max(0, Math.min(flat.length - 1, n)); for (const e of $('list').querySelectorAll('.it')) e.classList.toggle('here', +(e as HTMLElement).dataset.i! === S.sel); $('list').querySelector('.it.here')?.scrollIntoView({ block: 'nearest' }); corner(); };
+const open = (beside: boolean) => { const i = need(); app.post({ type: 'open', at: at(i.file, i.line, i.text), beside }); };
+const setState = (i: Task, to?: string) => app.post({ type: 'todo', at: at(i.file, i.line, i.text), to });
+const todo = () => { const i = need(); ask({ title: i.title, hint: 'Press a key, or Space for no state', instant: true, items: [...D!.states[i.file].map(k => ({ label: k.name, more: k.key, key: k.key, to: k.name })), { label: 'No state', more: 'Space', key: ' ' }] }, (x: Item) => setState(i, x.to)); };
+const plan = (what: 'SCHEDULED' | 'DEADLINE', verb: string) => () => { const i = need(), now = (i.kind === 'deadline') === (what === 'DEADLINE') && (i.kind === 'deadline' || i.kind === 'scheduled') ? org.fromDate(org.dayOf(i.date), true, false) : undefined; askDate(`${verb}: ${i.title}`, now, true, t => app.post({ type: 'plan', at: at(i.file, i.line, i.text), what, when: t })); };
+const shiftDay = (by: number) => () => { const i = need(); if (i.kind !== 'deadline' && i.kind !== 'scheduled') throw new org.OrgError('Open the note to change this date'); app.post({ type: 'shift', at: at(i.file, i.line, i.text), what: i.kind === 'deadline' ? 'DEADLINE' : 'SCHEDULED', by }); };
+const vscode = (command: string, args?: unknown) => app.post({ type: 'command', command, args });
+const span = (s: Kept['span']) => () => { S.span = s; scrolled = false; get(); };
+const run: Record<string, () => void> = {
+  next: () => select(S.sel + 1), previous: () => select(S.sel < 0 ? 0 : S.sel - 1), first: () => select(0), last: () => select(flat.length - 1), open: () => open(false), beside: () => open(true),
+  todo, earlier: shiftDay(-1), later: shiftDay(1), schedule: plan('SCHEDULED', 'Schedule'), deadline: plan('DEADLINE', 'Deadline'),
+  clockIn: () => { const i = need(); app.post({ type: 'clockIn', at: at(i.file, i.line, i.text) }); }, clockOut: () => vscode('org.clockOut'), clockGoto: () => vscode('org.clockGoto'), clockCancel: () => vscode('org.clockCancel'), clockToggle: () => vscode('org.clockToggleLast'),
+  undo: () => app.post({ type: 'undo' }), today: () => { scrolled = false; go(D!.today); }, back: () => step(-1), forward: () => step(1),
+  date: () => askDate('Go to a date', org.fromDate(org.dayOf(S.day), true, false), false, t => { if (t) go(org.dayKey(org.toDate(t))); }),
+  day: span('day'), '3days': span('3days'), week: span('week'), month: () => { S.month = !S.month; keep(); month(); }, report: () => { S.report = !S.report; keep(); list(); }, by: () => { S.by = S.by === 'group' ? 'file' : 'group'; keep(); top(); list(); },
+  refresh: () => { get(); say('Read again'); }, quit: () => vscode('workbench.action.closeActiveEditor'),
+  keys: () => ask({ title: 'Keys in the agenda', hint: 'Type to search; Enter runs the command', items: agendaKeys.map(([k, title, id]) => ({ label: title, more: pretty(k), id })) }, (i: Item) => run[i.id!]()),
+};
+
+// ---- Keys ----
+const FROM: Record<string, string> = { 'org.clockIn': 'clockIn', 'org.todo': 'todo', 'org.schedule': 'schedule', 'org.deadline': 'deadline' };
+const bindings: { keys: string[]; title: string; f: () => void }[] = [];
+const bind = (keys: string, title: string, f: () => void) => bindings.push({ keys: keys.split(' ').map(order), title, f });
+for (const [k, title, id] of agendaKeys) bind(k, title, () => run[id]());
+for (const [id, title, spc] of commands) if (spc) { if (FROM[id]) bind(`space ${spc}`, title, () => run[FROM[id]]()); else if (/^org\.clock(?!Table)/.test(id)) bind(`space ${spc}`, title, () => vscode(id)); }
+for (const [key, char] of letters) bind(`space m t ${key}`, char, () => { const i = need(); if (char === ' ') return setState(i); const k = D!.states[i.file].find(k => k.key === char); if (!k) throw new org.OrgError(`No TODO state uses the key "${char}"`); setState(i, k.name); });
+for (const [k, title, id, args] of general) if (id !== 'vim.remap' && id !== 'workbench.action.files.save') { bind(`space ${k}`, title, () => vscode(id, args)); if (/^w [a-z]$/.test(k)) bind(`ctrl+${k}`, title, () => vscode(id, args)); }
+let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
+const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
+const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', f: 'file', b: 'buffer', w: 'window' };
+function setPending(keys: string[]) {
+  pending = keys; clearTimeout(hintTimer); $('hint').hidden = true; corner(); if (!keys.length) return;
+  hintTimer = setTimeout(() => { const n = keys.length, next = new Map<string, string>(); for (const b of bindings) if (b.keys.length > n && keys.every((k, i) => b.keys[i] === k)) { if (b.title.length === 1) { const s = D?.states[flat[S.sel]?.file]?.find(k => k.key === b.title); if (s) next.set(b.keys[n], s.name); continue; } next.set(b.keys[n], b.keys.length > n + 1 ? `${GROUP[b.keys.slice(1, n + 1).join(' ')] ?? 'more'}…` : b.title); } $('hint').innerHTML = [...next].map(([k, t]) => `<div><kbd>${esc(pretty(k))}</kbd>${esc(t)}</div>`).join(''); $('hint').hidden = false; }, 450);
+}
+document.addEventListener('keydown', e => {
+  if (!$('ask').hidden || e.isComposing) return; const el = e.target as HTMLElement, k = strokeOf(e); if (!k) return;
+  const used = () => { e.preventDefault(); e.stopPropagation(); };
+  if (!pending.length) {
+    if (el.classList?.contains('ev')) { if (k === 'enter') { used(); return openClock(el); } if (['up', 'down', 'shift+up', 'shift+down'].includes(k)) { used(); return nudge(el, k.endsWith('up'), k.startsWith('shift')); } if (k === 'escape') { used(); return app.focus(); } }
+    if (el.tagName === 'BUTTON' && (k === 'enter' || k === 'space')) return;
+    if (k === 'down' || k === 'up') { used(); return run[k === 'down' ? 'next' : 'previous'](); }
+  }
+  if (pending.length && (k === 'escape' || k === 'ctrl+g')) { used(); return setPending([]); }
+  const seq = [...pending, k], match = bindings.filter(b => b.keys.length >= seq.length && seq.every((x, i) => b.keys[i] === x));
+  if (match.some(b => b.keys.length > seq.length)) { used(); return setPending(seq); }
+  const was = pending.length; if (was) setPending([]);
+  if (match.length) { used(); attempt(match[match.length - 1].f); } else if (was) { used(); say(`Nothing on ${pretty(seq.join(' '))}`); } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) e.stopPropagation();
+});
+
+// ---- Mouse ----
+document.addEventListener('click', e => {
+  const b = (e.target as Element).closest<HTMLElement>('button'), row = (e.target as Element).closest<HTMLElement>('.it'); if (row) select(+row.dataset.i!); if (!b || b.closest('#ask')) return;
+  const d = b.dataset, s = b.closest<HTMLElement>('[data-seg]')?.dataset.seg;
+  attempt(() => {
+    if (s === 'span') run[d.k!](); else if (s === 'by') { if (S.by !== d.k) run.by(); } else if (d.go) { if (d.go === '0') run.today(); else step(+d.go); }
+    else if (d.month) { const [y, m] = S.shown.split('-').map(Number), x = new Date(y, m - 1 + +d.month, 1); S.shown = org.dayKey(x).slice(0, 7); get(); } else if (d.day) { scrolled = false; go(d.day); }
+    else if (d.todo !== undefined) todo(); else if (d.open !== undefined) open(e.metaKey || e.ctrlKey); else if (d.out !== undefined) run.clockOut(); else if (d.run !== undefined) run.clockGoto(); else if (d.settings !== undefined) vscode('org.openSettings');
+  });
+  if (!b.isConnected || b.tabIndex < 0 || b.closest('#top,#month')) app.focus();
+});
+
+const sheet = (id: string, css: string) => { const e = document.getElementById(id)!; if (e.textContent !== css) e.textContent = css; };
+window.addEventListener('message', ({ data: m }) => {
+  switch (m.type) {
+    case 'settings': { const s = m.settings as HostSettings; app.settings = s; app.config = m.config; sheet('s-size', `:root{${s.fontFamily ? `--text:${s.fontFamily.replace(/[;{}<]/g, '')};` : ''}--size:${s.fontSize}px;--lh:${s.lineHeight};--wide:${s.width}px}`); if (!S.day) { if (!isSet) S.span = m.span; go(org.dayKey(new Date())); } break; }
+    case 'style': sheet('s-theme', m.theme); sheet('s-user', m.user); break;
+    case 'data': if (dragging) late = m; else { const first = !D, sameDay = D?.days.join() === m.days.join(); if (!sameDay && !first) scrolled = false; D = m; draw(); corner(); if (first && flat.length) select(0); } break;
+    case 'note': ask({ title: `Note for ${m.to}`, hint: 'Leave empty for none' }, (note: string) => app.post({ type: 'todo', at: m.at, to: m.to, note })); break;
+    case 'run': attempt(() => run[m.id]?.()); break;
+    case 'say': say(m.text); break;
+  }
+});
+window.addEventListener('focus', () => { if ($('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus(); });
+setInterval(() => { if (!D || dragging || document.hidden) return; if (org.dayKey(new Date()) !== D.today) return S.day === D.today ? go(org.dayKey(new Date())) : get(); if (D.running) draw(); else { const l = $('grid').querySelector<HTMLElement>('.nowl'); if (l) l.style.top = `calc(${(wall(Date.now()) % 1440) / 60}*var(--hour))`; } }, 30_000);
+(globalThis as unknown as { agendaTest: unknown }).agendaTest = { S, run, get D() { return D; }, get flat() { return flat; } };
+app.post({ type: 'ready' });

@@ -1,7 +1,7 @@
 # Org Workbench
 
 Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps, scheduling,
-folding and outline editing, as plain text or as rendered notes. There is no server, and Emacs isn't needed.
+folding and outline editing, as plain text or as rendered notes, with an agenda. There is no server, and Emacs isn't needed.
 
 ## Install
 
@@ -36,6 +36,48 @@ To change any of it, run **Org: Edit Stylesheet for Rendered Notes**. It makes `
 explained, and changes show when you save. `"stylesheet"` in `orgmode.jsonc` can point to another file. **Org: Show the Default Stylesheet
 for Rendered Notes** shows what you are building on. `org.rendered.fontFamily`, `org.rendered.fontSize` and `org.rendered.width` in VS Code's
 settings still work; the stylesheet has the last word.
+
+## Agenda
+
+`SPC z` in an org file, or **Org: Open the Agenda** from anywhere, shows what is in your `agendaFiles`:
+
+- **Clocked time** on a day grid, for one day, three days or a week. Drag an entry to move it, also to another day, or drag its edge to
+  change when it starts or ends. Entries that touch share their edge, so both change; hold Alt to change one. With the arrow keys, a
+  focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note.
+- **Tasks** in groups: scheduled tasks, deadlines and dates in the text, by org's own rules. Late and coming tasks are listed under today.
+- **A clock report** for the days shown, and **a month** with hours per day and what is due. Click a day to go there.
+
+Each change is an edit of the notes, saved at once if the file had no other unsaved changes. `u` takes it back.
+
+| Keys | In the agenda |
+| --- | --- |
+| `j` `k` `g g` `G` | Pick a task |
+| `RET`, `Tab` | Open it, or open it beside the agenda |
+| `t`, `SPC m t` + key | Set its state |
+| `H` `L` | Move its date a day earlier or later |
+| `C-c C-s`, `C-c C-d` | Schedule, set a deadline |
+| `I` `O`, `c g` `c c` `c l` | Clock in, clock out; go to the clock, cancel it, back into the last task |
+| `h` `l`, `.`, `g d` | Earlier, later, today, another date |
+| `v d` `v t` `v w` | One day, three days, a week |
+| `v m` `v r` `v f` | Month and report shown or hidden, by group or by file |
+| `u`, `g r`, `q`, `?` | Take back, read again, close, show keys |
+
+Groups are set in `orgmode.jsonc`. All conditions in a group have to be met, a list means any one of the list, and a task goes in the
+first group that it fits:
+
+```jsonc
+"agenda": {
+  "groups": [
+    { "name": "Guitar", "file": "guitar/" },
+    { "name": "Waiting", "todo": ["AWAIT", "BLOCKED"] },
+    { "name": "Today", "date": "today" },
+    { "name": "Coming up", "deadline": "future" }
+  ]
+}
+```
+
+Conditions: `date`, `deadline` and `scheduled` (`past`, `today`, `future`, `any`, `none`), `kind`, `timed`, `todo`, `tag`, `priority`, `category`,
+`file`, `heading` (a regular expression), `any` (a list of alternatives), `not`, and `hide` to leave tasks out.
 
 ## Keys
 
@@ -98,6 +140,7 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `S-down` | Decrease the Date Part at the Cursor |
 | `Tab` | Fold or Unfold Here |
 | `S-Tab` | Fold or Unfold the Whole File |
+| `SPC z` | Open the Agenda |
 | `SPC m v` | Switch Between Rendered Notes and Text |
 | `SPC m ?` | Show Keys |
 | `Cmd-r` (Mac) | Jump to a headline in this file |

@@ -1,4 +1,5 @@
 import { OrgError } from './buffer';
+import { AgendaGroup, groupProblem } from './agenda';
 
 export interface OrgConfig {
   /** Files and folders searched for clocks, and by clock tables with `:scope agenda`. */
@@ -31,6 +32,21 @@ export interface OrgConfig {
   clockTable: string;
   /** A CSS file for rendered notes. A relative path starts from the folder of the settings file. */
   stylesheet: string;
+  agenda: {
+    /** Named groups, as with org-super-agenda. An item goes in the first one that it fits. */
+    groups: AgendaGroup[];
+    /** How much the agenda shows when it opens. */
+    span: 'day' | '3days' | 'week';
+    weekStart: 'monday' | 'sunday';
+    /** Days before a deadline that it starts to show. */
+    warningDays: number;
+    /** Leave out finished tasks with a date. */
+    skipDone: boolean;
+    /** Options for the clock report. The agenda files and the days shown are filled in. */
+    clockReport: string;
+    /** Clock entries move in steps of this many minutes. */
+    snap: number;
+  };
 }
 
 export const defaultConfig: OrgConfig = {
@@ -47,6 +63,7 @@ export const defaultConfig: OrgConfig = {
   clock: { removeZero: true, outWhenDone: true, save: true },
   clockTable: ':scope file :maxlevel 3',
   stylesheet: 'org.css',
+  agenda: { groups: [], span: 'day', weekStart: 'monday', warningDays: 14, skipDone: true, clockReport: ':maxlevel 3 :fileskip0 t', snap: 5 },
 };
 
 /** JSON with comments and trailing commas. */
@@ -90,6 +107,9 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
     const ok = Array.isArray(was) ? Array.isArray(v)
       : k === 'logDone' ? v === false || v === 'time' || v === 'note'
       : k === 'tab' ? v === 'toggle' || v === 'cycle'
+      : path === 'agenda.' && k === 'span' ? ['day', '3days', 'week'].includes(v as string)
+      : path === 'agenda.' && k === 'weekStart' ? v === 'monday' || v === 'sunday'
+      : k === 'snap' || k === 'warningDays' ? typeof v === 'number' && v >= (k === 'snap' ? 1 : 0)
       : k === 'startupFolded' ? ['overview', 'content', 'showall'].includes(v as string)
       : typeof v === typeof was;
     if (ok) out[k] = v; else problems.push(`"${path}${k}" has a value that isn't allowed: ${JSON.stringify(v)}`);
@@ -120,6 +140,8 @@ export function readConfig(text: string, host = ''): { config: OrgConfig; proble
   const bad = (v: unknown) => !Array.isArray(v) || v.some(x => typeof x !== 'string');
   if (bad(c.agendaFiles)) { problems.push('"agendaFiles" should be a list of paths'); c.agendaFiles = []; }
   if (c.todoKeywords.some(bad)) { problems.push('"todoKeywords" should be a list of lists'); c.todoKeywords = defaultConfig.todoKeywords; }
+  const wrong = c.agenda.groups.map(g => groupProblem(g)).find(Boolean);
+  if (wrong) { problems.push(wrong); c.agenda.groups = []; }
   return { config: c, problems };
 }
 
