@@ -1,0 +1,88 @@
+# Org Workbench: handoff note
+
+Written 20 December 2026, at version 0.6.1. Attach this with `org-workbench-0.6.1-source.zip`.
+
+## What it is
+
+A VS Code extension that replaces Doom Emacs for org-mode. Scott used Doom almost only for org and found it fragile. He no longer uses Emacs. The `.org` files stay plain org text; every view is drawn from them and every change is an edit of them.
+
+| Version | What it added |
+| --- | --- |
+| 0.1 to 0.3 | Org in the text editor with Doom keys, beside VSCodeVim: clocking, clock tables, TODO states, dates, folding |
+| 0.4 | Rendered notes: a page you edit in place, with its own Vim (`SPC m v`) |
+| 0.5 | Stylesheet (`org.css`), editor density, theme colours, highlighted code blocks |
+| 0.6 | Agenda with groups, draggable clock entries, month calendar, clock report (`SPC z`) |
+| 0.6.1 | Colours follow themes while they are being tried out, `C-w C-w`, headline bullets |
+
+The feature list, keys and settings are in `packages/vscode/README.md`.
+
+## What Scott has asked for
+
+- Doom/evil keys everywhere. All the keys from the text view must also work in the rendered page.
+- Rendered notes as dense as plain text: the editor's size and line height. Heading sizes come from his `config.org` (1.125 and 1.0675).
+- Colours from the current VS Code theme. Headings follow the theme's Markdown colours, level by level.
+- Clock tables stay plain text in the file, with the same information as org's own, drawn like LaTeX booktabs.
+- He doesn't want the weekly review view from his old config.
+- The core kept free of VS Code, so that Neovim stays possible. He isn't planning to use that now.
+- No lag in files of thousands of lines.
+
+## Open
+
+1. **Agenda groups.** Those in his old `config.org` are out of date and he said he would update them. Until then the defaults are Overdue, Today and Coming up. They go under `"agenda": { "groups": [...] }` in `~/.config/orgmode/orgmode.jsonc`.
+2. **Should DONE add a CLOSED date?** He was asked and hasn't answered. `logDone` is off.
+3. **Not tested on a real Mac.** Tests fake one. Option-drag and the Cmd shortcuts are the most likely to differ.
+
+Possible next steps, none of them started:
+
+- **Typst export.** Scott named this as later work: through tinymist, with theme parameters.
+- **Capture and refile.** Suggested by Claude, not yet requested. His old capture templates were Todo, and Book into `books.org` under "Inbox".
+- **Images and LaTeX** in the rendered page. They aren't drawn yet.
+
+## Take care with
+
+- **`guitar/monthly.org`:** seven older clock tables (2023 to 2025, and January to April 2026) count entries that have since moved to `pieces.org`. Updating them would empty them, so don't run "Update All Clock Tables" there.
+- **His notes are private.** Tests used copies or made-up files, and nothing from them was published. Folder access was given to the old chat only, so a new one has to ask.
+- **GPU rendering is off for org files on purpose.** VS Code 1.151's GPU renderer drops the bullets and indentation of the text view.
+
+## How the code is laid out
+
+- `packages/core`: org logic. Text in, line edits out. No VS Code or Node APIs; the type check enforces it.
+- `packages/vscode/src`: the extension. `rendered.ts` and `agenda.ts` run the two pages, `theme.ts` reads theme colours, `styles.ts` handles `org.css`.
+- `packages/vscode/webview`: the pages. `notes.ts` draws the notes, `keys.ts` holds keys and commands, `sync.ts` keeps the page and the file the same.
+- `packages/vscode/keys.mjs`: the one list of commands and keys. `package.json`, the grammar and the README's key table are generated, so edit `keys.mjs`, `manifest.mjs` and `grammar.mjs` instead.
+
+## Build and test
+
+```
+npm install
+npm test           # type check and 42 core tests, partly against answers recorded from Emacs
+npm run package    # writes dist/org-workbench.vsix
+```
+
+The core test has a speed limit that a slow machine can miss. `CI=1 npm test` relaxes it.
+
+`test-ui` types real keys into a running VS Code. At 0.6.1 all of these passed on 1.151, Scott's version:
+
+| Script | Covers | Checks |
+| --- | --- | --- |
+| `keys.mjs` | Rendered page alone, every key | 196 |
+| `all.mjs` | Text view | 88 |
+| `rendered.mjs` | Rendered page in VS Code | 44 |
+| `agenda.mjs` | Agenda | 42 |
+| `splits.mjs` | Window keys, trying out themes | 35 |
+| `themes.mjs` | Colours, density, stylesheet | 25 |
+
+`stutter.mjs` and `big.mjs` check typing smoothness and speed.
+
+The setup for these isn't in the zip and has to be rebuilt:
+
+- code-server 4.151.0 (and 4.117.0 for an older VS Code), with VSCodeVim 1.33.1, Playwright and Chrome. Paths are at the top of `lib.mjs` and `page.mjs`.
+- `CODE=151` picks the newer one, and `GPU=1` turns on GPU rendering.
+- Theme tests need the Everforest and Ayu themes, plus two made-up extensions that both have a theme called "Twin", with different colours.
+- Run the scripts one at a time. Each stops the others' server.
+
+`packages/core/test/agenda-compare.mjs` compares the agenda with real org-mode and needs Emacs.
+
+## Scott's setup
+
+MacBook Air (M3), VS Code 1.151.0, VSCodeVim with the system clipboard, RobotoMono Nerd Font at 14 px. He often tries other themes; Ayu Mirage and Everforest have come up. Notes are in `~/Documents/notes`. New versions go to his Downloads folder as a `.vsix` and a source zip.

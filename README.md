@@ -20,3 +20,5 @@ node compare.mjs /path/to/dist/core.mjs in.json out.json [operation to show]
 ```
 
 Deliberate differences from Emacs are listed in `known()` in `compare.mjs`.
+
+`docs/handoff.md` summarises the project so far: what each version added, what is still open, and how the UI tests are set up.
