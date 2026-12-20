@@ -25,7 +25,7 @@ export const orgKeys = commands.map(([command, title, spc, keys]) => ({
 })).filter(k => k.keys).map(k => (k.command === 'org.todo' ? { ...k, keys: 'SPC m t + state key   ' + k.keys } : k));
 
 const manifest = {
-  name: 'org-workbench', displayName: 'Org Workbench', version: '0.3.1', publisher: 'scott-local',
+  name: 'org-workbench', displayName: 'Org Workbench', version: '0.3.2', publisher: 'scott-local',
   description: 'Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.',
   license: 'SEE LICENSE IN LICENSE.txt', private: true,
   engines: { vscode: '^1.90.0' }, categories: ['Programming Languages', 'Other'],

@@ -32,6 +32,8 @@ export class Tokens implements vscode.DocumentSemanticTokensProvider, vscode.Dis
 
 /** slide: move a whole line. pull: draw its bullet back. tail: make room after it. blank: a line without text. */
 type Shift = 'slide' | 'pull' | 'tail' | 'blank';
+/** Past the end of any line. VS Code cuts it to the line as it is when the message arrives, letters typed meanwhile included. */
+const END = 1e6;
 
 /** Stars shown as bullets, and text indented to match its heading. The file itself doesn't change. Only what is on screen is decorated, after a pause in typing. */
 export class Bullets implements vscode.Disposable {
@@ -52,14 +54,20 @@ export class Bullets implements vscode.Disposable {
     }));
     return d;
   }
+  /** What each editor shows now. Typing within a line changes nothing here, since VS Code stretches the decorations itself. */
+  private readonly shown = new WeakMap<vscode.TextEditor, string>();
   private timer?: NodeJS.Timeout;
   private readonly subs: vscode.Disposable[];
   constructor(private readonly files: Files) {
     const soon = (ms: number) => { clearTimeout(this.timer); this.timer = setTimeout(() => vscode.window.visibleTextEditors.forEach(e => this.draw(e)), ms); };
     this.subs = [
       vscode.workspace.onDidChangeTextDocument(e => {
+        if (!isOrg(e.document) || !e.contentChanges.length) return;
+        // Anything but plain typing may have moved or removed decorations, so send them all again.
+        const typing = e.contentChanges.every(c => c.range.isSingleLine && !c.text.includes('\n') && (c.range.isEmpty || !c.text));
+        if (!typing) for (const x of vscode.window.visibleTextEditors) if (x.document === e.document) this.shown.delete(x);
         // A line that has just begun is drawn at once, or its first letters would jump.
-        if (isOrg(e.document)) soon(e.contentChanges.some(c => c.text.includes('\n') || c.range.start.character < 4) ? 0 : 80);
+        soon(e.contentChanges.some(c => c.text.includes('\n') || c.range.start.character < 4) ? 0 : 80);
       }),
       vscode.window.onDidChangeTextEditorVisibleRanges(e => { if (isOrg(e.textEditor.document)) soon(30); }),
       vscode.window.onDidChangeVisibleTextEditors(() => soon(10)),
@@ -82,7 +90,7 @@ export class Bullets implements vscode.Disposable {
       if (n > 1) hide.push(new vscode.Range(i, 0, i, n - 1));
       marks[(n - 1) % marks.length].push(new vscode.Range(i, n - 1, i, n));
     }
-    const shifted = new Map<vscode.TextEditorDecorationType, vscode.Range[]>();
+    const shifted = new Map<vscode.TextEditorDecorationType, vscode.Range[]>(), layout: unknown[] = [];
     if (c.get<boolean>('indent') && !gpu) {
       const doc = this.files.parse(e.document), folds = new Set(foldsOf(doc).map(f => f.start));
       for (const r of e.visibleRanges) for (let i = Math.max(0, r.start.line - 20); i <= Math.min(e.document.lineCount - 1, r.end.line + 20); i++) {
@@ -93,13 +101,17 @@ export class Bullets implements vscode.Disposable {
           if (!shifted.has(d)) shifted.set(d, []);
           shifted.get(d)!.push(new vscode.Range(i, from, i, to));
         };
+        layout.push(i, shift, hang, at, !n, folds.has(i));
         if (!n) { put('blank', shift, 0, 0); continue; } // so the cursor waits where the text will be
-        put('slide', shift + hang, 0, n);
+        put('slide', shift + hang, 0, END);
         put('pull', hang, at, at + 1);
         // VS Code puts its mark for folded text after the line, where sliding doesn't reach.
-        if (folds.has(i)) put('tail', shift + hang, n - 1, n);
+        if (folds.has(i)) put('tail', shift + hang, n - 1, END);
       }
     }
+    const now = JSON.stringify([layout, hide, marks]);
+    if (this.shown.get(e) === now) return;
+    this.shown.set(e, now);
     for (const d of this.shifts.values()) e.setDecorations(d, shifted.get(d) ?? []);
     e.setDecorations(this.hidden, hide);
     this.marks.forEach((d, i) => e.setDecorations(d, marks[i]));

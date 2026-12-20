@@ -17,7 +17,7 @@ const only = process.argv[2];
 const { page, stop } = await start({ org: template });
 let bad = 0, n = 0;
 const check = (name, ok, detail) => { n++; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : '\n     ' + JSON.stringify(detail)}`); };
-const save = async () => { await page.keyboard.press('Control+s'); await sleep(350); };
+const save = async () => { await sleep(150); await page.keyboard.press('Control+s'); await page.waitForFunction(() => !document.querySelector('.editor-group-container.active .tab.active')?.classList.contains('dirty'), null, { timeout: 8000 }).catch(() => console.log('# still unsaved')); await sleep(300); };
 const group = async (name, f) => { if (only && !name.includes(only)) return; console.log('# ' + name); try { await f(); } catch (e) { check(name + ' ran', false, e.message); await page.screenshot({ path: `/tmp/fail-${name.split(' ')[0]}.png` }); await keys(page, 'esc esc'); } };
 const now = () => { const d = new Date(), z = x => String(x).padStart(2, '0'); return `[${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} `; };
 
