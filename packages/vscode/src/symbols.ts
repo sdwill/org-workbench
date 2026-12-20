@@ -44,6 +44,16 @@ export class Headlines implements vscode.DocumentSymbolProvider, vscode.Workspac
     }
     return out;
   }
+  /** Every headline, with the file and the headings above it. */
+  async all(): Promise<{ label: string; more: string; path: string; line: number }[]> {
+    const out: { label: string; more: string; path: string; line: number }[] = [];
+    for (const uri of await this.where()) {
+      let doc: Doc | undefined;
+      try { doc = (await this.files.read(uri.fsPath))?.doc; } catch { continue; }
+      for (const h of doc?.headings ?? []) { const up: string[] = []; for (let p = h.parent; p; p = p.parent) up.unshift(name(p)); out.push({ label: name(h), more: [path.basename(uri.fsPath), ...up].join(' › '), path: uri.fsPath, line: h.line }); }
+    }
+    return out;
+  }
   /** The org files in the open folders or, with no folder open, next to the files being edited. */
   private async where(): Promise<vscode.Uri[]> {
     const open = vscode.workspace.textDocuments.filter(d => isOrg(d) && d.uri.scheme === 'file' && !d.isClosed).map(d => d.uri);

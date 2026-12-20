@@ -1,9 +1,9 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "publisher": "scott-local",
-  "description": "Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.",
+  "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, clocking, clock tables, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
   "private": true,
   "engines": {
@@ -200,6 +200,11 @@
       "keys": "S-Tab"
     },
     {
+      "command": "org.toggleRendered",
+      "title": "Switch Between Rendered Notes and Text",
+      "keys": "SPC m v"
+    },
+    {
       "command": "org.showKeys",
       "title": "Show Keys",
       "keys": "SPC m ?"
@@ -307,6 +312,24 @@
           "default": true,
           "description": "Indent text on screen to match its heading, like org-indent-mode. The file is not changed."
         },
+        "org.rendered.fontFamily": {
+          "type": "string",
+          "default": "",
+          "description": "Font for rendered notes. Leave it empty for Archivo, which comes with the extension. Code and raw org text use your editor font."
+        },
+        "org.rendered.fontSize": {
+          "type": "number",
+          "default": 17,
+          "minimum": 8,
+          "maximum": 40,
+          "description": "Size of the text in rendered notes, in pixels."
+        },
+        "org.rendered.width": {
+          "type": "number",
+          "default": 860,
+          "minimum": 300,
+          "description": "Widest that lines get in rendered notes, in pixels."
+        },
         "org.prettyBullets": {
           "type": "boolean",
           "default": true,
@@ -343,6 +366,21 @@
         "editor.detectIndentation": false
       }
     },
+    "customEditors": [
+      {
+        "viewType": "org.rendered",
+        "displayName": "Rendered Org Notes",
+        "priority": "option",
+        "selector": [
+          {
+            "filenamePattern": "*.org"
+          },
+          {
+            "filenamePattern": "*.org_archive"
+          }
+        ]
+      }
+    ],
     "commands": [
       {
         "command": "org.clockIn",
@@ -525,6 +563,16 @@
         "category": "Org"
       },
       {
+        "command": "org.toggleRendered",
+        "title": "Switch Between Rendered Notes and Text",
+        "category": "Org"
+      },
+      {
+        "command": "org.renderedByDefault",
+        "title": "Open Org Files Rendered by Default (On or Off)",
+        "category": "Org"
+      },
+      {
         "command": "org.openSettings",
         "title": "Open Org Settings File",
         "category": "Org"
@@ -543,133 +591,169 @@
         "command": "org.setUpVim",
         "title": "Set Up VSCodeVim for Org",
         "category": "Org"
+      },
+      {
+        "command": "org.openRendered",
+        "title": "Show Rendered Notes",
+        "category": "Org",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "org.openText",
+        "title": "Show Org Text",
+        "category": "Org",
+        "icon": "$(file-code)"
       }
     ],
     "menus": {
       "commandPalette": [
         {
           "command": "org.clockIn",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.clockTable",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.ctrlCCtrlC",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.updateTables",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.todo",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.tags",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.schedule",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.deadline",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.timestamp",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.timestampInactive",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.timestampNow",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.toggleCheckbox",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.promoteSubtree",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.demoteSubtree",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.promote",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.demote",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.shiftRight",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.shiftLeft",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.moveSubtreeDown",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.moveSubtreeUp",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.insertHeadingBelow",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.insertHeadingAbove",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.enter",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.halfPageDown",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.halfPageUp",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.right",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.left",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.up",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.down",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.cycle",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
           "command": "org.globalCycle",
-          "when": "editorLangId == org"
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.toggleRendered",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.openRendered",
+          "when": "false"
+        },
+        {
+          "command": "org.openText",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "org.openRendered",
+          "when": "editorLangId == org && !isInDiffEditor && !activeCustomEditorId == 'org.rendered'",
+          "group": "navigation@3"
+        },
+        {
+          "command": "org.openText",
+          "when": "activeCustomEditorId == 'org.rendered'",
+          "group": "navigation@3"
         }
       ]
     },
@@ -767,6 +851,11 @@
       {
         "key": "space m s k",
         "command": "org.moveSubtreeUp",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m v",
+        "command": "org.toggleRendered",
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
@@ -1299,6 +1388,14 @@
       {
         "key": "alt+space m s k",
         "command": "org.moveSubtreeUp",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m v",
+        "command": "org.toggleRendered",
         "args": {
           "insert": true
         },

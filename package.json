@@ -1,10 +1,26 @@
 {
-  "name": "org-workbench-repo", "private": true, "version": "0.1.0", "type": "module",
+  "name": "org-workbench-repo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
   "scripts": {
-    "check": "tsc -p packages/core && tsc -p packages/vscode",
+    "check": "tsc -p packages/core && tsc -p packages/vscode && tsc -p packages/vscode/webview",
     "test": "npm run check && TZ=America/New_York node packages/core/test/run.mjs",
     "build": "node packages/vscode/build.mjs",
     "package": "npm run build && cd packages/vscode && vsce package --no-dependencies --allow-missing-repository --skip-license -o ../../dist/org-workbench.vsix"
   },
-  "devDependencies": { "@types/node": "^26", "@types/vscode": "1.90.0", "@vscode/vsce": "^4", "esbuild": "^0.28", "typescript": "^7" }
+  "devDependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@replit/codemirror-vim": "^6.4.0",
+    "@types/node": "^26",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^4",
+    "esbuild": "^0.28",
+    "typescript": "^7"
+  }
 }

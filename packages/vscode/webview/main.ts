@@ -1,0 +1,77 @@
+import { EditorState, Text, Transaction } from '@codemirror/state';
+import { drawSelection, EditorView, keymap } from '@codemirror/view';
+import { defaultKeymap, history, isolateHistory } from '@codemirror/commands';
+import { search, searchKeymap } from '@codemirror/search';
+import { getCM, vim } from '@replit/codemirror-vim';
+import type { OrgConfig } from '../../core/src';
+import { $, app, attempt, HostSettings, say } from './app';
+import { cursorLine, folded, rendered, reread } from './notes';
+import * as keys from './keys';
+import { Sync, Wire } from './sync';
+
+declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): unknown; setState(s: unknown): void };
+const host = acquireVsCodeApi();
+app.post = m => host.postMessage(m);
+let sync: Sync;
+
+interface Kept { line: number; folds: number[]; lines: number }
+let keeping: ReturnType<typeof setTimeout> | undefined;
+/** The cursor and folds come back after a window reload. */
+const keep = () => { clearTimeout(keeping); keeping = setTimeout(() => { if (app.view) host.setState({ line: cursorLine(), folds: folded().map(f => f.start), lines: app.view.state.doc.lines } satisfies Kept); }, 400); };
+
+function look(s: HostSettings) {
+  const r = document.documentElement.style; app.settings = s;
+  if (s.fontFamily) r.setProperty('--text', s.fontFamily); else r.removeProperty('--text');
+  r.setProperty('--size', `${s.fontSize}px`); r.setProperty('--wide', `${s.width}px`);
+  keys.bindAll();
+}
+
+/** Vim places the cursor between the parts of one command, as after the deletion in cw. Only moves made by the person split an undo step. */
+const quiet = EditorState.transactionExtender.of(tr => tr.selection && !tr.docChanged && !tr.isUserEvent('select') ? { annotations: Transaction.addToHistory.of(false) } : null);
+function open(m: { text: string; seq: number; config: OrgConfig; settings: HostSettings; line?: number; readonly: boolean }) {
+  app.config = m.config; look(m.settings); const text = Text.of(m.text.split(/\r\n?|\n/)); sync = new Sync(text, m.seq); keys.whenSettled(() => sync.settled);
+  const joined = { newGroupDelay: 1e10, joinToEvent: () => keys.inInsert() }; // u takes back one command or one stretch of typing, as in Vim
+  if (app.view) { keys.setPending([]); app.view.destroy(); }
+  app.view = new EditorView({ parent: $('ed'), state: EditorState.create({ doc: text, extensions: [
+    rendered, keys.orgKeys, vim({ status: true }), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
+    keymap.of([...searchKeymap, ...defaultKeymap]),
+    EditorView.contentAttributes.of({ 'aria-label': 'Org notes', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
+    EditorView.updateListener.of(u => {
+      for (const tr of u.transactions) { if (tr.docChanged) keys.followEdits(p => tr.changes.mapPos(p)); sync.local(tr); }
+      if (u.docChanged || u.selectionSet || u.transactions.length) { keys.corner(); keep(); }
+    }),
+  ] }) });
+  if (!ready) { ready = true; keys.userKeys(); }
+  // A finished normal-mode command ends its undo step.
+  const cm = getCM(app.view) as unknown as { on(e: string, f: (x: unknown) => void): void };
+  const cut = () => queueMicrotask(() => { if (!keys.inInsert()) app.view.dispatch({ annotations: isolateHistory.of('full') }); });
+  cm.on('vim-command-done', cut); cm.on('vim-mode-change', () => { cut(); keys.corner(); });
+  const was = host.getState() as Kept | undefined;
+  if (was && was.lines === app.view.state.doc.lines && m.line === undefined) { keys.restoreFolds(was.folds); keys.reveal(was.line); } else { keys.startup(); if (m.line) keys.reveal(m.line); }
+  if (document.hasFocus()) app.view.focus();
+}
+let ready = false;
+
+window.addEventListener('message', ({ data: m }) => {
+  if (m.type === 'open') return open(m);
+  if (!app.view) return;
+  switch (m.type) {
+    case 'ack': sync.ack(m.seq); keys.sendWaiting(); break;
+    case 'retry': sync.retry(); break;
+    case 'change': sync.receive(m.seq, m.changes as Wire[], m.undoable); keys.sendWaiting(); break;
+    case 'reset': sync.reset(m.seq, m.text); say(m.why); keys.sendWaiting(); break;
+    case 'settings': app.config = m.config; look(m.settings); app.view.dispatch({ effects: reread.of(null) }); break;
+    case 'run': attempt(() => keys.run[m.id]?.(m.arg)); break;
+    case 'reveal': keys.reveal(m.line); break;
+    case 'headlines': keys.pickHeadline(m.items); break;
+    case 'clipboard': keys.clipboard(m.text); break;
+    case 'say': say(m.text); break;
+    case 'flush': keys.toHost(() => app.post({ type: 'flushed', id: m.id })); break;
+  }
+});
+// Keys dealt with here must not reach VS Code's own shortcuts as well. Neither do plain letters, which are only text.
+window.addEventListener('keydown', e => { if (e.defaultPrevented || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) e.stopImmediatePropagation(); });
+document.addEventListener('keydown', e => { if (e.defaultPrevented || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) e.stopPropagation(); });
+window.addEventListener('focus', () => { app.post({ type: 'focus' }); if (app.view && $('ask').hidden && !document.activeElement?.closest('.cm-panels')) app.view.focus(); });
+(globalThis as unknown as { orgTest: unknown }).orgTest = { app, keys, line: cursorLine };
+app.post({ type: 'ready' });

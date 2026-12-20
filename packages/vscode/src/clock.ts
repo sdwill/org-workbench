@@ -91,8 +91,7 @@ export class Clocks implements vscode.Disposable {
     return text;
   }
 
-  async in(editor: vscode.TextEditor, at = editor.selection.active.line): Promise<void> {
-    const d = editor.document;
+  async in(d: vscode.TextDocument, at: number): Promise<void> {
     const h = this.files.parse(d).needHeading(at);
     const running = (await this.find())[0];
     const own = this.files.parse(d).clocks(h).some(c => !c.end);
@@ -138,12 +137,14 @@ export class Clocks implements vscode.Disposable {
     say('No clock is running. This is the last clocked task');
     await this.reveal(last.file.path, last.heading.line);
   }
+  /** Set by the extension: shows a line in the rendered view if that is where the file should open. */
+  rendered: (file: string, line: number) => Promise<boolean> = async () => false;
   private show(r: Running) { return this.reveal(r.file.path, r.heading.line); }
-  private async reveal(file: string, line: number): Promise<vscode.TextEditor> {
+  private async reveal(file: string, line: number): Promise<void> {
+    if (await this.rendered(file, line)) return;
     const e = await vscode.window.showTextDocument(vscode.Uri.file(file), { selection: new vscode.Range(line, 0, line, 0) });
     await vscode.commands.executeCommand('editor.unfold', { selectionLines: [line], direction: 'up', levels: 20 });
     e.revealRange(new vscode.Range(line, 0, line, 0), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
-    return e;
   }
   private async last() {
     let best: { file: OrgFile; heading: Heading; at: Date } | undefined;

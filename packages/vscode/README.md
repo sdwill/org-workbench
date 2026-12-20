@@ -1,7 +1,7 @@
 # Org Workbench
 
-Org-mode for VS Code with Doom Emacs keys. Stage 1 covers clocking, clock tables, TODO states,
-timestamps, scheduling, folding and outline editing. There is no server, and Emacs isn't needed.
+Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps, scheduling,
+folding and outline editing, as plain text or as rendered notes. There is no server, and Emacs isn't needed.
 
 ## Install
 
@@ -10,6 +10,23 @@ timestamps, scheduling, folding and outline editing. There is no server, and Ema
 3. Run **Org: Open Org Settings File** from the Command Palette. It creates `~/.config/orgmode/orgmode.jsonc`
    with settings carried over from the Doom config. Move the file into your dotfiles and link it, or point `org.settingsFile` at it.
 4. Accept the offer to turn on `vim.foldfix`. Without it, `j` opens folded headings instead of stepping over them.
+
+## Rendered notes
+
+`SPC m v`, or the button at the top right, switches a file between its text and a rendered page that you edit in place.
+Both work on the same file, and the file stays plain org text. **Org: Open Org Files Rendered by Default** makes the page the normal view.
+
+Headings, emphasis, links, dates, checkboxes, tags and TODO states are drawn in place. Put the cursor on one to see and edit its text.
+Drawers, tables and clock tables are drawn whole, and the cursor stands on them as if they were one line. `RET` or `Tab` opens
+the text, and it closes again when the cursor leaves. `SPC m c R` adds a clock table and `C-c C-c` updates it, as in the text view;
+what you see is what the file holds, so a table never changes by itself.
+
+All the keys below work here too, and so do `za`, `zo`, `zc`, `zM`, `zR`, `gx` (open a link; or Cmd+click), `gt`, `gT`, `C-w h/j/k/l`,
+`:w` and `:q`. The page has its own Vim emulator, because VSCodeVim can't work inside it. It uses your `vim.useSystemClipboard` and
+the key changes in `vim.insertModeKeyBindings` and its siblings that have `before` and `after`. Others are left out, and so are
+features of other editor extensions. `u` takes back what was done in the page, not what was done earlier in the text view.
+
+Font, size and width: `org.rendered.fontFamily`, `org.rendered.fontSize`, `org.rendered.width`. Colours come from your theme.
 
 ## Keys
 
@@ -72,6 +89,7 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `S-down` | Decrease the Date Part at the Cursor |
 | `Tab` | Fold or Unfold Here |
 | `S-Tab` | Fold or Unfold the Whole File |
+| `SPC m v` | Switch Between Rendered Notes and Text |
 | `SPC m ?` | Show Keys |
 | `Cmd-r` (Mac) | Jump to a headline in this file |
 | `Cmd-S-R` (Mac) | Jump to a headline in the open folder |

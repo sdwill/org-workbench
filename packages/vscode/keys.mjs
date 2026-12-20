@@ -64,6 +64,8 @@ export const commands = [
   ['org.down', 'Decrease the Date Part at the Cursor', null, [['shift+down', "org.onTimestamp && vim.mode == 'Normal'"]]],
   ['org.cycle', 'Fold or Unfold Here', null, [['tab', "org.onFold && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
   ['org.globalCycle', 'Fold or Unfold the Whole File', null, [['shift+tab', "vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
+  ['org.toggleRendered', 'Switch Between Rendered Notes and Text', 'm v'],
+  ['org.renderedByDefault', 'Open Org Files Rendered by Default (On or Off)', null],
   ['org.openSettings', 'Open Org Settings File', null],
   ['org.diagnostics', 'Copy Version and Settings for a Bug Report', null],
   ['org.showKeys', 'Show Keys', 'm shift+/'],

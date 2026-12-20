@@ -24,9 +24,10 @@ export const orgKeys = commands.map(([command, title, spc, keys]) => ({
   command, title, keys: [spc && nice('space ' + spc), ...(keys ?? []).map(k => nice(k[0]))].filter(Boolean).join('   '),
 })).filter(k => k.keys).map(k => (k.command === 'org.todo' ? { ...k, keys: 'SPC m t + state key   ' + k.keys } : k));
 
+const PAGE = "activeCustomEditorId == 'org.rendered'";
 const manifest = {
-  name: 'org-workbench', displayName: 'Org Workbench', version: '0.3.2', publisher: 'scott-local',
-  description: 'Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps and folding.',
+  name: 'org-workbench', displayName: 'Org Workbench', version: '0.4.0', publisher: 'scott-local',
+  description: 'Org-mode for VS Code with Doom Emacs keys: rendered notes, clocking, clock tables, TODO states, timestamps and folding.',
   license: 'SEE LICENSE IN LICENSE.txt', private: true,
   engines: { vscode: '^1.90.0' }, categories: ['Programming Languages', 'Other'],
   main: './dist/extension.js', activationEvents: ['onStartupFinished'],
@@ -51,6 +52,9 @@ const manifest = {
       'org.settingsFile': { type: 'string', default: '~/.config/orgmode/orgmode.jsonc', scope: 'machine-overridable', markdownDescription: 'File with your org settings: TODO states, agenda files, logging and clocking. Keep it in your dotfiles. Run **Org: Open Org Settings File** to create it.' },
       'org.leaderKeys': { type: 'boolean', default: true, description: 'Use Space as the Doom leader key in org files (Vim normal mode).' },
       'org.indent': { type: 'boolean', default: true, description: 'Indent text on screen to match its heading, like org-indent-mode. The file is not changed.' },
+      'org.rendered.fontFamily': { type: 'string', default: '', description: 'Font for rendered notes. Leave it empty for Archivo, which comes with the extension. Code and raw org text use your editor font.' },
+      'org.rendered.fontSize': { type: 'number', default: 17, minimum: 8, maximum: 40, description: 'Size of the text in rendered notes, in pixels.' },
+      'org.rendered.width': { type: 'number', default: 860, minimum: 300, description: 'Widest that lines get in rendered notes, in pixels.' },
       'org.prettyBullets': { type: 'boolean', default: true, description: 'Show headline stars as bullets, like org-bullets.' },
     } },
     // VS Code's GPU renderer ("on" since some 2026 release means @vscode/editor-view) leaves out bullets, margins and
@@ -60,8 +64,13 @@ const manifest = {
     configurationDefaults: { '[org]': {
       'editor.semanticHighlighting.enabled': true, 'editor.wordWrap': 'on', 'editor.wrappingIndent': 'same', 'editor.scrollbar.verticalScrollbarSize': 80, 'editor.scrollbar.verticalSliderSize': 14, 'editor.occurrencesHighlight': 'off', 'editor.selectionHighlight': false, 'editor.stickyScroll.enabled': false, 'editor.overviewRulerBorder': false, 'editor.hideCursorInOverviewRuler': true, 'editor.experimentalGpuAcceleration': 'off', 'editor.minimap.enabled': false, 'editor.guides.indentation': false, 'editor.foldingMaximumRegions': 50000, 'editor.quickSuggestions': { other: 'off', comments: 'off', strings: 'off' },
       'editor.wordBasedSuggestions': 'off', 'editor.bracketPairColorization.enabled': false, 'editor.autoClosingBrackets': 'never', 'editor.insertSpaces': true, 'editor.tabSize': 2, 'editor.detectIndentation': false } },
-    commands: commands.map(([command, title]) => ({ command, title, category: 'Org' })),
-    menus: { commandPalette: commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys|diagnostics)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: 'editorLangId == org' })) },
+    customEditors: [{ viewType: 'org.rendered', displayName: 'Rendered Org Notes', priority: 'option', selector: [{ filenamePattern: '*.org' }, { filenamePattern: '*.org_archive' }] }],
+    commands: [...commands.map(([command, title]) => ({ command, title, category: 'Org' })),
+      { command: 'org.openRendered', title: 'Show Rendered Notes', category: 'Org', icon: '$(open-preview)' }, { command: 'org.openText', title: 'Show Org Text', category: 'Org', icon: '$(file-code)' }],
+    menus: {
+      commandPalette: [...commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys|diagnostics|renderedByDefault)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: `editorLangId == org || ${PAGE}` })), ...['org.openRendered', 'org.openText'].map(command => ({ command, when: 'false' }))],
+      'editor/title': [{ command: 'org.openRendered', when: `editorLangId == org && !isInDiffEditor && !${PAGE}`, group: 'navigation@3' }, { command: 'org.openText', when: PAGE, group: 'navigation@3' }],
+    },
     keybindings: [...spaces, ...pickers.map(([key, , command]) => ({ key, command, when: `${ORG} && isMac` })), ...folded, ...direct],
   },
 };

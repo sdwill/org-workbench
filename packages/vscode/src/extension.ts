@@ -1,19 +1,22 @@
 import * as vscode from 'vscode';
-import * as path from 'node:path';
 import * as core from '../../core/src';
 import { Clocks, say } from './clock';
 import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
 import { Bullets, Tokens } from './looks';
-import { expand, Settings } from './settings';
+import { Rendered } from './rendered';
+import { Settings } from './settings';
 import { Headlines } from './symbols';
+import { newTable, tableLines, updateTable } from './tables';
 
 export function activate(context: vscode.ExtensionContext) {
   const settings = new Settings(context.asAbsolutePath('media/orgmode.jsonc'));
   const files = new Files(settings);
   const clocks = new Clocks(files, settings, context.globalState);
   const folding = new Folding(files, settings);
-  context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets(files), new Headlines(files));
+  context.subscriptions.push(settings, clocks, folding, new Tokens(files, settings), new Bullets(files));
+  const headlines = new Headlines(files);
+  context.subscriptions.push(headlines);
 
   const command = (id: string, f: (...args: never[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(id, async (...args: never[]) => {
     vimState.inserting = !!(args[0] as { insert?: boolean } | undefined)?.insert;
@@ -24,59 +27,42 @@ export function activate(context: vscode.ExtensionContext) {
   /** A command on the active org editor. */
   const edit = (id: string, f: (e: vscode.TextEditor, doc: core.Doc, line: number, arg: never) => unknown) => command(id, (arg: never) => {
     const e = vscode.window.activeTextEditor;
+    if (rendered.active) { rendered.active.post({ type: 'run', id, arg }); return; } // the page does it itself
     if (!e || !isOrg(e.document)) throw new core.OrgError('Open an org file first');
     return f(e, files.parse(e.document), e.selection.active.line, arg);
   });
   const put = (e: vscode.TextEditor, edits: core.Edit[], version = e.document.version, to?: core.Pos, vimKey?: string) => apply(e.document, version, edits, to, vimKey);
 
   // ---- Clock -----------------------------------------------------------
-  edit('org.clockIn', e => clocks.in(e));
-  command('org.clockOut', () => clocks.out());
-  command('org.clockCancel', () => clocks.cancel());
-  command('org.clockGoto', () => clocks.goto());
-  command('org.clockInLast', () => clocks.inLast());
-  command('org.clockToggleLast', () => clocks.toggle());
+  const clockCommands: Record<string, () => Promise<void>> = { 'org.clockOut': () => clocks.out(), 'org.clockCancel': () => clocks.cancel(), 'org.clockGoto': () => clocks.goto(), 'org.clockInLast': () => clocks.inLast(), 'org.clockToggleLast': () => clocks.toggle() };
+  edit('org.clockIn', (e, _doc, line) => clocks.in(e.document, line));
+  for (const [id, f] of Object.entries(clockCommands)) command(id, async () => { await rendered.flush(); await f(); });
 
   // ---- Clock tables ----------------------------------------------------
-  const refreshTable = async (e: vscode.TextEditor, line: number) => {
-    const version = e.document.version;
-    const doc = files.parse(e.document);
-    const block = core.dynamicBlockAt(doc.lines, line);
-    const here = e.document.uri.fsPath;
-    const source = (f: { path: string; doc: core.Doc }) => ({ name: path.basename(f.path), path: f.path, doc: f.doc });
-    const agenda = block && /:scope\s+agenda\b/.test(block.params) ? (await files.agenda()).map(source) : [];
-    if (block && /:scope\s+agenda\b/.test(block.params) && !agenda.length) throw new core.OrgError('No agenda files are set. Add them to "agendaFiles" in the Org settings file');
-    const named = new Map<string, core.TableSource>();
-    for (const m of (block && /:scope\s+'?\(([^)]*)\)/.exec(block.params)?.[1].matchAll(/"([^"]+)"/g)) || []) {
-      const f = await files.read(path.resolve(path.dirname(here), expand(m[1])));
-      if (!f) throw new core.OrgError(`There's no file "${m[1]}" in ${path.dirname(path.resolve(path.dirname(here), expand(m[1])))}`);
-      named.set(m[1], source(f));
-    }
-    const { edits } = core.updateBlock({
-      doc, now: new Date(), name: path.basename(here), path: here, agenda: () => agenda,
-      open: p => { const f = named.get(p); if (!f) throw new core.OrgError(`Can't read "${p}"`); return f; },
-    }, line);
-    await put(e, edits, version);
-  };
-  edit('org.clockTable', async (e, doc, line) => {
-    if (core.dynamicBlockAt(doc.lines, line)) return refreshTable(e, line);
-    const text = core.newClockTable(settings.config.clockTable);
-    const empty = !doc.lines[line].trim();
-    const at = empty ? line : line + 1;
-    await put(e, [empty ? { start: { line, ch: 0 }, end: { line, ch: doc.lines[line].length }, text: text.join('\n') }
-      : { start: { line, ch: doc.lines[line].length }, end: { line, ch: doc.lines[line].length }, text: '\n' + text.join('\n') }], e.document.version, { line: at, ch: 0 });
-    await refreshTable(e, at);
+  const refreshTable = async (d: vscode.TextDocument, line: number) => { const version = d.version; await apply(d, version, await updateTable(files, d, line)); };
+  const addTable = async (d: vscode.TextDocument, line: number) => { const version = d.version, t = await newTable(files, d, line, settings.config.clockTable); await apply(d, version, t.edits, { line: t.line, ch: 0 }); return t.line; };
+  const refreshAll = async (d: vscode.TextDocument) => { const all = tableLines(files, d); for (const line of all) await refreshTable(d, line); return all.length; };
+  edit('org.clockTable', async (e, doc, line) => { await (core.dynamicBlockAt(doc.lines, line) ? refreshTable : addTable)(e.document, line); });
+
+  // ---- The rendered view -----------------------------------------------
+  const rendered: Rendered = new Rendered(context, files, settings, {
+    clock: async (id, d, line) => { vimState.inserting = true; await (id === 'org.clockIn' ? clocks.in(d, line) : clockCommands[id]()); },
+    table: async (what, d, line) => { vimState.inserting = true; if (what === 'insert') return addTable(d, line); if (what === 'all') return refreshAll(d); await refreshTable(d, line); return undefined; },
+    headlines: () => headlines.all(),
   });
-  edit('org.updateTables', async (e, doc) => {
-    const starts = doc.blocks().filter(b => b.name === 'clocktable').map(b => b.start).reverse();
-    for (const line of starts) await refreshTable(e, line);
-    say(starts.length === 1 ? '1 clock table updated' : `${starts.length} clock tables updated`);
-  });
+  context.subscriptions.push(rendered);
+  clocks.rendered = (file, line) => rendered.reveal(file, line);
+  command('org.toggleRendered', () => rendered.toggle());
+  command('org.openRendered', () => rendered.toggle());
+  command('org.openText', () => rendered.toggle());
+  command('org.renderedByDefault', () => rendered.toggleDefault());
+
+  edit('org.updateTables', async e => { const n = await refreshAll(e.document); say(n === 1 ? '1 clock table updated' : `${n} clock tables updated`); });
 
   // ---- C-c C-c ---------------------------------------------------------
   edit('org.ctrlCCtrlC', async (e, doc, line) => {
     const text = doc.lines[line];
-    if (core.dynamicBlockAt(doc.lines, line)) { await refreshTable(e, line); say('Clock table updated'); return; }
+    if (core.dynamicBlockAt(doc.lines, line)) { await refreshTable(e.document, line); say('Clock table updated'); return; }
     if (/^[ \t]*CLOCK:/.test(text)) { await replaceLine(e, line, core.resumLine(text)); return; }
     if (core.isCheckbox(text)) return put(e, core.toggleCheckbox(doc, line));
     if (core.isTable(text)) return put(e, core.alignTable(doc.lines, line));
@@ -333,6 +319,6 @@ export function activate(context: vscode.ExtensionContext) {
   };
   if (isOrg(vscode.window.activeTextEditor?.document)) void firstRun();
 
-  return { files, clocks, settings }; // used by the tests
+  return { files, clocks, settings, rendered }; // used by the tests
 }
 export function deactivate() {}

@@ -1,3 +1,5 @@
 src/**
+webview/**
 *.mjs
+*.d.mts
 tsconfig.json
