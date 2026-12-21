@@ -17,8 +17,8 @@ interface Data {
   cells: { day: string; sums: number[]; due: { title: string; kind: string; file: number; done: boolean }[] }[];
 }
 /** The agenda has two pages: the tasks, and the calendar (clocked time and the month). */
-interface Kept { span: 'day' | 'weekdays' | 'week'; by: 'group' | 'file'; month: boolean; report: boolean; view: 'tasks' | 'calendar' }
-const S: Kept & { day: string; shown: string; sel: number } = { span: 'day', by: 'group', month: true, report: true, view: 'tasks', ...(host.getState() as Partial<Kept> | undefined ?? {}), day: '', shown: '', sel: -1 };
+interface Kept { span: 'day' | 'weekdays' | 'week'; by: 'group' | 'file'; month: boolean; report: boolean; view: 'tasks' | 'calendar'; resolve: boolean }
+const S: Kept & { day: string; shown: string; sel: number } = { span: 'day', by: 'group', month: true, report: true, view: 'tasks', resolve: false, ...(host.getState() as Partial<Kept> | undefined ?? {}), day: '', shown: '', sel: -1 };
 const isSet = !!host.getState(); if ((S.span as string) === '3days') S.span = 'weekdays'; // kept from before the weekdays replaced the three days
 let D: Data | undefined, dragging = false, late: Data | undefined;
 /** The time of day (minutes) at the top of the day grid; undefined until worked out for the days shown. */
@@ -34,7 +34,7 @@ const short = (key: string) => words(key, { weekday: 'short', day: 'numeric', mo
 const colour = (file: number) => `--c:var(--a${file % 6 + 1})`;
 const gap = (a: string, b: string) => Math.round((dayStart(b) - dayStart(a)) / 1440);
 
-function keep() { host.setState({ span: S.span, by: S.by, month: S.month, report: S.report, view: S.view } satisfies Kept); }
+function keep() { host.setState({ span: S.span, by: S.by, month: S.month, report: S.report, view: S.view, resolve: S.resolve } satisfies Kept); }
 function get() { keep(); app.post({ type: 'get', span: S.span, day: S.day, month: S.shown }); }
 let lastDay = ''; // the date J goes to: the one last focused in the month, or the day last shown
 function go(day: string) { S.day = day; lastDay = day; S.shown = day.slice(0, 7); get(); }
@@ -59,22 +59,38 @@ function lay<T extends Piece>(all: T[]): T[] {
   close(); return all;
 }
 const LEAST = 15; // minutes that a block is drawn high at least
-type Shown = Piece & { c?: number; i?: org.AgendaItem; x?: number };
+type Shown = Piece & { c?: number; i?: org.AgendaItem; x?: number; gap?: boolean };
+/**
+ * Clock resolution (c r): the stretches of a day that no entry covers, from the first entry that starts that day to the end of
+ * the last one. An entry still running ends now. What runs on from the night before covers time but doesn't start the day.
+ */
+function gapsOf(s: number) {
+  const e = s + 1440, first = Math.min(...blocks.filter(b => b.a >= s && b.a < e).map(b => b.a)), out: { from: number; to: number }[] = [];
+  if (first === Infinity) return out;
+  let end = first;
+  for (const [a, z] of blocks.filter(b => b.a < e && b.z > s).map(b => [Math.max(b.a, s), Math.min(b.z, e)]).sort((x, y) => x[0] - y[0])) { if (a > end) out.push({ from: end, to: a }); end = Math.max(end, z); }
+  return out;
+}
+const gapText = (g: { from: number; to: number }) => `Nothing clocked from ${face(g.from)} to ${face(g.to)}, ${hours(g.to - g.from)}`;
 let blocks: (Entry & { a: number; z: number })[] = [];
 function grid() {
   const d = D!, box = $('grid'), now = wall(Date.now());
   blocks = d.clocks.map(c => ({ ...c, a: wall(c.start), z: c.end === undefined ? now : wall(c.end) }));
   const cols = `grid-template-columns:repeat(${d.days.length},minmax(0,1fr))`;
   const head = d.days.map(k => {
-    const s = dayStart(k), min = blocks.reduce((n, b) => n + Math.max(0, Math.min(b.z, s + 1440) - Math.max(b.a, s)), 0);
-    return `<div class="dh${k === d.today ? ' now' : ''}"><div>${d.days.length > 1 ? `<button data-day="${k}">${words(k, { weekday: 'short', day: 'numeric' }).replace(',', '')}</button>` : 'Clocked'} <span class="num soft">${min || d.days.length === 1 ? hours(min) : ''}</span></div></div>`;
+    const s = dayStart(k), min = blocks.reduce((n, b) => n + Math.max(0, Math.min(b.z, s + 1440) - Math.max(b.a, s)), 0), gaps = S.resolve ? gapsOf(s) : [];
+    const missing = gaps.length ? ` <span class="gaps num" title="Not clocked between the first entry and the last">${gaps.length === 1 ? '1 gap' : `${gaps.length} gaps`}, ${hours(gaps.reduce((n, g) => n + g.to - g.from, 0))}</span>` : '';
+    return `<div class="dh${k === d.today ? ' now' : ''}"><div>${d.days.length > 1 ? `<button data-day="${k}">${words(k, { weekday: 'short', day: 'numeric' }).replace(',', '')}</button>` : 'Clocked'} <span class="num soft">${min || d.days.length === 1 ? hours(min) : ''}</span>${missing}</div></div>`;
   }).join('');
   const body = d.days.map((k, n) => {
     const s = dayStart(k), e = s + 1440, all: Shown[] = [];
     blocks.forEach((b, c) => { if (b.a < e && (b.z > s || b.a >= s)) all.push({ c, from: Math.max(b.a, s), to: Math.max(Math.min(b.z, e), Math.max(b.a, s) + LEAST) }); });
     d.fixed.forEach((i, x) => { if (i.day === k && i.start !== undefined) all.push({ i, x, from: s + i.start, to: s + Math.max(i.end ?? i.start + 30, i.start + LEAST) }); });
+    if (S.resolve) for (const g of gapsOf(s)) all.push({ ...g, gap: true });
     return `<div class="day" data-n="${n}">${lay(all).map(p => {
       const side = `left:calc(${(p.lane! / p.lanes!) * 100}% + 1px);width:calc(${100 / p.lanes!}% - 3px);`;
+      // As high as it really is, however short: a minute or two is what there is most to find.
+      if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" title="${gapText(p)}" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
       if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
       const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
     }).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
@@ -135,19 +151,20 @@ function page() { const p = $('page'); p.classList.toggle('tasks', S.view === 't
 function draw() {
   if (!D) return; page();
   // What had the focus gets it back once drawn again: a block, a deadline or a date in the month.
-  const f = document.activeElement as HTMLElement | null, b = f?.dataset.c !== undefined ? blocks[+f.dataset.c] : undefined, plan = f?.dataset.at, day = f?.closest('#month') ? f.dataset.day : undefined;
+  const f = document.activeElement as HTMLElement | null, b = f?.dataset.c !== undefined ? blocks[+f.dataset.c] : undefined, plan = f?.dataset.at, gap = f?.dataset.g, day = f?.closest('#month') ? f.dataset.day : undefined;
   top(); grid(); list(); month();
   if (b) { const k = blocks.findIndex(x => x.file === b.file && x.line === b.line); $('grid').querySelector<HTMLElement>(`[data-c="${k}"]`)?.focus({ preventScroll: true }); }
   else if (plan) $('grid').querySelector<HTMLElement>(`.plan[data-at="${plan}"]`)?.focus({ preventScroll: true });
+  else if (gap) $('grid').querySelector<HTMLElement>(`.gap[data-g="${gap}"]`)?.focus({ preventScroll: true });
   else if (wantDay) { into(cell(wantDay)); wantDay = ''; } else if (day) cell(day)?.focus({ preventScroll: true });
   if (document.hasFocus() && $('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus();
 }
 
 // ---- Moving around the calendar with h j k l ----
-const pieces = () => [...$('grid').querySelectorAll<HTMLElement>('.ev, .plan')].filter(e => !e.hidden);
+const pieces = () => [...$('grid').querySelectorAll<HTMLElement>('.ev, .plan, .gap')].filter(e => !e.hidden);
 const cell = (day: string) => $('month').querySelector<HTMLElement>(`.cal [data-day="${day}"]`);
 const onCell = () => !!(document.activeElement as HTMLElement | null)?.closest?.('#month .cal [data-day]');
-const onPiece = () => { const e = document.activeElement as HTMLElement | null; return S.view === 'calendar' && e?.matches?.('#grid .ev, #grid .plan') ? e : undefined; };
+const onPiece = () => { const e = document.activeElement as HTMLElement | null; return S.view === 'calendar' && e?.matches?.('#grid .ev, #grid .plan, #grid .gap') ? e : undefined; };
 let wantDay = ''; // a date in another month, to be focused once that month is drawn
 function into(e: HTMLElement | null | undefined) { if (!e) return false; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); corner(); return true; }
 /** J: the date last focused in the month, or the day shown; another month is drawn first if need be. */
@@ -173,7 +190,7 @@ function vertical(down: boolean) {
   if (down) { if (k + 1 < all.length) into(all[k + 1]); } else if (k > 0) into(all[k - 1]); else if (k === 0) { app.focus(); corner(); }
 }
 /** The heading of a block or deadline. */
-function placeOf(e: HTMLElement) { if (e.dataset.c !== undefined) { const b = blocks[+e.dataset.c]; return at(b.file, b.heading, b.head); } const i = D!.fixed[+e.dataset.p!]; return at(i.file, i.line, i.text); }
+function placeOf(e: HTMLElement) { if (e.dataset.g !== undefined) throw new org.OrgError('Nothing is clocked here: move the entry before or after it'); if (e.dataset.c !== undefined) { const b = blocks[+e.dataset.c]; return at(b.file, b.heading, b.head); } const i = D!.fixed[+e.dataset.p!]; return at(i.file, i.line, i.text); }
 
 // ---- Moving clock entries ----
 const closeTo = (n: number) => { const s = app.config.agenda.snap; return Math.round(n / s) * s; };
@@ -223,6 +240,13 @@ const plan = (what: 'SCHEDULED' | 'DEADLINE', verb: string) => () => { const i =
 const shiftDay = (by: number) => () => { const i = need(); if (i.kind !== 'deadline' && i.kind !== 'scheduled') throw new org.OrgError('Open the note to change this date'); app.post({ type: 'shift', at: at(i.file, i.line, i.text), what: i.kind === 'deadline' ? 'DEADLINE' : 'SCHEDULED', by }); };
 const vscode = (command: string, args?: unknown) => app.post({ type: 'command', command, args });
 const span = (s: Kept['span']) => () => { S.span = s; topAt = undefined; get(); };
+/** c r: the gaps in the clocked time, shown or hidden; on the tasks page it goes to the calendar. */
+function resolve() {
+  S.resolve = S.view === 'tasks' || !S.resolve; S.view = 'calendar'; keep(); draw(); corner();
+  if (!S.resolve) return say('Clock resolution off');
+  const gaps = D!.days.flatMap(k => gapsOf(dayStart(k))), min = gaps.reduce((n, g) => n + g.to - g.from, 0);
+  say(gaps.length ? `${gaps.length === 1 ? '1 gap' : `${gaps.length} gaps`} in the clocked time, ${hours(min)} in all. c r hides them` : 'No gaps in the clocked time');
+}
 const run: Record<string, () => void> = {
   next: () => S.view === 'calendar' ? vertical(true) : select(S.sel + 1), previous: () => S.view === 'calendar' ? vertical(false) : select(S.sel < 0 ? 0 : S.sel - 1), first: () => select(0), last: () => select(flat.length - 1),
   open: () => { const e = onPiece(); if (e) openClock(e); else open(false); }, beside: () => { const e = onPiece(); if (e) openClock(e, true); else open(true); },
@@ -230,7 +254,7 @@ const run: Record<string, () => void> = {
   left: () => S.view === 'calendar' && onCell() ? inMonth(-1) : step(-1), right: () => S.view === 'calendar' && onCell() ? inMonth(1) : step(1),
   todo, earlier: shiftDay(-1), later: shiftDay(1), schedule: plan('SCHEDULED', 'Schedule'), deadline: plan('DEADLINE', 'Deadline'),
   clockIn: () => { const e = onPiece(); if (e) return app.post({ type: 'clockIn', at: placeOf(e) }); const i = need(); app.post({ type: 'clockIn', at: at(i.file, i.line, i.text) }); }, clockOut: () => vscode('org.clockOut'), clockGoto: () => vscode('org.clockGoto'), clockCancel: () => vscode('org.clockCancel'), clockToggle: () => vscode('org.clockToggleLast'),
-  undo: () => app.post({ type: 'undo' }), today: () => { topAt = undefined; go(D!.today); }, back: () => step(-1), forward: () => step(1),
+  resolve, undo: () => app.post({ type: 'undo' }), today: () => { topAt = undefined; go(D!.today); }, back: () => step(-1), forward: () => step(1),
   date: () => askDate('Go to a date', org.fromDate(org.dayOf(S.day), true, false), false, t => { if (t) go(org.dayKey(org.toDate(t))); }),
   view: () => { S.view = S.view === 'tasks' ? 'calendar' : 'tasks'; keep(); draw(); corner(); },
   day: span('day'), weekdays: span('weekdays'), week: span('week'), month: () => { S.month = !S.month; keep(); month(); }, report: () => { S.report = !S.report; keep(); list(); }, by: () => { S.by = S.by === 'group' ? 'file' : 'group'; keep(); top(); list(); },
@@ -248,7 +272,7 @@ for (const [key, char] of letters) bind(`space m t ${key}`, char, () => { const 
 for (const [k, title, id, args] of general) if (id !== 'vim.remap' && id !== 'workbench.action.files.save') { bind(`space ${k}`, title, () => vscode(id, args)); }
 for (const [k, title, id, args] of windowKeys) bind(`ctrl+w ${k}`, title, () => vscode(id, args));
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
-const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : S.view === 'calendar' ? (onPiece() ? 'Enter opens, Tab opens beside, I clocks in, J goes to the month' : onCell() ? 'h j k l move, Enter shows the day, K goes back up' : 'j goes through the day, J to the month, h and l change the day') : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
+const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : S.view === 'calendar' ? (onPiece()?.dataset.g !== undefined ? 'Nothing is clocked here; j and k go on' : onPiece() ? 'Enter opens, Tab opens beside, I clocks in, J goes to the month' : onCell() ? 'h j k l move, Enter shows the day, K goes back up' : 'j goes through the day, J to the month, h and l change the day') : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
 const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', f: 'file', b: 'buffer', w: 'window' };
 function setPending(keys: string[]) {
   pending = keys; clearTimeout(hintTimer); $('hint').hidden = true; corner(); if (!keys.length) return;
@@ -259,6 +283,7 @@ document.addEventListener('keydown', e => {
   const used = () => { e.preventDefault(); e.stopPropagation(); };
   if (!pending.length) {
     if (el.classList?.contains('ev') || el.classList?.contains('plan')) { if (k === 'enter' || k === 'tab') { used(); return openClock(el, k === 'tab'); } if (el.classList.contains('ev') && ['up', 'down', 'shift+up', 'shift+down'].includes(k)) { used(); return nudge(el, k.endsWith('up'), k.startsWith('shift')); } if (k === 'escape') { used(); app.focus(); return corner(); } }
+    if (el.classList?.contains('gap') && k === 'escape') { used(); app.focus(); return corner(); }
     if ((k === 'escape' || k === 'enter') && onCell()) { used(); if (k === 'enter') { topAt = undefined; go(el.dataset.day!); } app.focus(); return corner(); }
     if (el.tagName === 'BUTTON' && (k === 'enter' || k === 'space')) return;
     if (k === 'down' || k === 'up') { used(); return run[k === 'down' ? 'next' : 'previous'](); }
@@ -295,7 +320,7 @@ window.addEventListener('message', ({ data: m }) => {
     case 'say': say(m.text); break;
   }
 });
-document.addEventListener('focusin', () => { if (onCell()) lastDay = (document.activeElement as HTMLElement).dataset.day!; const e = onPiece(); if (e) lastPiece = e.dataset.c !== undefined ? `.ev[data-c="${e.dataset.c}"]` : `.plan[data-at="${e.dataset.at}"]`; if (!pending.length) corner(); });
+document.addEventListener('focusin', () => { if (onCell()) lastDay = (document.activeElement as HTMLElement).dataset.day!; const e = onPiece(); if (e) lastPiece = e.dataset.c !== undefined ? `.ev[data-c="${e.dataset.c}"]` : e.dataset.g !== undefined ? `.gap[data-g="${e.dataset.g}"]` : `.plan[data-at="${e.dataset.at}"]`; if (!pending.length) corner(); });
 window.addEventListener('focus', () => { if ($('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus(); });
 setInterval(() => { if (!D || dragging || document.hidden) return; if (org.dayKey(new Date()) !== D.today) return S.day === D.today ? go(org.dayKey(new Date())) : get(); if (D.running) draw(); else { const l = $('grid').querySelector<HTMLElement>('.nowl'); if (l) l.style.top = `calc(${(wall(Date.now()) % 1440) / 60}*var(--hour))`; } }, 30_000);
 (globalThis as unknown as { agendaTest: unknown }).agendaTest = { S, run, get D() { return D; }, get flat() { return flat; } };

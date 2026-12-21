@@ -14,7 +14,11 @@
 
 * Next
 ** Agenda
-*** FEATURE Clock resolution mode
+*** WIP Clock resolution mode
+:LOGBOOK:
+- [2026-12-21 Mon 16:52] State "WIP" from "FEATURE" \\
+  `c r` on the agenda shows (or hides) red boxes on the day grid for each stretch nothing is clocked to, from the first entry that starts on the day to the end of the last (now, while a clock runs); a gap of a minute shows as a red line. The day's heading says "2 gaps, 0:57". On the tasks page it goes to the calendar. j and k stop on the gaps. The workday is taken from the entries, as there is no setting for working hours; an entry that runs on from the night before doesn't start the day. Checked in headless Chrome with made-up notes.
+:END:
   [2026-12-21 Mon 13:04] Flag missing time blocks between start and end of workday with a red box so that I can adjust start/end times as needed. Trigger with =c r= in agenda mode.
   
 *** FEATURE Clock resolution snapping

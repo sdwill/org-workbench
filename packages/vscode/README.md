@@ -52,6 +52,8 @@ the month. `v v` or the Tasks/Calendar switch at the top goes from one to the ot
   change when it starts or ends. Entries that touch share their edge, so both change; hold Alt to change one. With the arrow keys, a
   focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note. Deadlines with a time are
   drawn with a dashed edge; nothing else that is planned is shown here. The grid opens with the first entry an hour below the top, or as near as a tall grid can scroll.
+- **Clock resolution**, `c r`: each stretch of a day that nothing is clocked to, between the first entry that starts that day and the end of
+  the last one (now, for a running clock), gets a red box, however short, and the day's heading counts them. `j` and `k` stop on them too.
 - **Tasks** in groups: scheduled tasks, deadlines and dates in the text, by org's own rules. Late and coming tasks are listed under today.
 - **A clock report** for the days shown, under the tasks, and **a month** under the day grid, with the hours clocked per day and the
   deadlines. Click a day to go there.
@@ -70,6 +72,7 @@ Each change is an edit of the notes, saved at once if the file had no other unsa
 | `H` `L` | Move its date a day earlier or later |
 | `C-c C-s`, `C-c C-d` | Schedule, set a deadline |
 | `I` `O`, `c g` `c c` `c l` | Clock in, clock out; go to the clock, cancel it, back into the last task |
+| `c r` | Clock resolution: the gaps in the clocked time, shown or hidden |
 | `h` `l`, `.`, `g d` | Earlier, later, today, another date |
 | `v v` | Tasks or calendar |
 | `v d` `v e` `v w` | One day, the weekdays, a week |
