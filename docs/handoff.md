@@ -20,7 +20,7 @@ A VS Code extension that replaces Doom Emacs for org-mode. Scott used Doom almos
 | 0.8.3 | In the rendered page, Tab and S-Tab while typing indent and outdent with spaces, as in the text view, instead of moving the focus out of the page |
 | 0.9 | The rendered page writes dates as `Sun 12/20/26, 20:54`: month/day/two-digit year, always with the year |
 | 0.10 | The rendered page has a vim-airline status line (`webview/status.ts`): mode in the theme's terminal green, blue, yellow or red, file name and `[+]`, pending keys, `line:col`; Vim's `:` and `/` line sits under it |
-| Unreleased | Clock tables in the rendered page show their text as soon as the cursor is on any of their lines; `j`/`k` and `gj`/`gk` stop on them instead of stepping over. The status line's text is centred, and `--status-font`, `--status-size` and `--status-height` set it in `org.css`. Opening a task from the agenda (`RET`, `Tab`) puts the keys in the page it opens |
+| Unreleased | Clock tables in the rendered page show their text as soon as the cursor is on any of their lines; `j`/`k` and `gj`/`gk` stop on them instead of stepping over. `gj`/`gk` also stop on drawers and tables, as `j`/`k` did. The status line's text is centred, and `--status-font`, `--status-size` and `--status-height` set it in `org.css`. Opening a task from the agenda (`RET`, `Tab`) puts the keys in the page it opens |
 
 The feature list, keys and settings are in `packages/vscode/README.md`. How to commit and release is in `CLAUDE.md`: since 0.10.0 a change is a plain commit, and versions are bumped and tagged only at a release.
 

@@ -58,16 +58,19 @@ const onScreen = (pos: any, Pos: any, visual: boolean) => {
   const f = folded().find(f => pos.line > f.start && pos.line <= f.end); if (!f) return new Pos(pos.line, pos.ch);
   const n = lineAt(f.start).length; return new Pos(f.start, Math.max(0, visual ? n : n - 1));
 };
-/** A drawn clock table is one row on screen, so a row move would pass over it. Stop on its first line going down, its last going up: that opens it. */
-const intoClock = (from: any, to: any, Pos: any) => {
+/**
+ * A drawn piece (a drawer, a table, a clock table) is one row on screen, so a row move would pass over it. Stop on it instead:
+ * on a drawer or a table, where Tab or RET opens it; on a clock table's first line going down or its last going up, which opens it.
+ */
+const intoPiece = (from: any, to: any, Pos: any) => {
   const f = app.view.state.field(pieces), down = to.line > from.line;
-  const p = f.all.find(p => p.kind === 'clock' && p.from !== f.open && (down ? from.line < p.start && to.line >= p.start : from.line > p.end && to.line <= p.end));
-  return p && new Pos(down ? p.start : p.end, 0);
+  const p = f.all.find(p => p.from !== f.open && (down ? from.line < p.start && to.line >= p.start : from.line > p.end && to.line <= p.end));
+  return p && new Pos(p.kind === 'clock' && !down ? p.end : p.start, 0);
 };
 vim.defineMotion('moveByDisplayLines', function (this: any, c: any, head: any, args: any, v: any) {
   if (![this.moveByDisplayLines, this.moveByScroll, this.moveByLines, this.moveToColumn, this.moveToEol].includes(v.lastMotion)) v.lastHSPos = c.charCoords(head, 'div').left;
   let cur = onScreen(head, head.constructor, v.visualMode);
-  for (let i = Math.round(args.repeat); i > 0; i--) { const r = c.findPosV(cur, args.forward ? 1 : -1, 'line', v.lastHSPos); if (r.hitSide) break; const k = intoClock(cur, r, head.constructor); if (k) { cur = k; break; } cur = onScreen(r, head.constructor, v.visualMode); }
+  for (let i = Math.round(args.repeat); i > 0; i--) { const r = c.findPosV(cur, args.forward ? 1 : -1, 'line', v.lastHSPos); if (r.hitSide) break; const k = intoPiece(cur, r, head.constructor); if (k) { cur = k; break; } cur = onScreen(r, head.constructor, v.visualMode); }
   if (cur.line !== head.line || cur.ch !== head.ch) v.lastHPos = cur.ch;
   return cur;
 });

@@ -5,11 +5,23 @@
 * FEATURE Global command to open/edit notes
 [2026-12-21 Mon 11:23] So that I can clock in/out, edit notes, etc while working in another workspace and not have to either open a separate VSCode window or add notes folder to current workspace.
 
+* FEATURE Automatic backdating of time stamps
+[2026-12-21 Mon 11:46] 
+- Example: I clock time in a meeting or task but forget to mark it as DONE or ENDED, so when I do it later, the status change timestamp and LAST_REPEAT reflect the current time, not the time I actually stopped. Expectation: the timestamp should be backdated to match the ending timestamp of the most recent clocked time.
+- Example: I'm away from work for a day or more and have to retroactively mark meetings and tasks as skipped/canceled/etc. Expectation: the status change timestamp and LAST_REPEAT (where applicable) should be backdated to the originally-scheduled start time of the meeting.
+- Example: I'm listening to a meeting in the background but working on something else (and therefore clocking time on something else). I mark the meeting as ENDED later on. Expectation: the status change and LAST_REPEAT timestamps should reflect the time the meeting was originally scheduled to end.
+
 * FEATURE Connector for Apple Notes and/or Reminders?
 [2026-12-21 Mon 07:16] Allow org-workbench 
 
-* BUGFIX Cursor skips over drawers
-[2026-12-21 Mon 11:40] Expectation: cursor should 
+* DONE Cursor skips over drawers
+:LOGBOOK:
+- [2026-12-21 Mon 11:53] State "DONE" from "WIP" \\
+  gj/gk now stop on any drawn piece they would cross: on a drawer or a table, where Tab or RET opens it; on a clock table's first or last line, which opens it. Confirmed working by Scott.
+- [2026-12-21 Mon 11:44] State "WIP" from "BUGFIX" \\
+  Cause: j is gj here, which moves by rows on screen, and a drawn drawer (or table) is one block, so the move passes over it. The clock table fix made gj/gk stop at clock tables only; extend it to every piece.
+:END:
+[2026-12-21 Mon 11:40] Expectation: cursor should land on the folded drawer and unfold it on TAB.
 
 * DONE In agenda mode, TAB on agenda item jumps to headline, but cursor loses focus
 :LOGBOOK:
