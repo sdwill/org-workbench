@@ -24,7 +24,8 @@ what you see is what the file holds, so a table never changes by itself.
 
 At the foot of the page is a status line in the manner of vim-airline: the mode, coloured by mode (normal, insert, visual, replace), the file name with `[+]` for
 unsaved changes, the keys of an unfinished command, and the line, column and how far down the file you are. Its colours are your theme's terminal
-colours (`--mode-normal`, `--mode-insert`, `--mode-visual` and `--mode-replace` in the stylesheet), so it changes with the theme.
+colours (`--mode-normal`, `--mode-insert`, `--mode-visual` and `--mode-replace` in the stylesheet), so it changes with the theme;
+`--status-font`, `--status-size` and `--status-height` set its type and height.
 
 All the keys below work here too, and so do `za`, `zo`, `zc`, `zM`, `zR`, `gx` (open a link; or Cmd+click), `gt`, `gT`, `C-w` with `h` `j` `k` `l` `w` `p` `q` `o` (Ctrl can stay down),
 `:w` and `:q`. The page has its own Vim emulator, because VSCodeVim can't work inside it. It uses your `vim.useSystemClipboard` and

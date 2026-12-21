@@ -32,6 +32,15 @@
   /* --a1: var(--vscode-terminal-ansiBlue); */  /* … up to --a6 */
   /* --hour: 45px; */
 
+  /* ---- Status line at the foot of the rendered page ---- */
+  /* --status-font: var(--mono); */      /* or var(--text), or any font on this computer */
+  /* --status-size: 13px; */
+  /* --status-height: 24px; */
+  /* --mode-normal: var(--vscode-terminal-ansiGreen); */  /* also --mode-insert (blue), --mode-visual (yellow), --mode-replace (red) */
+  /* --mode-ink: var(--bg); */           /* the text on the mode's colour */
+  /* --status-b: color-mix(in srgb, var(--ink) 16%, var(--bg)); */  /* behind the file name and "org | 48%" */
+  /* --status-c: color-mix(in srgb, var(--ink) 8%, var(--bg)); */   /* the middle */
+
   /* Also: --c-link, --c-link-text, --c-bold, --c-italic, --c-code, --c-quote, --c-bullet, --c-tag */
 }
 
