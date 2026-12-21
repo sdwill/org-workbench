@@ -49,7 +49,8 @@ settings still work; the stylesheet has the last word.
 the month. `v v` or the Tasks/Calendar switch at the top goes from one to the other.
 
 - **Clocked time** on a day grid, for one day, the weekdays (Monday to Friday) or a week. Drag an entry to move it, also to another day, or drag its edge to
-  change when it starts or ends. Entries that touch share their edge, so both change; hold Alt to change one. With the arrow keys, a
+  change when it starts or ends. Where one entry ends as the next starts, a handle over the seam (a bar on hover) moves both, also when the
+  next is the running clock; with Alt, only the one whose half you grab. A running clock's top edge moves when it started. With the arrow keys, a
   focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note. Deadlines with a time are
   drawn with a dashed edge; nothing else that is planned is shown here. The grid opens with the first entry an hour below the top, or as near as a tall grid can scroll.
 - **Clock resolution**, `c r`: each stretch of a day that nothing is clocked to, between the first entry that starts that day and the end of

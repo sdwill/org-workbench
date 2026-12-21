@@ -59,6 +59,12 @@ function lay<T extends Piece>(all: T[]): T[] {
   close(); return all;
 }
 const LEAST = 15; // minutes that a block is drawn high at least
+/** Where a finished entry ends as the next one starts, within a day: [entry, next]. The next can be the running clock. */
+function seams(s: number) {
+  const out: [number, number][] = [];
+  blocks.forEach((b, c) => { if (b.end === undefined || b.z <= s || b.z >= s + 1440) return; const o = blocks.findIndex(x => x !== b && x.a === b.z && x.z > x.a); if (o >= 0) out.push([c, o]); });
+  return out;
+}
 type Shown = Piece & { c?: number; i?: org.AgendaItem; x?: number; gap?: boolean };
 /**
  * Clock resolution (c r): the stretches of a day that no entry covers, from the first entry that starts that day to the end of
@@ -90,13 +96,14 @@ function grid() {
     blocks.forEach((b, c) => { if (b.a < e && (b.z > s || b.a >= s)) all.push({ c, from: Math.max(b.a, s), to: Math.max(Math.min(b.z, e), Math.max(b.a, s) + LEAST) }); });
     d.fixed.forEach((i, x) => { if (i.day === k && i.start !== undefined) all.push({ i, x, from: s + i.start, to: s + Math.max(i.end ?? i.start + 30, i.start + LEAST) }); });
     if (S.resolve) for (const g of gapsOf(s)) all.push({ ...g, gap: true });
+    const sides = new Map<number, string>();
     return `<div class="day" data-n="${n}">${lay(all).map(p => {
-      const side = `left:calc(${(p.lane! / p.lanes!) * 100}% + 1px);width:calc(${100 / p.lanes!}% - 3px);`;
+      const side = `left:calc(${(p.lane! / p.lanes!) * 100}% + 1px);width:calc(${100 / p.lanes!}% - 3px);`; if (p.c !== undefined) sides.set(p.c, side);
       // As high as it really is, however short: a minute or two is what there is most to find.
       if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" ${menu(`g:${p.from}`)} data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" title="${gapText(p)}" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
       if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
       const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" ${menu(`c:${p.c}`)} data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
-    }).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
+    }).join('')}${seams(s).map(([c, o]) => `<div class="seam" data-seam="${c}" data-o="${o}" style="${sides.get(c) ?? ''}top:calc(${(blocks[c].z - s) / 60}*var(--hour))" title="Drag to move where ${esc(blocks[c].title)} ends and ${esc(blocks[o].title)} starts; with Alt, only the one you grab"></div>`).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
   }).join('');
   box.innerHTML = `<div class="heads" style="${cols}">${head}</div><div class="hours"><div class="days" style="${cols}">${Array.from({ length: 23 }, (_, i) => `<span class="hr num" style="top:calc(${i + 1}*var(--hour))">${i + 1}:00</span>`).join('')}${body}</div></div>`;
   for (const e of box.querySelectorAll<HTMLElement>('.ev')) place(e);
@@ -198,20 +205,28 @@ function placeOf(e: HTMLElement) { if (e.dataset.g !== undefined) throw new org.
 // ---- Moving clock entries ----
 const closeTo = (n: number) => { const s = app.config.agenda.snap; return Math.round(n / s) * s; };
 function save(list: Block[]) {
-  const changed = list.filter(b => b.a !== wall(b.start) || b.z !== wall(b.end!)); if (!changed.length) return draw();
-  app.post({ type: 'move', changes: changed.map(b => ({ ...at(b.file, b.line, b.text), start: moment(b.a), end: moment(b.z) })) });
-  say(`${changed[0].title}: ${face(changed[0].a)} to ${face(changed[0].z)}, ${hours(changed[0].z - changed[0].a)}${changed.length > 1 ? `. "${changed[1].title}" follows` : ''}. u takes it back`);
+  const changed = list.filter(b => b.a !== wall(b.start) || (b.end !== undefined && b.z !== wall(b.end))); if (!changed.length) return draw();
+  app.post({ type: 'move', changes: changed.map(b => ({ ...at(b.file, b.line, b.text), start: moment(b.a), end: b.end === undefined ? undefined : moment(b.z) })) });
+  const one = changed[0];
+  say(`${one.title}: ${one.end === undefined ? `since ${face(one.a)}` : `${face(one.a)} to ${face(one.z)}, ${hours(one.z - one.a)}`}${changed.length > 1 ? `. "${changed[1].title}" follows` : ''}. u takes it back`);
 }
 $('grid').addEventListener('pointerdown', p => {
-  const e = (p.target as Element).closest<HTMLElement>('.ev'); if (!e || p.button) return;
-  const b = blocks[+e.dataset.c!]; e.focus(); p.preventDefault(); if (b.end === undefined) return;
-  const box = $('grid').querySelector<HTMLElement>('.hours')!, hour = box.scrollHeight / 24, part = p.target === e.firstElementChild ? 'a' : p.target === e.lastElementChild ? 'z' : 'both', a0 = b.a, z0 = b.z, y0 = p.clientY + box.scrollTop, n0 = +(e.parentElement as HTMLElement).dataset.n!, least = app.config.agenda.snap;
+  if (p.button) return;
+  // The seam where two entries meet moves both; with Alt, the half grabbed says which one alone.
+  const seam = (p.target as Element).closest<HTMLElement>('.seam'), lower = !!seam && p.offsetY > seam.offsetHeight / 2, pick = seam ? (p.altKey && lower ? seam.dataset.o! : seam.dataset.seam!) : undefined;
+  const e = seam ? seam.parentElement!.querySelector<HTMLElement>(`.ev[data-c="${pick}"]`) ?? $('grid').querySelector<HTMLElement>(`.ev[data-c="${pick}"]`) : (p.target as Element).closest<HTMLElement>('.ev'); if (!e) return;
+  const b = blocks[+e.dataset.c!]; e.focus(); p.preventDefault();
+  const part = seam ? (pick === seam.dataset.o ? 'a' : 'z') : p.target === e.firstElementChild ? 'a' : p.target === e.lastElementChild ? 'z' : 'both';
+  // A running clock has no end yet: only when it started can change.
+  if (b.end === undefined && part !== 'a') return;
+  const box = $('grid').querySelector<HTMLElement>('.hours')!, hour = box.scrollHeight / 24, a0 = b.a, z0 = b.z, y0 = p.clientY + box.scrollTop, n0 = +(e.parentElement as HTMLElement).dataset.n!, least = app.config.agenda.snap;
   // An entry that touches this one shares the edge, so dragging the edge moves both.
-  const next = part === 'z' && !p.altKey ? blocks.find(o => o !== b && o.end !== undefined && o.a === z0 && o.z > o.a) : undefined, prev = part === 'a' && !p.altKey ? blocks.find(o => o !== b && o.end !== undefined && o.z === a0 && o.z > o.a) : undefined;
+  // The running clock can follow as the next entry: its start moves.
+  const next = part === 'z' && !p.altKey ? blocks.find(o => o !== b && o.a === z0 && o.z > o.a) : undefined, prev = part === 'a' && !p.altKey ? blocks.find(o => o !== b && o.end !== undefined && o.z === a0 && o.z > o.a) : undefined;
   let moved = false, x = p.clientX, y = p.clientY, scroll = 0;
   const show = () => {
     const by = ((y + box.scrollTop - y0) / hour) * 60; if (!moved && Math.abs(y - p.clientY) < 4 && Math.abs(x - p.clientX) < 8) return;
-    if (!moved) { moved = dragging = true; e.classList.add('drag'); }
+    if (!moved) { moved = dragging = true; e.classList.add('drag'); $('grid').classList.add('dragging'); }
     if (part === 'both') {
       const col = document.elementsFromPoint(x, y).find(n => n.classList.contains('day')) as HTMLElement | undefined; if (col && col !== e.parentElement) col.append(e);
       const n = +(e.parentElement as HTMLElement).dataset.n!, s = dayStart(D!.days[n]), want = a0 + closeTo(by) + (dayStart(D!.days[n]) - dayStart(D!.days[n0]));
@@ -221,7 +236,7 @@ $('grid').addEventListener('pointerdown', p => {
   };
   const near = () => { const r = box.getBoundingClientRect(), v = y < r.top + 24 && y < p.clientY ? -8 : y > r.bottom - 24 && y > p.clientY ? 8 : 0; if (moved && v) { box.scrollTop += v; show(); } scroll = requestAnimationFrame(near); };
   const move = (q: PointerEvent) => { x = q.clientX; y = q.clientY; show(); };
-  const end = (keepIt: boolean) => { cancelAnimationFrame(scroll); box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', stop); window.removeEventListener('keydown', esc, true); dragging = false; if (late) { D = late; late = undefined; } if (moved && keepIt) save([b, next, prev].filter(x => !!x)); else if (moved) draw(); };
+  const end = (keepIt: boolean) => { cancelAnimationFrame(scroll); $('grid').classList.remove('dragging'); box.removeEventListener('pointermove', move); box.removeEventListener('pointerup', up); box.removeEventListener('pointercancel', stop); window.removeEventListener('keydown', esc, true); dragging = false; if (late) { D = late; late = undefined; } if (moved && keepIt) save([b, next, prev].filter(x => !!x)); else if (moved) draw(); };
   const up = () => end(true), stop = () => end(false), esc = (k: KeyboardEvent) => { if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); end(false); } };
   // The block itself can move to another day, so the grid is what keeps hold of the pointer.
   box.setPointerCapture(p.pointerId); box.addEventListener('pointermove', move); box.addEventListener('pointerup', up); box.addEventListener('pointercancel', stop); window.addEventListener('keydown', esc, true); near();

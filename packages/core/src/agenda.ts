@@ -167,13 +167,18 @@ export function groupItems<T extends AgendaItem>(items: readonly T[], groups: re
   return [...out.filter((g, k) => g.items.length && !use[k].hide), ...(other.length ? [{ name: 'Other', items: other }] : [])];
 }
 
-/** Give clock entries other times. Each names the line as it was, so that a file changed in the meantime is never spoilt. */
-export function moveClocks(doc: Doc, changes: readonly { line: number; text: string; start: Date; end: Date }[]): Edit[] {
+/**
+ * Give clock entries other times. Each names the line as it was, so that a file changed in the meantime is never spoilt.
+ * A running clock has no end, and only its start can change.
+ */
+export function moveClocks(doc: Doc, changes: readonly { line: number; text: string; start: Date; end?: Date }[]): Edit[] {
   const b = new Buffer(doc.lines);
   for (const c of changes) {
-    if (doc.lines[c.line] !== c.text || !doc.clockAt(c.line)?.end) throw new OrgError('The file has changed. Nothing was moved');
-    if (+c.end < +c.start) throw new OrgError("A clock entry can't end before it starts");
-    b.set(c.line, `${/^\s*/.exec(c.text)![0]}CLOCK: ${stamp(c.start, false, true)}--${stamp(c.end, false, true)}${clockSum(c.start, c.end)}`);
+    const was = doc.lines[c.line] === c.text ? doc.clockAt(c.line) : undefined;
+    if (!was || !was.end !== !c.end) throw new OrgError('The file has changed. Nothing was moved');
+    if (c.end && +c.end < +c.start) throw new OrgError("A clock entry can't end before it starts");
+    const lead = `${/^\s*/.exec(c.text)![0]}CLOCK: ${stamp(c.start, false, true)}`;
+    b.set(c.line, c.end ? `${lead}--${stamp(c.end, false, true)}${clockSum(c.start, c.end)}` : lead);
   }
   return b.edits();
 }

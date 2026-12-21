@@ -124,6 +124,10 @@ test('agenda: clock entries and moving them', () => {
   const c = core.agendaClocks([f], new Date(2026, 11, 20), new Date(2026, 11, 21), now); assert.deepEqual(c.map(x => [x.line, x.title, !!x.end]), [[3, 'A', true], [2, 'A', true], [6, 'B', false]]);
   const e = core.moveClocks(f.doc, [{ line: 2, text: c[1].text, start: new Date(2026, 11, 20, 9, 5), end: new Date(2026, 11, 20, 10, 30) }]); assert.equal(core.applyEdits(f.doc.lines, e)[2], 'CLOCK: [2026-12-20 Sun 09:05]--[2026-12-20 Sun 10:30] =>  1:25');
   assert.throws(() => core.moveClocks(f.doc, [{ line: 2, text: 'CLOCK: x', start: now, end: now }]), /has changed/);
+  // A running clock: its start moves, and it stays running. Given an end, or one that has stopped since, it is refused.
+  assert.deepEqual(core.applyEdits(f.doc.lines, core.moveClocks(f.doc, [{ line: 6, text: c[2].text, start: new Date(2026, 11, 20, 9, 55) }]))[6], 'CLOCK: [2026-12-20 Sun 09:55]');
+  assert.throws(() => core.moveClocks(f.doc, [{ line: 6, text: c[2].text, start: now, end: now }]), /has changed/);
+  assert.throws(() => core.moveClocks(f.doc, [{ line: 2, text: c[1].text, start: now }]), /has changed/);
 });
 
 test('a 10,000-line file stays under 10 ms per command', () => {

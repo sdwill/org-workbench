@@ -57,7 +57,12 @@
 .ev u:first-child { top: 0 }
 .ev u:last-child { bottom: 0 }
 .ev.run { border-right: 3px solid var(--accent); cursor: default }
-.ev.run u { display: none }
+.ev.run u:first-child { cursor: ns-resize }
+.ev.run u:last-child { display: none } /* a running clock's start can move, not its end */
+/* Where one entry ends as the next starts: a handle over both edges, which moves them together */
+.seam { position: absolute; z-index: 3; height: 9px; translate: 0 -50%; cursor: row-resize; touch-action: none }
+.seam:hover::after { content: ''; position: absolute; left: 25%; right: 25%; top: 3px; height: 3px; border-radius: 2px; background: var(--accent) }
+#grid.dragging .seam { visibility: hidden }
 .ev.drag { cursor: grabbing; z-index: 4; outline: 1px solid var(--c); background: color-mix(in srgb, var(--c) 45%, var(--bg)) }
 .plan { border: 1px dashed var(--c); background: var(--bg); cursor: pointer }
 /* What has the focus is shaded, as the picked task is */

@@ -139,11 +139,12 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
         await this.change(d, doc => core.setPlanning(doc, m.at.line, m.what, when), text); this.post({ type: 'say', text }); break;
       }
       case 'move': {
-        const all = m.changes as (Place & { start: number; end: number })[], byFile = new Map<string, typeof all>(); for (const c of all) byFile.set(c.path, [...(byFile.get(c.path) ?? []), c]);
+        const all = m.changes as (Place & { start: number; end?: number })[], when = (c: (typeof all)[number]) => ({ line: c.line, text: c.text, start: new Date(c.start), end: c.end === undefined ? undefined : new Date(c.end) }), byFile = new Map<string, typeof all>(); for (const c of all) byFile.set(c.path, [...(byFile.get(c.path) ?? []), c]);
         const docs = await Promise.all([...byFile].map(async ([p, list]) => ({ d: await this.document({ path: p, line: list[0].line, text: list[0].text }), list })));
         // Every file is checked before the first one is changed.
-        for (const { d, list } of docs) core.moveClocks(this.files.parse(d), list.map(c => ({ line: c.line, text: c.text, start: new Date(c.start), end: new Date(c.end) })));
-        for (const { d, list } of docs) await this.change(d, doc => core.moveClocks(doc, list.map(c => ({ line: c.line, text: c.text, start: new Date(c.start), end: new Date(c.end) }))), 'clock times', docs.length > 1 && d !== docs[0].d);
+        for (const { d, list } of docs) core.moveClocks(this.files.parse(d), list.map(when));
+        for (const { d, list } of docs) await this.change(d, doc => core.moveClocks(doc, list.map(when)), 'clock times', docs.length > 1 && d !== docs[0].d);
+        if (all.some(c => c.end === undefined)) await this.clocks.refresh(); // the running clock started at another time
         break;
       }
       case 'undo': await this.takeBack(); break;
