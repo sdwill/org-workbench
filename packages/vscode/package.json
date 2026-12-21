@@ -1,7 +1,7 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "publisher": "scott-local",
   "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, capture and refile, clocking, clock tables, code blocks, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",

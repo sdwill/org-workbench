@@ -23,13 +23,14 @@ export function watchTheme() {
 }
 export const $ = (id: string) => document.getElementById(id)!;
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const hours = duration;
 export const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const hm = (h: number, m: number) => `${h}:${String(m).padStart(2, '0')}`;
+/** A date as it is drawn in the page: Sun 12/20/26, 20:54. */
 export function niceStamp(t: Timestamp): string {
-  const d = toDate(t), year = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
-  return `${DAY[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${year}${t.hour !== undefined ? `, ${hm(t.hour, t.minute ?? 0)}` : ''}${t.endHour !== undefined ? ` to ${hm(t.endHour, t.endMinute ?? 0)}` : ''}${t.cookies ? ` ${t.cookies}` : ''}`;
+  const d = toDate(t);
+  return `${DAY[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear() % 100).padStart(2, '0')}${t.hour !== undefined ? `, ${hm(t.hour, t.minute ?? 0)}` : ''}${t.endHour !== undefined ? ` to ${hm(t.endHour, t.endMinute ?? 0)}` : ''}${t.cookies ? ` ${t.cookies}` : ''}`;
 }
 export const name = (h: Heading) => plainTitle(h).replace(/\[\[([^\]]+)\](?:\[([^\]]+)\])?\]/g, (_, a, d) => d ?? a).replace(/\s*\[\d*(?:%|\/\d*)\]/g, '').trim() || '(no title)';
 
