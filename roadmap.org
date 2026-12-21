@@ -11,27 +11,14 @@
 * FEATURE Toggle weekend on/off
 [2026-12-21 Mon 13:10] Use =v e= to enable/disable the weekend
 
-* DONE Show the calendar and TODO items on separate "pages" with a keybinding to switch between them
-:LOGBOOK:
-- [2026-12-21 Mon 12:48] State "DONE" from "WIP" \\
-  Confirmed working by Scott.
-- [2026-12-21 Mon 12:15] State "WIP" from "FEATURE" \\
-  Two pages: Tasks (the groups and the clock report, the default) and Calendar (the day grid with the month under it), switched with v v or a Tasks/Calendar switch in the top row; the page is remembered. Keys that act on a task say to switch back when on the calendar. Layout checked in headless Chrome; not tried in VS Code yet.
-:END:
-[2026-12-21 Mon 12:00] Currently, they are displayed side-by-side and are difficult to read. Default to showing the TODO list (agenda groups) but toggle between them with =v v=.
+* FEATURE Connector for Apple Notes and/or Reminders?
+[2026-12-21 Mon 07:16] Allow org-workbench 
 
-* DONE Only show deadlines and clocked time on the calendar
-:LOGBOOK:
-- [2026-12-21 Mon 12:48] State "DONE" from "WIP" \\
-  Confirmed working by Scott, for the month and the day grid.
-- Note taken on [2026-12-21 Mon 12:29] \\
-  Asked for the same on the day grid: the untimed items at the top of each day are gone, and of the planned items only deadlines with a time are drawn (meetings no longer are).
-- [2026-12-21 Mon 12:15] State "WIP" from "FEATURE" \\
-  The month now lists deadlines only (with the hours clocked as before); scheduled dates, meetings and plain active timestamps are left out. The day grid still shows timed meetings next to the clocked time. Not tried in VS Code yet.
-:END:
-[2026-12-21 Mon 12:08] Currently, it shows everything with an active timestamp on that date, so all of my meetings as well as things with an open-ended timestamp (e.g., <2026-12-21 Mon +1d>, which I use just to put stuff on the agenda). This makes the month calendar very cluttered.
+* WIP Allow Typst math
+[2026-12-20 Sun 20:53] 
 
-* DONE Day view opens at the first clocked entry
+* v0.11.0
+** DONE Day view opens at the first clocked entry
 :LOGBOOK:
 - [2026-12-21 Mon 13:18] State "DONE" from "WIP" \\
   Confirmed by Scott. The 6:00 he saw was the grid scrolled as far as it goes: in a maximized window it shows about 18 hours, so 6:00 is the latest top it can have. A smaller window opens an hour above the first entry.
@@ -44,7 +31,7 @@
 :END:
 [2026-12-21 Mon 12:29] By default, the first clocked time (or scheduled item) should be near the top of the day view, with an hour of padding above it. Currently midnight is at the top, which pushes the workday way down.
 
-* DONE Navigate the day view and month calendar with hjkl
+** DONE Navigate the day view and month calendar with hjkl
 :LOGBOOK:
 - [2026-12-21 Mon 13:05] State "DONE" from "WIP" \\
   Confirmed working by Scott.
@@ -57,7 +44,27 @@
 :END:
 [2026-12-21 Mon 12:29] j focuses the first visible block, or today on the calendar if there is none; after the last block j goes to today on the calendar; hjkl move between dates; ENTER jumps to that day (or range) on the day view. On a focused block: clock in, clock out, TAB to the headline.
 
-* DONE Automatic backdating of time stamps
+** DONE Show the calendar and TODO items on separate "pages" with a keybinding to switch between them
+:LOGBOOK:
+- [2026-12-21 Mon 12:48] State "DONE" from "WIP" \\
+  Confirmed working by Scott.
+- [2026-12-21 Mon 12:15] State "WIP" from "FEATURE" \\
+  Two pages: Tasks (the groups and the clock report, the default) and Calendar (the day grid with the month under it), switched with v v or a Tasks/Calendar switch in the top row; the page is remembered. Keys that act on a task say to switch back when on the calendar. Layout checked in headless Chrome; not tried in VS Code yet.
+:END:
+[2026-12-21 Mon 12:00] Currently, they are displayed side-by-side and are difficult to read. Default to showing the TODO list (agenda groups) but toggle between them with =v v=.
+
+** DONE Only show deadlines and clocked time on the calendar
+:LOGBOOK:
+- [2026-12-21 Mon 12:48] State "DONE" from "WIP" \\
+  Confirmed working by Scott, for the month and the day grid.
+- Note taken on [2026-12-21 Mon 12:29] \\
+  Asked for the same on the day grid: the untimed items at the top of each day are gone, and of the planned items only deadlines with a time are drawn (meetings no longer are).
+- [2026-12-21 Mon 12:15] State "WIP" from "FEATURE" \\
+  The month now lists deadlines only (with the hours clocked as before); scheduled dates, meetings and plain active timestamps are left out. The day grid still shows timed meetings next to the clocked time. Not tried in VS Code yet.
+:END:
+[2026-12-21 Mon 12:08] Currently, it shows everything with an active timestamp on that date, so all of my meetings as well as things with an open-ended timestamp (e.g., <2026-12-21 Mon +1d>, which I use just to put stuff on the agenda). This makes the month calendar very cluttered.
+
+** DONE Automatic backdating of time stamps
 :LOGBOOK:
 - [2026-12-21 Mon 12:07] State "DONE" from "WIP" \\
   Works in VS Code, confirmed by Scott. One fix on the way: the prompt was filled in with the timestamp's brackets, which the date reader refused; it now starts without them and accepts them either way.
@@ -69,10 +76,7 @@
 - Example: I'm away from work for a day or more and have to retroactively mark meetings and tasks as skipped/canceled/etc. Expectation: the status change timestamp and LAST_REPEAT (where applicable) should be backdated to the originally-scheduled start time of the meeting.
 - Example: I'm listening to a meeting in the background but working on something else (and therefore clocking time on something else). I mark the meeting as ENDED later on. Expectation: the status change and LAST_REPEAT timestamps should reflect the time the meeting was originally scheduled to end.
 
-* FEATURE Connector for Apple Notes and/or Reminders?
-[2026-12-21 Mon 07:16] Allow org-workbench 
-
-* DONE Cursor skips over drawers
+** DONE Cursor skips over drawers
 :LOGBOOK:
 - [2026-12-21 Mon 11:53] State "DONE" from "WIP" \\
   gj/gk now stop on any drawn piece they would cross: on a drawer or a table, where Tab or RET opens it; on a clock table's first or last line, which opens it. Confirmed working by Scott.
@@ -81,24 +85,21 @@
 :END:
 [2026-12-21 Mon 11:40] Expectation: cursor should land on the folded drawer and unfold it on TAB.
 
-* DONE In agenda mode, TAB on agenda item jumps to headline, but cursor loses focus
+** DONE In agenda mode, TAB on agenda item jumps to headline, but cursor loses focus
 :LOGBOOK:
 - [2026-12-21 Mon 11:42] State "DONE" from "WIP" \\
   Fixed: opening a task from the agenda (RET or Tab) always reveals the rendered page with focus, and a page opened to show a line takes focus once it has loaded. Confirmed working by Scott.
 :END:
 [2026-12-21 Mon 11:29]
 
-* WIP Allow Typst math
-[2026-12-20 Sun 20:53] 
-
-* DONE Clock table text should be displayed when cursor moves over it
+** DONE Clock table text should be displayed when cursor moves over it
 [2026-12-21 Mon 10:43]
 
-* DONE Status bar text not vertically centered
-[2026-12-21 Mon 08:43] 
-
-* DONE Expose status bar style in org.css
+** DONE Expose status bar style in org.css
 [2026-12-21 Mon 10:34]
+
+** DONE Status bar text not vertically centered
+[2026-12-21 Mon 08:43] 
 
 * v0.10.0
 ** DONE vim-airline-like status bar in rendered mode
