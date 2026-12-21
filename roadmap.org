@@ -5,6 +5,12 @@
 * FEATURE Global command to open/edit notes
 [2026-12-21 Mon 11:23] So that I can clock in/out, edit notes, etc while working in another workspace and not have to either open a separate VSCode window or add notes folder to current workspace.
 
+* FEATURE Clock resolution mode
+[2026-12-21 Mon 13:04] Flag missing time blocks between start and end of workday with a red box so that I can adjust start/end times as needed. Trigger with =c r= in agenda mode.
+
+* FEATURE Toggle weekend on/off
+[2026-12-21 Mon 13:10] Use =v e= to enable/disable the weekend
+
 * DONE Show the calendar and TODO items on separate "pages" with a keybinding to switch between them
 :LOGBOOK:
 - [2026-12-21 Mon 12:48] State "DONE" from "WIP" \\
