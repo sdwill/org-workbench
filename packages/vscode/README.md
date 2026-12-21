@@ -45,13 +45,16 @@ settings still work; the stylesheet has the last word.
 
 ## Agenda
 
-`SPC z` in an org file, or **Org: Open the Agenda** from anywhere, shows what is in your `agendaFiles`:
+`SPC z` in an org file, or **Org: Open the Agenda** from anywhere, shows what is in your `agendaFiles`, on two pages: the tasks (where it opens), and a calendar with the clocked time and
+the month. `v v` or the Tasks/Calendar switch at the top goes from one to the other.
 
 - **Clocked time** on a day grid, for one day, three days or a week. Drag an entry to move it, also to another day, or drag its edge to
   change when it starts or ends. Entries that touch share their edge, so both change; hold Alt to change one. With the arrow keys, a
-  focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note.
+  focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note. Deadlines with a time are
+  drawn with a dashed edge; nothing else that is planned is shown here.
 - **Tasks** in groups: scheduled tasks, deadlines and dates in the text, by org's own rules. Late and coming tasks are listed under today.
-- **A clock report** for the days shown, and **a month** with hours per day and what is due. Click a day to go there.
+- **A clock report** for the days shown, under the tasks, and **a month** under the day grid, with the hours clocked per day and the
+  deadlines. Click a day to go there.
 
 Each change is an edit of the notes, saved at once if the file had no other unsaved changes. `u` takes it back.
 
@@ -64,6 +67,7 @@ Each change is an edit of the notes, saved at once if the file had no other unsa
 | `C-c C-s`, `C-c C-d` | Schedule, set a deadline |
 | `I` `O`, `c g` `c c` `c l` | Clock in, clock out; go to the clock, cancel it, back into the last task |
 | `h` `l`, `.`, `g d` | Earlier, later, today, another date |
+| `v v` | Tasks or calendar |
 | `v d` `v t` `v w` | One day, three days, a week |
 | `v m` `v r` `v f` | Month and report shown or hidden, by group or by file |
 | `u`, `g r`, `q`, `?` | Take back, read again, close, show keys |

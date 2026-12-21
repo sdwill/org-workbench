@@ -83,7 +83,8 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
     const line = (file: number, n: number) => files[file].doc.lines[n];
     const raw = core.agendaItems(files, days, today, config).map(i => ({ ...i, text: line(i.file, i.line) }));
     const groups = core.groupItems(raw.filter(i => i.kind !== 'closed'), a.groups, files, today), closed = raw.filter(i => i.kind === 'closed'); if (closed.length) groups.push({ name: 'Finished', items: closed });
-    const fixed = core.agendaItems(files, days, today, config, true);
+    // On the day grid, next to the clocked time: only deadlines with a time.
+    const fixed = core.agendaItems(files, days, today, config, true).filter(i => i.kind === 'deadline' && i.start !== undefined);
     const clocks = core.agendaClocks(files, from, to, now).map(c => ({ ...c, head: line(c.file, c.heading) }));
     // The month, with its own sums, whatever the days shown above are.
     const cells = core.monthDays(q.month, a.weekStart), mFrom = core.dayOf(cells[0]), mTo = core.dayOf(core.addDays(cells[cells.length - 1], 1));
@@ -95,7 +96,8 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
         s[c.file] += Math.max(0, Math.min(end, next) - Math.max(c.start, z)) / 60000;
       }
     }
-    const due = core.agendaItems(files, cells, today, config, true).filter(i => i.kind !== 'closed');
+    // Only deadlines: meetings and dates that just put a task on the agenda would crowd it.
+    const due = core.agendaItems(files, cells, today, config, true).filter(i => i.kind === 'deadline');
     let report: string[] = [], problem = files.length ? undefined : 'No agenda files are set. Add them to "agendaFiles" in the Org settings file.';
     try {
       const params = core.readParams(`:scope agenda ${a.clockReport}`); params.set(':tstart', { text: core.stamp(from, true, false) }); params.set(':tend', { text: core.stamp(to, true, false) });

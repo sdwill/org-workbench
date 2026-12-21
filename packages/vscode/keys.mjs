@@ -130,6 +130,6 @@ export const agendaKeys = [
   ['shift+i', 'Clock in', 'clockIn'], ['shift+o', 'Clock out', 'clockOut'], ['c g', 'Go to the running clock', 'clockGoto'], ['c c', 'Cancel the clock', 'clockCancel'], ['c l', 'Clock out, or back into the last task', 'clockToggle'],
   ['u', 'Take back the last change made here', 'undo'],
   ['.', 'Today', 'today'], ['[ [', 'Earlier', 'back'], ['] ]', 'Later', 'forward'], ['h', 'Earlier', 'back'], ['l', 'Later', 'forward'], ['g d', 'Go to a date…', 'date'],
-  ['v d', 'One day', 'day'], ['v t', 'Three days', '3days'], ['v w', 'Week', 'week'], ['v m', 'Month calendar, shown or hidden', 'month'], ['v r', 'Clock report, shown or hidden', 'report'], ['v f', 'By group or by file', 'by'],
+  ['v v', 'Tasks or calendar', 'view'], ['v d', 'One day', 'day'], ['v t', 'Three days', '3days'], ['v w', 'Week', 'week'], ['v m', 'Month calendar, shown or hidden', 'month'], ['v r', 'Clock report, shown or hidden', 'report'], ['v f', 'By group or by file', 'by'],
   ['g r', 'Read the files again', 'refresh'], ['q', 'Close the agenda', 'quit'], ['shift+/', 'Show keys', 'keys'],
 ];

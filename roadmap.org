@@ -5,6 +5,26 @@
 * FEATURE Global command to open/edit notes
 [2026-12-21 Mon 11:23] So that I can clock in/out, edit notes, etc while working in another workspace and not have to either open a separate VSCode window or add notes folder to current workspace.
 
+* DONE Show the calendar and TODO items on separate "pages" with a keybinding to switch between them
+:LOGBOOK:
+- [2026-12-21 Mon 12:48] State "DONE" from "WIP" \\
+  Confirmed working by Scott.
+- [2026-12-21 Mon 12:15] State "WIP" from "FEATURE" \\
+  Two pages: Tasks (the groups and the clock report, the default) and Calendar (the day grid with the month under it), switched with v v or a Tasks/Calendar switch in the top row; the page is remembered. Keys that act on a task say to switch back when on the calendar. Layout checked in headless Chrome; not tried in VS Code yet.
+:END:
+[2026-12-21 Mon 12:00] Currently, they are displayed side-by-side and are difficult to read. Default to showing the TODO list (agenda groups) but toggle between them with =v v=.
+
+* DONE Only show deadlines and clocked time on the calendar
+:LOGBOOK:
+- [2026-12-21 Mon 12:48] State "DONE" from "WIP" \\
+  Confirmed working by Scott, for the month and the day grid.
+- Note taken on [2026-12-21 Mon 12:29] \\
+  Asked for the same on the day grid: the untimed items at the top of each day are gone, and of the planned items only deadlines with a time are drawn (meetings no longer are).
+- [2026-12-21 Mon 12:15] State "WIP" from "FEATURE" \\
+  The month now lists deadlines only (with the hours clocked as before); scheduled dates, meetings and plain active timestamps are left out. The day grid still shows timed meetings next to the clocked time. Not tried in VS Code yet.
+:END:
+[2026-12-21 Mon 12:08] Currently, it shows everything with an active timestamp on that date, so all of my meetings as well as things with an open-ended timestamp (e.g., <2026-12-21 Mon +1d>, which I use just to put stuff on the agenda). This makes the month calendar very cluttered.
+
 * DONE Automatic backdating of time stamps
 :LOGBOOK:
 - [2026-12-21 Mon 12:07] State "DONE" from "WIP" \\

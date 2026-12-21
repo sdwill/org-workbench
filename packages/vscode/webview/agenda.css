@@ -28,16 +28,17 @@
 .agenda .seg [aria-pressed=true] { background: color-mix(in srgb, var(--ink) 16%, var(--bg)); font-weight: 600 }
 .agenda button:hover { background-color: color-mix(in srgb, var(--ink) 8%, transparent) }
 
-#page { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(220px, 1fr) auto; margin-bottom: 22px }
+/* Two pages: .tasks shows the list, .calendar the day grid with the month under it */
+#page { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: 22px }
+#page [hidden] { display: none !important }
 
 /* Day grid */
-#grid { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line) }
+#grid { flex: 1; display: flex; flex-direction: column; min-height: 220px }
 .heads { display: grid; padding-left: 3.6em; border-bottom: 1px solid var(--line); scrollbar-gutter: stable; overflow-y: hidden }
 .dh { padding: 2px 6px; min-width: 0; font-weight: 600 }
 .dh + .dh { border-left: 1px solid var(--line) }
 .dh .soft { font-weight: 400 }
 .dh.now > div:first-child { color: var(--accent) }
-.all { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 3px solid var(--c); padding-left: 5px; margin-bottom: 1px }
 .hours { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; position: relative }
 .days { display: grid; position: relative; margin-left: 3.6em; height: calc(24 * var(--hour)) }
 .hr { position: absolute; left: -3.6em; width: 3.2em; text-align: right; translate: 0 -50%; color: var(--soft); font-size: .86em }
@@ -59,11 +60,11 @@
 .ev.run u { display: none }
 .ev.drag { cursor: grabbing; z-index: 4; outline: 1px solid var(--c); background: color-mix(in srgb, var(--c) 45%, var(--bg)) }
 .plan { border: 1px dashed var(--c); background: var(--bg) }
-.plan.done, .all.done { color: var(--soft); text-decoration: line-through }
+.plan.done { color: var(--soft); text-decoration: line-through }
 .nowl { position: absolute; left: 0; right: 0; border-top: 2px solid var(--accent); z-index: 3; pointer-events: none }
 
 /* Tasks */
-#list { min-height: 0; overflow: auto; padding: 4px 12px 12px }
+#list { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 12px }
 #list h2 { padding-top: .5em }
 #list h2:first-child { padding-top: 0 }
 #list p { margin: .4em 0 }
@@ -79,8 +80,7 @@
 .problem button { text-decoration: underline }
 
 /* Month */
-#month { grid-column: 1 / -1; border-top: 1px solid var(--line); padding: 4px 12px }
-.nomonth #grid, .nomonth #list { grid-row: 1 / -1 }
+#month { flex: none; border-top: 1px solid var(--line); padding: 4px 12px }
 .mh { display: flex; align-items: baseline; gap: 12px; padding-bottom: 2px }
 .mh .seg { margin-left: auto }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line) }
@@ -100,7 +100,7 @@
 
 @media (max-width: 720px) {
   #page { display: block; overflow: auto }
-  #grid { height: 44vh; border-right: 0; border-bottom: 1px solid var(--line) }
+  #grid { height: 60vh }
   #list { overflow: visible }
   .cal .due, .cal .n .soft { display: none }
   .cal button { height: calc(1.3em + 10px) }
