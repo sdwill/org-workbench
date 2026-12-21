@@ -87,8 +87,8 @@ export function repeaterOf(t: Timestamp): Repeater | undefined {
 
 const UNIT = { h: 'hour', d: 'day', m: 'month', y: 'year' } as const;
 
-/** The next date of a repeating timestamp once its task is done. */
-export function repeat(t: Timestamp, now: Date): Timestamp {
+/** The next date of a repeating timestamp once its task is done: a .+ repeater counts from `done`, when it was finished; ++ goes past now. */
+export function repeat(t: Timestamp, now: Date, done = now): Timestamp {
   const r = repeaterOf(t);
   if (!r) return t;
   const unit = r.unit === 'w' ? 'day' : UNIT[r.unit];
@@ -98,9 +98,9 @@ export function repeat(t: Timestamp, now: Date): Timestamp {
   if (r.kind === '+') return shift(clean, n, unit);
   if (r.kind === '.+') {
     if (unit === 'hour') {
-      return shift(shift(clean, minutesBetween(toDate(t), now), 'minute'), n, 'hour');
+      return shift(shift(clean, minutesBetween(toDate(t), done), 'minute'), n, 'hour');
     }
-    return shift({ ...clean, year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() }, n, unit);
+    return shift({ ...clean, year: done.getFullYear(), month: done.getMonth() + 1, day: done.getDate() }, n, unit);
   }
   let next = shift(clean, n, unit);
   while (toDate(next) <= now) next = shift(next, n, unit);

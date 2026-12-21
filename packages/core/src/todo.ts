@@ -52,7 +52,8 @@ function logDone(doc: Doc): OrgConfig['logDone'] {
   return s.has('nologdone') ? false : s.has('lognotedone') ? 'note' : s.has('logdone') ? 'time' : doc.config.logDone;
 }
 
-export function setTodo(doc: Doc, line: number, to: string | undefined, now: Date, note?: string): TodoResult {
+/** Change the state of a heading. `when` is the time to record, when it was really finished (see backdate); a running clock stops at `now`. */
+export function setTodo(doc: Doc, line: number, to: string | undefined, now: Date, note?: string, when = now): TodoResult {
   const { config } = doc;
   const h = doc.needHeading(line);
   const from = h.todo;
@@ -64,14 +65,14 @@ export function setTodo(doc: Doc, line: number, to: string | undefined, now: Dat
     if (b) throw new OrgError(`Can't finish this yet: "${b.title}" is still ${b.todo!.name}`);
   }
   const b = new Buffer(doc.lines);
-  const time = stamp(now, false, true);
+  const time = stamp(when, false, true);
   setKeyword(b, h, to);
 
   const closing = logDone(doc);
   const log = next && (next.onEnter ?? from?.onLeave);
   const logs = closing || doc.settings.keywords.some(k => k.onEnter || k.onLeave);
   if (logs && (!next || (!next.done && (!from || from.done)))) planInBuffer(b, config, h.line, undefined, ['CLOSED']);
-  if (finishing && closing) planInBuffer(b, config, h.line, ['CLOSED', fromDate(now, false, true)], []);
+  if (finishing && closing) planInBuffer(b, config, h.line, ['CLOSED', fromDate(when, false, true)], []);
 
   updateParentCookie(b, config, h.line);
 
@@ -95,7 +96,7 @@ export function setTodo(doc: Doc, line: number, to: string | undefined, now: Dat
     if (config.logRepeat || d2.clocks(at).length) setProperty(b, config, h.line, 'LAST_REPEAT', time);
     const planned = d2.planning(at).SCHEDULED;
     if (planned && !repeaterOf(planned)) planInBuffer(b, config, h.line, undefined, ['SCHEDULED']);
-    advance(b, config, h.line, now);
+    advance(b, config, h.line, now, when);
   }
   if (log || (repeated && config.logRepeat) || (finishing && closing === 'note')) {
     const state = log || repeated;
@@ -115,13 +116,13 @@ function repeats(doc: Doc, h: Heading): boolean {
   }
   return false;
 }
-function advance(b: Buffer, config: OrgConfig, line: number, now: Date): void {
+function advance(b: Buffer, config: OrgConfig, line: number, now: Date, done: Date): void {
   const h = reparse(b, config).headingAt(line)!;
   for (let i = h.line; i < h.end; i++) {
     const was = b.line(i);
     const is = was.replace(REPEATING, s => {
       const t = parseTimestamp(s)!;
-      return t.active && repeaterOf(t) ? formatTimestamp(repeat(t, now)) : s;
+      return t.active && repeaterOf(t) ? formatTimestamp(repeat(t, now, done)) : s;
     });
     if (is !== was) b.set(i, is);
   }

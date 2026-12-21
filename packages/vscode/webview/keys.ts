@@ -7,7 +7,7 @@ import { getCM, Vim } from '@replit/codemirror-vim';
 import * as org from '../../core/src';
 import { commands, general, letters, pickers, windowKeys } from '../keys.mjs';
 import { $, app, attempt, esc, name, say } from './app';
-import { ask, askDate, closeAsk, Item } from './ask';
+import { ask, askDate, askWhen, closeAsk, Item } from './ask';
 import { order, pretty, strokeOf } from './stroke';
 import { apply, closedAt, closing, cursorLine, doc, folded, foldOf, foldsOf, lastLine, lineAt, linkAt, opening, pieces, Shut } from './notes';
 
@@ -112,12 +112,15 @@ export function reveal(line: number) {
 }
 
 function setState(line: number, to?: string) {
+  let when: Date | undefined;
   const finish = (note?: string) => {
-    const r = org.setTodo(doc(), line, to, new Date(), note); apply(r.edits);
+    const r = org.setTodo(doc(), line, to, new Date(), note, when); apply(r.edits);
     if (r.clockedOut) say(`${to}. Clock stopped`);
     else if (r.repeated) { const p = doc().planning(doc().headingAt(line)!), next = p.SCHEDULED ?? p.DEADLINE; say(`Done for now${next ? `. Next: ${org.formatTimestamp(next)}` : ''}`); }
   };
-  if (org.wantsNote(doc(), line, to)) ask({ title: `Note for ${to}`, hint: 'Leave empty for none' }, finish); else finish();
+  const noted = () => { if (org.wantsNote(doc(), line, to)) ask({ title: `Note for ${to}`, hint: 'Leave empty for none' }, finish); else finish(); };
+  const back = org.backdate(doc(), line, to, new Date());
+  if (back) askWhen(to!, back, at => { when = at; noted(); }); else noted();
 }
 const states = () => [...doc().settings.byName.values()];
 const setTags = (line: number) => { const h = doc().needHeading(line); ask({ title: `Tags: ${name(h)}`, value: h.tags.join(' '), hint: 'Separate tags with spaces' }, (s: string) => apply(org.setTags(doc(), line, s.split(/[\s:]+/).filter(Boolean)))); };

@@ -188,6 +188,60 @@ test('settings name a program for any language', () => {
   assert.deepEqual(problems, []); assert.equal(config.run.interpreters.haskell, 'runghc'); assert.equal(config.run.timeout, 30);
 });
 
+// ---- Backdating a late state change -----------------------------------------
+{
+  const KEYS = '#+TODO: TODO(t) | DONE(d!) CANCELED(c!)\n#+TODO: MEETING(m) | ENDED(e!) SKIPPED(s!)\n';
+  const now = new Date(2026, 11, 21, 15, 0);
+  const when = (text, to, at = now) => { const d = doc(KEYS + text); return core.backdate(d, d.headings[0].line, to, at); };
+  const hm = b => b && `${b.at.getMonth() + 1}/${b.at.getDate()} ${b.at.getHours()}:${String(b.at.getMinutes()).padStart(2, '0')} ${b.why}`;
+  const CLOCKED = ':LOGBOOK:\nCLOCK: [2026-12-21 Mon 09:00]--[2026-12-21 Mon 10:15] =>  1:15\n:END:';
+
+  test('backdating: a task finished late goes back to its last clock entry', () => {
+    assert.equal(hm(when(`* TODO write\n${CLOCKED}`, 'DONE')), '12/21 10:15 clock');
+    assert.equal(hm(when(`* MEETING standup\n<2026-12-21 Mon 09:00-09:30>\n${CLOCKED}`, 'ENDED')), '12/21 10:15 clock', 'clocked time comes before the schedule');
+    assert.equal(when(`* TODO write\n:LOGBOOK:\nCLOCK: [2026-12-21 Mon 14:00]\n:END:`, 'DONE'), undefined, 'not while its clock runs');
+    assert.equal(when(`* TODO write\n${CLOCKED}`, 'TODO'), undefined, 'only when it is finished');
+    assert.equal(when(`* DONE write\n${CLOCKED}`, 'CANCELED'), undefined, 'not from one finished state to another');
+  });
+  test('backdating: a meeting goes back to its scheduled end, or its start when skipped', () => {
+    const m = '* MEETING review\n<2026-12-21 Mon 10:00-11:00 +1w>';
+    assert.equal(hm(when(m, 'ENDED')), '12/21 11:00 end');
+    assert.equal(hm(when(m, 'SKIPPED')), '12/21 10:00 start');
+    assert.equal(hm(when('* MEETING review\nSCHEDULED: <2026-12-19 Sat 13:00>', 'ENDED')), '12/19 13:00 start', 'no end time: its start');
+    assert.equal(when(m, 'ENDED', new Date(2026, 11, 21, 10, 40)), undefined, 'ended early: now');
+    assert.equal(when('* TODO write\nSCHEDULED: <2026-12-21 Mon 09:00>', 'DONE'), undefined, 'DONE goes by clocked time only');
+    assert.equal(when('* MEETING review\nSCHEDULED: <2026-12-20 Sun>', 'SKIPPED'), undefined, 'a day without a time: now');
+  });
+  test('backdating: clock entries from an earlier repeat or before the meeting don\'t count', () => {
+    const old = '* MEETING review\n:PROPERTIES:\n:LAST_REPEAT: [2026-12-14 Mon 11:00]\n:END:\n<2026-12-21 Mon 10:00-11:00 +1w>\n:LOGBOOK:\nCLOCK: [2026-12-14 Mon 10:00]--[2026-12-14 Mon 11:00] =>  1:00\n:END:';
+    assert.equal(hm(when(old, 'ENDED')), '12/21 11:00 end');
+  });
+  test('backdating: the state change, LAST_REPEAT and a .+ repeater use the time it ended', () => {
+    const d = doc(KEYS + '* MEETING review\nSCHEDULED: <2026-12-21 Mon 10:00-11:00 .+1d>');
+    const b = core.backdate(d, 2, 'ENDED', now), r = core.setTodo(d, 2, 'ENDED', now, undefined, b.at);
+    const out = core.applyEdits(d.lines, r.edits).join('\n');
+    assert.match(out, /SCHEDULED: <2026-12-22 Tue 10:00-11:00 \.\+1d>/);
+    assert.match(out, /:LAST_REPEAT: \[2026-12-21 Mon 11:00\]/);
+    assert.match(out, /State "ENDED" +from "MEETING" +\[2026-12-21 Mon 11:00\]/);
+  });
+  test('backdating: the prompt\'s answer', () => {
+    const proposed = new Date(2026, 11, 21, 11, 0), at = s => core.readWhen(s, now, proposed)?.toString();
+    assert.equal(at(''), proposed.toString());
+    assert.equal(at(core.whenText(proposed)), proposed.toString(), 'what the prompt starts with reads back');
+    assert.equal(at('<2026-12-21 Mon 11:00>'), proposed.toString(), 'brackets are fine');
+    assert.equal(at('now'), now.toString());
+    assert.equal(at('10:45'), new Date(2026, 11, 21, 10, 45).toString());
+    assert.equal(at('-1d'), new Date(2026, 11, 20, 11, 0).toString());
+    assert.equal(at('gibberish'), undefined);
+  });
+  test('backdating: settings name any state, or turn it off', () => {
+    const { config, problems } = core.readConfig('{ "backdate": { "DONE": "end", "MISSED": "start" } }');
+    assert.deepEqual(problems, []); assert.equal(config.backdate.DONE, 'end'); assert.equal(config.backdate.ENDED, 'end');
+    assert.equal(core.readConfig('{ "backdate": false }').config.backdate, false);
+    assert.equal(core.readConfig('{ "backdate": { "DONE": "later" } }').problems.length, 1);
+  });
+}
+
 // ---- Capture and refile ----------------------------------------------------
 const at = new Date(2026, 11, 20, 15, 7, 9);
 test('capture templates fill in dates as Emacs would', () => {

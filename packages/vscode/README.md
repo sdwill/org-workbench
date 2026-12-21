@@ -264,6 +264,11 @@ At a date prompt, type dates as in Emacs: `fri`, `+3d`, `12-24`, `sep 15`, `tue 
 ## Good to know
 
 - **The running clock is the open `CLOCK:` line.** A clock started in Emacs shows up here, and the reverse. It is looked for in the agenda files and in open org files.
+- **A task finished late is backdated.** When you set a finished state, the time recorded (the state change, `CLOSED`, `LAST_REPEAT`,
+  and the next date of a `.+` repeater) is when the task really ended, if that was earlier: the end of its last clock entry, or for a
+  state named in `"backdate"` its scheduled time: `ENDED` goes back to the scheduled end (`<… 10:00-11:00>`), `SKIPPED` and
+  `CANCELED` to the start. A prompt shows that time; `RET` keeps it, `now` uses the current time, or type another (`14:30`, `-1d 9:00`).
+  Nothing goes back while the task's clock runs, for a day without a time, or with `"backdate": false`.
 - **Files are saved after clocking** unless they already had unsaved changes (`clock.save`).
 - **Clock table options:** `:scope` (file, subtree, tree, treeN, agenda, or a list of files), `:maxlevel`, `:block`, `:tstart`, `:tend`, `:wstart`, `:mstart`, `:step`, `:stepskip0`, `:fileskip0`, `:match` (tags and TODO state), `:link`, `:narrow`, `:indent`, `:emphasize`, `:level`, `:tags`, `:timestamp`, `:properties`, `:compact`, `:tcolumns`, `:hidefiles`, `:filetitle`, `:header`, `:formula %`. Anything else is refused by name rather than ignored.
 - **Colors:** set `editor.semanticTokenColorCustomizations` rules for `orgTodo`, `orgDone`, `orgDoneTitle` and `orgPriority`.

@@ -6,6 +6,7 @@ export * from './parse';
 export * from './planning';
 export * from './clock';
 export * from './todo';
+export * from './backdate';
 export { alignTable, isTable, formatTable, readRow, displayWidth } from './table';
 export { blockRange, clockTable, dynamicBlockAt, matcher, newClockTable, readParams, sumClocks, updateBlock } from './clocktable';
 export type { TableContext, TableSource, Range } from './clocktable';

@@ -119,9 +119,11 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
       case 'clockIn': { const d = await this.document(m.at); vimState.inserting = true; await this.clocks.in(d, m.at.line); break; }
       case 'todo': {
         const d = await this.document(m.at), doc = this.files.parse(d);
-        if (m.note === undefined && core.wantsNote(doc, m.at.line, m.to)) { this.post({ type: 'note', at: m.at, to: m.to }); return; }
+        // Finished late: ask when, with the backdated time filled in (m.when is set once asked), then for a note if the state wants one.
+        if (m.when === undefined) { const back = core.backdate(doc, m.at.line, m.to, new Date()); if (back) { this.post({ type: 'when', at: m.at, to: m.to, back: { at: back.at.getTime(), why: back.why } }); return; } }
+        if (m.note === undefined && core.wantsNote(doc, m.at.line, m.to)) { this.post({ type: 'note', at: m.at, to: m.to, when: m.when }); return; }
         const title = core.titleOf(doc.needHeading(m.at.line)); let text = `${title}: ${m.to ?? 'no state'}`;
-        await this.change(d, doc => { const r = core.setTodo(doc, m.at.line, m.to, new Date(), m.note); if (r.repeated) text = `Done for now: ${title}`; return r.edits; }, text); this.post({ type: 'say', text }); await this.clocks.refresh(); break;
+        await this.change(d, doc => { const r = core.setTodo(doc, m.at.line, m.to, new Date(), m.note, m.when === undefined ? undefined : new Date(m.when)); if (r.repeated) text = `Done for now: ${title}`; return r.edits; }, text); this.post({ type: 'say', text }); await this.clocks.refresh(); break;
       }
       case 'plan': {
         const d = await this.document(m.at), title = core.titleOf(this.files.parse(d).needHeading(m.at.line)), verb = m.what === 'DEADLINE' ? 'due' : 'scheduled', text = m.when ? `${title}: ${verb} ${core.formatTimestamp({ ...m.when, active: true })}` : `${title}: not ${verb} any more`;

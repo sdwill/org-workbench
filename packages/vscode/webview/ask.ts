@@ -1,5 +1,5 @@
 import * as org from '../../core/src';
-import { $, app, attempt, esc } from './app';
+import { $, app, attempt, esc, niceStamp } from './app';
 
 // ---- A small box for questions and lists ----
 export interface Item { label: string; more?: string; key?: string; deep?: number; to?: string; line?: number; id?: string; path?: string }
@@ -32,4 +32,12 @@ export function ask<T extends Item>({ title, value = '', hint = '', check, items
 export function askDate(title: string, current: org.Timestamp | undefined, canRemove: boolean, done: (t: org.Timestamp | null) => void) {
   const none = (s: string) => canRemove && /^(none|-{2,}|x)$/i.test(s.trim()), read = (s: string) => org.readDate(s, new Date(), current);
   ask({ title, hint: 'fri, +3d, 12-24, sep 15, tue 14:00…', check: s => { if (none(s)) return { ok: true, text: 'Remove the date' }; const t = read(s); return t ? { ok: true, text: org.formatTimestamp({ ...t, active: true }) + (s ? '' : canRemove && current ? '   Type "none" to remove the date' : '') } : { ok: false, text: "Can't read that date yet" }; } }, (s: string) => done(none(s) ? null : read(s)!));
+}
+
+/** When a state change was really made, for a task finished late: the backdated time is filled in, Enter keeps it, "now" is now. */
+export function askWhen(to: string, back: { at: Date; why: org.Backdate['why'] }, done: (at: Date) => void) {
+  const nice = (d: Date) => niceStamp(org.fromDate(d, true, true)), read = (s: string) => org.readWhen(s, new Date(), back.at);
+  ask({ title: `${to} at ${nice(back.at)}, ${org.backdateReason(back)}?`, value: org.whenText(back.at), hint: 'now, 14:30, -1d 9:00…',
+    check: s => { const t = read(s); return t ? { ok: true, text: `${to} at ${nice(t)}${s.trim() ? '' : '   Type "now" for the current time'}` } : { ok: false, text: "Can't read that time yet" }; } },
+  (s: string) => done(read(s)!));
 }

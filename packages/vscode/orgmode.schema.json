@@ -30,6 +30,14 @@
           ],
           "description": "When a task is finished: do nothing, add a CLOSED date, or add the date and ask for a note."
         },
+        "backdate": {
+          "description": "When a task is finished late, record the time it really ended: the end of its last clock entry, or else, for a state named here, its scheduled time (the occurrence not yet done, even days back). \"end\" goes back to the scheduled end (or the start, without an end time), \"start\" to the start, \"clock\" uses clocked time only and \"now\" never goes back. States not named are \"clock\". A prompt shows the time first. false: never.",
+          "default": { "ENDED": "end", "SKIPPED": "start", "CANCELED": "start", "CANCELLED": "start" },
+          "oneOf": [
+            { "const": false },
+            { "type": "object", "additionalProperties": { "enum": ["clock", "end", "start", "now"] } }
+          ]
+        },
         "logRepeat": {
           "type": "boolean",
           "description": "Record each completion of a repeating task in its log drawer."

@@ -5,7 +5,13 @@
 * FEATURE Global command to open/edit notes
 [2026-12-21 Mon 11:23] So that I can clock in/out, edit notes, etc while working in another workspace and not have to either open a separate VSCode window or add notes folder to current workspace.
 
-* FEATURE Automatic backdating of time stamps
+* DONE Automatic backdating of time stamps
+:LOGBOOK:
+- [2026-12-21 Mon 12:07] State "DONE" from "WIP" \\
+  Works in VS Code, confirmed by Scott. One fix on the way: the prompt was filled in with the timestamp's brackets, which the date reader refused; it now starts without them and accepts them either way.
+- [2026-12-21 Mon 12:00] State "WIP" from "FEATURE" \\
+  Plan, agreed with Scott: a finished state goes back to the end of the entry's last clock entry (since LAST_REPEAT, after its scheduled start); otherwise ENDED to the scheduled end and SKIPPED/CANCELED to the scheduled start, set per state in a "backdate" setting; DONE by clocked time only. Never later than now, not while its clock runs, not for a date without a time. A prompt filled in with the time: RET keeps it, "now" or another time replaces it. Implemented in core/src/backdate.ts and the three places a state is set (text view, rendered page, agenda); 6 new core tests. Not tried in VS Code yet.
+:END:
 [2026-12-21 Mon 11:46] 
 - Example: I clock time in a meeting or task but forget to mark it as DONE or ENDED, so when I do it later, the status change timestamp and LAST_REPEAT reflect the current time, not the time I actually stopped. Expectation: the timestamp should be backdated to match the ending timestamp of the most recent clocked time.
 - Example: I'm away from work for a day or more and have to retroactively mark meetings and tasks as skipped/canceled/etc. Expectation: the status change timestamp and LAST_REPEAT (where applicable) should be backdated to the originally-scheduled start time of the meeting.

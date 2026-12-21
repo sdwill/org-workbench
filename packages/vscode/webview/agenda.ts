@@ -2,7 +2,7 @@
 import * as org from '../../core/src';
 import { agendaKeys, commands, general, letters, windowKeys } from '../keys.mjs';
 import { $, app, attempt, esc, HostSettings, hours, say, watchTheme } from './app';
-import { ask, askDate, Item } from './ask';
+import { ask, askDate, askWhen, Item } from './ask';
 import { order, pretty, strokeOf } from './stroke';
 import { clockHtml } from './tables';
 
@@ -223,7 +223,8 @@ window.addEventListener('message', ({ data: m }) => {
     case 'settings': { const s = m.settings as HostSettings; app.settings = s; app.config = m.config; sheet('s-size', `:root{${s.fontFamily ? `--text:${s.fontFamily.replace(/[;{}<]/g, '')};` : ''}--size:${s.fontSize}px;--lh:${s.lineHeight};--wide:${s.width}px}`); if (!S.day) { if (!isSet) S.span = m.span; go(org.dayKey(new Date())); } break; }
     case 'style': sheet('s-theme', m.theme); sheet('s-user', m.user); tellTheme(); break;
     case 'data': if (dragging) late = m; else { const first = !D, sameDay = D?.days.join() === m.days.join(); if (!sameDay && !first) scrolled = false; D = m; draw(); corner(); if (first && flat.length) select(0); } break;
-    case 'note': ask({ title: `Note for ${m.to}`, hint: 'Leave empty for none' }, (note: string) => app.post({ type: 'todo', at: m.at, to: m.to, note })); break;
+    case 'when': askWhen(m.to, { at: new Date(m.back.at), why: m.back.why }, at => app.post({ type: 'todo', at: m.at, to: m.to, when: at.getTime() })); break;
+    case 'note': ask({ title: `Note for ${m.to}`, hint: 'Leave empty for none' }, (note: string) => app.post({ type: 'todo', at: m.at, to: m.to, note, when: m.when })); break;
     case 'run': attempt(() => run[m.id]?.()); break;
     case 'say': say(m.text); break;
   }

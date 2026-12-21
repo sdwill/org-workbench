@@ -132,13 +132,25 @@ export function activate(context: vscode.ExtensionContext) {
 
   // ---- TODO states -----------------------------------------------------
   const setState = async (e: vscode.TextEditor, doc: core.Doc, line: number, to: string | undefined) => {
-    const version = e.document.version;
+    const version = e.document.version, now = new Date();
+    let when = now;
+    const back = core.backdate(doc, line, to, now);
+    if (back) {
+      const value = core.whenText(back.at);
+      const read = (s: string) => core.readWhen(s, new Date(), back.at);
+      const answer = await vscode.window.showInputBox({
+        title: `${to} at ${value}, ${core.backdateReason(back)}?`, value, prompt: 'Enter keeps it. "now" for the current time, or another: 14:30, -1d 9:00',
+        validateInput: s => { const t = read(s); return t ? { message: `${to} at ${core.whenText(t)}`, severity: vscode.InputBoxValidationSeverity.Info } : "Can't read that time yet"; },
+      });
+      if (answer === undefined) return;
+      when = read(answer)!;
+    }
     let note: string | undefined;
     if (core.wantsNote(doc, line, to)) {
       note = await vscode.window.showInputBox({ title: `Note for ${to}`, prompt: 'Leave empty for none' });
       if (note === undefined) return;
     }
-    const r = core.setTodo(doc, line, to, new Date(), note);
+    const r = core.setTodo(doc, line, to, new Date(), note, when);
     await put(e, r.edits, version);
     if (r.clockedOut) await clocks.refresh();
     if (r.repeated) {

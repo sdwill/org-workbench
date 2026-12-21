@@ -1,6 +1,7 @@
 import { OrgError } from './buffer';
 import { AgendaGroup, groupProblem } from './agenda';
 import { CaptureTemplate, templateProblem } from './capture';
+import type { BackdateTo } from './backdate';
 
 export interface OrgConfig {
   /** Files and folders searched for clocks, and by clock tables with `:scope agenda`. */
@@ -15,6 +16,12 @@ export interface OrgConfig {
   logDrawer: string;
   /** Templates for log entries: %t time, %s new state, %S old state. */
   logHeadings: { state: string; done: string };
+  /**
+   * When a task is finished late, record the time it really ended. Each finished state goes back to its last clocked time;
+   * failing that, "end" goes back to the scheduled end (or start) of its planned time, "start" to the scheduled start.
+   * "clock" uses clocked time only, "now" never goes back. A state not named here is "clock". false: never.
+   */
+  backdate: Record<string, BackdateTo> | false;
   /** Refuse to finish a task that has unfinished children. */
   enforceTodoDependencies: boolean;
   startupFolded: 'overview' | 'content' | 'showall';
@@ -74,6 +81,7 @@ export const defaultConfig: OrgConfig = {
   logRepeat: true,
   logDrawer: 'LOGBOOK',
   logHeadings: { state: 'State %-12s from %-12S %t', done: 'CLOSING NOTE %t' },
+  backdate: { ENDED: 'end', SKIPPED: 'start', CANCELED: 'start', CANCELLED: 'start' },
   enforceTodoDependencies: true,
   startupFolded: 'overview',
   tab: 'toggle',
@@ -125,6 +133,12 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
   for (const [k, v] of Object.entries(over)) {
     if (k === '$schema' || (path === '' && k === 'machines')) continue;
     const was = base[k];
+    if (path === '' && k === 'backdate') { // any state may be named
+      if (v === false) out[k] = false;
+      else if (isObj(v) && Object.values(v).every(x => ['clock', 'end', 'start', 'now'].includes(x as string))) out[k] = { ...(was as Obj), ...v };
+      else problems.push('"backdate" should give each finished state "clock", "end", "start" or "now", as in { "ENDED": "end" }, or be false');
+      continue;
+    }
     if (path === 'run.' && k === 'interpreters') { // any language may be named
       if (isObj(v) && Object.values(v).every(x => typeof x === 'string')) out[k] = { ...(was as Obj), ...v };
       else problems.push('"run.interpreters" should name a program for each language, as in { "python": "~/miniconda3/envs/data" }');

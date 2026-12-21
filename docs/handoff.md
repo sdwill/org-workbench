@@ -20,7 +20,7 @@ A VS Code extension that replaces Doom Emacs for org-mode. Scott used Doom almos
 | 0.8.3 | In the rendered page, Tab and S-Tab while typing indent and outdent with spaces, as in the text view, instead of moving the focus out of the page |
 | 0.9 | The rendered page writes dates as `Sun 12/20/26, 20:54`: month/day/two-digit year, always with the year |
 | 0.10 | The rendered page has a vim-airline status line (`webview/status.ts`): mode in the theme's terminal green, blue, yellow or red, file name and `[+]`, pending keys, `line:col`; Vim's `:` and `/` line sits under it |
-| Unreleased | Clock tables in the rendered page show their text as soon as the cursor is on any of their lines; `j`/`k` and `gj`/`gk` stop on them instead of stepping over. `gj`/`gk` also stop on drawers and tables, as `j`/`k` did. The status line's text is centred, and `--status-font`, `--status-size` and `--status-height` set it in `org.css`. Opening a task from the agenda (`RET`, `Tab`) puts the keys in the page it opens |
+| Unreleased | Clock tables in the rendered page show their text as soon as the cursor is on any of their lines; `j`/`k` and `gj`/`gk` stop on them instead of stepping over. `gj`/`gk` also stop on drawers and tables, as `j`/`k` did. The status line's text is centred, and `--status-font`, `--status-size` and `--status-height` set it in `org.css`. Opening a task from the agenda (`RET`, `Tab`) puts the keys in the page it opens. A task finished late is backdated (`core/src/backdate.ts`, `"backdate"` setting): to its last clock entry, or a meeting's scheduled end (`ENDED`) or start (`SKIPPED`, `CANCELED`); a prompt shows the time first |
 
 The feature list, keys and settings are in `packages/vscode/README.md`. How to commit and release is in `CLAUDE.md`: since 0.10.0 a change is a plain commit, and versions are bumped and tagged only at a release.
 
@@ -37,6 +37,7 @@ The feature list, keys and settings are in `packages/vscode/README.md`. How to c
 - Capture with only the two templates from his work laptop's Doom config: Todo (`t`) and Work (interrupt) (`W`, which clocks in, keeps the clock and jumps to the entry). Both go to `~/Documents/notes/inbox.org`, his `+org-capture-todo-file`.
 - In the rendered page, clock tables show their raw text when the cursor is on them, as dates and links do. Drawers and plain tables still open with `RET` or `Tab`.
 - The status line's font, size and height settable in `org.css`.
+- Backdating a late state change: to the end of the last clock entry; else `ENDED` to the scheduled end and `SKIPPED`/`CANCELED` to the scheduled start; `DONE` only by clocked time. A prompt, filled in with the backdated time, so it can be kept, set to `now` or changed. An entry with a date but no time isn't backdated.
 - Not a version bump for every change: commits go to `main`, and a release (bump and tag) is made when Scott asks for one. The old habit was a bump per commit.
 - Code blocks like org-babel but simpler; org-babel was hard to configure. Above all, the Python program must be choosable per block: org-babel always used the system Python and never his conda environments.
 

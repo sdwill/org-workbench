@@ -25,6 +25,9 @@
     "state": "%t State %s from %S",
     "done": "%t Closing note"
   },
+  // A task finished late gets the time it really ended: its last clocked time, or else, for these states, the
+  // scheduled end ("end") or start ("start") of its time. Other finished states use clocked time only. false: never.
+  "backdate": { "ENDED": "end", "SKIPPED": "start", "CANCELED": "start" },
 
   "startupFolded": "overview",
   // "toggle" opens one level at a time, as Doom does. "cycle" is org's three steps.
