@@ -1,6 +1,6 @@
 # Org Workbench: handoff note
 
-Written 20 December 2026, at version 0.6.1; updated for 0.7.0 and 0.8.0.
+Written 20 December 2026, at version 0.6.1; updated for 0.7.0, 0.8.0 and 0.8.1.
 
 ## What it is
 
@@ -14,12 +14,14 @@ A VS Code extension that replaces Doom Emacs for org-mode. Scott used Doom almos
 | 0.6 | Agenda with groups, draggable clock entries, month calendar, clock report (`SPC z`) |
 | 0.6.1 | Colours follow themes while they are being tried out, `C-w C-w`, headline bullets |
 | 0.7 | Code blocks: `C-c C-c` runs a source block into `#+RESULTS:`, with the program chosen per block, file, heading or language (`:python`, `:conda`, `:interpreter`) |
-| 0.8 | Capture (`SPC X`) with his two templates from Doom, Todo and Work (interrupt), and refile (`SPC m r r`, `C-c C-w`) |
+| 0.8 | Capture (`SPC X`) with his two templates from Doom, Todo and Work (interrupt), and refile (`SPC m s r`, `C-c C-w`) |
+| 0.8.1 | `gj`/`gk` in the rendered page treat a folded heading's row as the heading, so Tab opens it after `j` (Scott maps `j`/`k` to `gj`/`gk`) |
 
 The feature list, keys and settings are in `packages/vscode/README.md`.
 
 ## What Scott has asked for
 
+- His VSCodeVim settings map `j`/`k` to `gj`/`gk`, and the rendered page takes them over, so screen-line motions must respect folds too. His org files open rendered by default.
 - Doom/evil keys everywhere. All the keys from the text view must also work in the rendered page.
 - Rendered notes as dense as plain text: the editor's size and line height. Heading sizes come from his `config.org` (1.125 and 1.0675).
 - Colours from the current VS Code theme. Headings follow the theme's Markdown colours, level by level.

@@ -1,7 +1,7 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "publisher": "scott-local",
   "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, capture and refile, clocking, clock tables, code blocks, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
@@ -82,7 +82,7 @@
     {
       "command": "org.refile",
       "title": "Refile…",
-      "keys": "SPC m r r   C-c C-w"
+      "keys": "SPC m s r   C-c C-w"
     },
     {
       "command": "org.refileInFile",
@@ -1006,7 +1006,7 @@
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
-        "key": "space m r r",
+        "key": "space m s r",
         "command": "org.refile",
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
@@ -1543,7 +1543,7 @@
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
       },
       {
-        "key": "alt+space m r r",
+        "key": "alt+space m s r",
         "command": "org.refile",
         "args": {
           "insert": true

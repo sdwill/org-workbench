@@ -52,6 +52,19 @@ vim.defineMotion('moveByLines', function (this: any, c: any, head: any, args: an
   if (args.toFirstChar) v.lastHPos = /^\s*/.exec(c.getLine(n))![0].length;
   return new head.constructor(n, v.lastHPos);
 });
+// gj and gk by rows on screen, as Vim has them. A folded heading's row ends after its …, where the text hidden under it
+// ends, so a move that lands there (or anywhere in the hidden text) stays on the heading, at its last character.
+const onScreen = (pos: any, Pos: any, visual: boolean) => {
+  const f = folded().find(f => pos.line > f.start && pos.line <= f.end); if (!f) return new Pos(pos.line, pos.ch);
+  const n = lineAt(f.start).length; return new Pos(f.start, Math.max(0, visual ? n : n - 1));
+};
+vim.defineMotion('moveByDisplayLines', function (this: any, c: any, head: any, args: any, v: any) {
+  if (![this.moveByDisplayLines, this.moveByScroll, this.moveByLines, this.moveToColumn, this.moveToEol].includes(v.lastMotion)) v.lastHSPos = c.charCoords(head, 'div').left;
+  let cur = onScreen(head, head.constructor, v.visualMode);
+  for (let i = Math.round(args.repeat); i > 0; i--) { const r = c.findPosV(cur, args.forward ? 1 : -1, 'line', v.lastHSPos); if (r.hitSide) break; cur = onScreen(r, head.constructor, v.visualMode); }
+  if (cur.line !== head.line || cur.ch !== head.ch) v.lastHPos = cur.ch;
+  return cur;
+});
 vim.defineMotion('expandToLine', function (_c: any, head: any, args: any, v: any, input: any) {
   const op = input?.operator ?? v.inputState.operator; let n = head.line;
   if (op !== 'yank' && op !== 'delete') return new head.constructor(Math.min(n + args.repeat - 1, lastLine()), Infinity);

@@ -71,7 +71,7 @@
     ]
   },
 
-  // Refile with SPC m r r: headings down to this level, in this file and the agenda files.
+  // Refile with SPC m s r: headings down to this level, in this file and the agenda files.
   "refile": { "maxLevel": 3 },
 
   // Source blocks, run with C-c C-c. The program for each language: a command, a path, an environment's

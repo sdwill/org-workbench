@@ -214,7 +214,7 @@
         "refile": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Refile (SPC m r r or C-c C-w): move a subtree under a heading in this file or an agenda file.",
+          "description": "Refile (SPC m s r or C-c C-w): move a subtree under a heading in this file or an agenda file.",
           "properties": {
             "maxLevel": {
               "type": "integer",

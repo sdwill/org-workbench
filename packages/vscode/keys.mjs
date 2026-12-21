@@ -41,7 +41,7 @@ export const commands = [
   // After C-c C-c, so that these win in a capture buffer.
   ['org.captureFinish', 'File the Capture', null, [['ctrl+c ctrl+c', 'org.capturing'], ['shift+z shift+z', `org.capturing && ${IDLE}`]]],
   ['org.captureAbort', 'Drop the Capture', null, [['ctrl+c ctrl+k', 'org.capturing'], ['shift+z shift+q', `org.capturing && ${IDLE}`]]],
-  ['org.refile', 'Refile…', 'm r r', [['ctrl+c ctrl+w']]],
+  ['org.refile', 'Refile…', 'm s r', [['ctrl+c ctrl+w']]],
   ['org.refileInFile', 'Refile Within This File…', 'm r .'],
   ['org.refileToClock', 'Refile Under the Running Clock', 'm r c'],
   ['org.refileToLast', 'Refile to the Last Place Again', 'm r l'],

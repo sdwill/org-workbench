@@ -54,7 +54,7 @@ export interface OrgConfig {
     file: string;
     templates: CaptureTemplate[];
   };
-  /** Refile (SPC m r r): headings down to this level in this file and the agenda files are offered. */
+  /** Refile (SPC m s r): headings down to this level in this file and the agenda files are offered. */
   refile: { maxLevel: number };
   /** Running source blocks. */
   run: {

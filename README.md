@@ -37,7 +37,7 @@ Drag a clock entry to move it, or drag its edge to change when it ends. Each cha
 ## Capture and refile
 
 `SPC X` picks a capture template and opens the entry in a buffer of its own; `C-c C-c` files it and `C-c C-k` drops it.
-Templates are written as in `org-capture-templates`, clocking in included. `SPC m r r` refiles the subtree at the cursor under a heading
+Templates are written as in `org-capture-templates`, clocking in included. `SPC m s r` refiles the subtree at the cursor under a heading
 in this file or an agenda file, picked by its outline path.
 
 ## Clock tables
