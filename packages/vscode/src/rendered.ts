@@ -36,12 +36,16 @@ class View {
   constructor(readonly document: vscode.TextDocument, readonly panel: vscode.WebviewPanel, private readonly owner: Rendered, private line?: number) {
     this.subs = [
       panel.webview.onDidReceiveMessage(m => void this.receive(m).catch(e => { if (!(e instanceof OrgError)) console.error(e); this.post({ type: 'say', text: (e as Error).message }); })),
-      vscode.workspace.onDidChangeTextDocument(e => { if (e.document === document) this.changed(e); }),
+      vscode.workspace.onDidChangeTextDocument(e => { if (e.document === document) { this.changed(e); this.tellDirty(); } }),
+      vscode.workspace.onDidSaveTextDocument(d => { if (d === document) this.tellDirty(); }),
       panel.onDidChangeViewState(() => { if (panel.active) { this.owner.prefer = true; void this.owner.clipboard(this); } }),
     ];
   }
   dispose() { this.live = false; this.subs.forEach(s => s.dispose()); this.flushes.forEach(f => f()); }
   post(m: unknown) { void this.panel.webview.postMessage(m); }
+  private dirty?: boolean;
+  /** For the status line: [+] while the file has changes that aren't saved. */
+  private tellDirty() { const now = this.document.isDirty; if (!this.live || now === this.dirty) return; this.dirty = now; this.post({ type: 'dirty', dirty: now }); }
 
   private styling = 0;
   async style() { const n = ++this.styling, s = await this.owner.styles.get(); if (n !== this.styling) return; /* a newer one is on its way */ this.post({ type: 'style', theme: s.theme, user: s.user }); if (s.problem) this.post({ type: 'say', text: s.problem }); }
@@ -51,8 +55,8 @@ class View {
     switch (m.type) {
       case 'theme': this.owner.styles.colours.report(m.id, m.look); return;
       case 'ready':
-        this.live = true; this.expected = undefined; void this.style();
-        this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, session: vscode.env.sessionId, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
+        this.live = true; this.expected = undefined; this.dirty = d.isDirty; void this.style();
+        this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, session: vscode.env.sessionId, name: path.basename(d.uri.fsPath), dirty: d.isDirty, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
         this.line = undefined; await this.owner.clipboard(this); return;
       case 'edit': this.queue = this.queue.then(() => this.edit(m.seq, m.changes)); return;
       case 'flushed': this.flushes.get(m.id)?.(); return;

@@ -1,6 +1,6 @@
 # Org Workbench: handoff note
 
-Written 20 December 2026, at version 0.6.1; updated for 0.7.0, 0.8.0, 0.8.1, 0.8.2, 0.8.3 and 0.9.0.
+Written 20 December 2026, at version 0.6.1; updated for 0.7.0, 0.8.0, 0.8.1, 0.8.2, 0.8.3, 0.9.0 and 0.10.0.
 
 ## What it is
 
@@ -19,6 +19,7 @@ A VS Code extension that replaces Doom Emacs for org-mode. Scott used Doom almos
 | 0.8.2 | Vim motions step over folded text without opening it, in both views (search still opens a fold, as in Vim). S-Tab starts at overview unless pressed again straight after, as org-global-cycle does |
 | 0.8.3 | In the rendered page, Tab and S-Tab while typing indent and outdent with spaces, as in the text view, instead of moving the focus out of the page |
 | 0.9 | The rendered page writes dates as `Sun 12/20/26, 20:54`: month/day/two-digit year, always with the year |
+| 0.10 | The rendered page has a vim-airline status line (`webview/status.ts`): mode in the theme's terminal green, blue, yellow or red, file name and `[+]`, pending keys, `line:col`; Vim's `:` and `/` line sits under it |
 
 The feature list, keys and settings are in `packages/vscode/README.md`.
 

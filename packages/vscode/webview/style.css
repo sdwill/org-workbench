@@ -40,6 +40,15 @@
   --c-next: var(--vscode-terminal-ansiYellow);
   --c-wait: var(--vscode-terminal-ansiMagenta);
   --c-done: var(--soft);
+
+  /* The status line, as vim-airline draws it: the mode's colour at both ends, two shades of the page between. */
+  --mode-normal: var(--vscode-terminal-ansiGreen, var(--accent));
+  --mode-insert: var(--vscode-terminal-ansiBlue, var(--accent));
+  --mode-visual: var(--vscode-terminal-ansiYellow, var(--accent));
+  --mode-replace: var(--vscode-terminal-ansiRed, var(--accent));
+  --mode-ink: var(--bg);
+  --status-b: color-mix(in srgb, var(--ink) 16%, var(--bg));
+  --status-c: color-mix(in srgb, var(--ink) 8%, var(--bg));
 }
 
 * { box-sizing: border-box }
@@ -159,7 +168,20 @@ button.o-chip { font: inherit; background: none; cursor: pointer; border: 0; pad
 #ask-list span:last-child { text-align: right }
 #ask-list [aria-selected=true] { background: var(--vscode-quickInputList-focusBackground, var(--ink)); color: var(--vscode-quickInputList-focusForeground, var(--bg)) }
 #ask-list [aria-selected=true] .soft { color: inherit }
-#keys { position: absolute; right: 16px; bottom: 3px; font: 13px var(--mono); z-index: 3; pointer-events: none }
+#keys { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none }
+.cm-panels-bottom { border-top: 0 !important }
+.cm-vim-panel { border-top: 1px solid var(--line) }
+.o-status { --m: var(--mode-normal); display: flex; align-items: stretch; height: 24px; line-height: 24px; font: 13px var(--mono); background: var(--status-c); color: var(--soft); white-space: nowrap; user-select: none }
+.o-status[data-mode=insert] { --m: var(--mode-insert) }
+.o-status[data-mode=visual] { --m: var(--mode-visual) }
+.o-status[data-mode=replace] { --m: var(--mode-replace) }
+.o-status > span { padding: 0 12px }
+.o-sl-mode, .o-sl-pos { background: var(--m); color: var(--mode-ink); font-weight: 700 }
+.o-sl-mode { cursor: pointer; min-width: 9ch; text-align: center }
+.o-sl-file, .o-sl-type { background: var(--status-b); color: var(--ink) }
+.o-sl-file { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0 }
+.o-sl-mid { flex: 1; display: flex; justify-content: space-between; gap: 12px; min-width: 0; overflow: hidden }
+.o-sl-type, .o-sl-pos { flex-shrink: 0 }
 #hint { position: absolute; left: 0; right: 0; bottom: 25px; z-index: 5; background: var(--vscode-editorWidget-background, var(--bg)); border-top: 1px solid var(--line); padding: 8px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 20px; font-size: 13px }
 #hint kbd { display: inline-block; min-width: 34px; font: 600 13px var(--mono); color: var(--accent) }
 #toast { position: absolute; z-index: 6; left: 16px; bottom: 32px; background: var(--ink); color: var(--bg); border-radius: 6px; padding: 4px 10px; font-size: 13px; max-width: calc(100% - 32px) }

@@ -9,6 +9,7 @@ import { cursorLine, folded, redraw, rendered, reread } from './notes';
 import * as keys from './keys';
 import { forget, receive } from './code';
 import { Sync, Wire } from './sync';
+import { setFile, status } from './status';
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): unknown; setState(s: unknown): void };
 const host = acquireVsCodeApi();
@@ -29,12 +30,13 @@ function look(s: HostSettings) {
 
 /** Vim places the cursor between the parts of one command, as after the deletion in cw. Only moves made by the person split an undo step. */
 const quiet = EditorState.transactionExtender.of(tr => tr.selection && !tr.docChanged && !tr.isUserEvent('select') ? { annotations: Transaction.addToHistory.of(false) } : null);
-function open(m: { text: string; seq: number; config: OrgConfig; settings: HostSettings; line?: number; readonly: boolean; session?: string }) {
+function open(m: { text: string; seq: number; config: OrgConfig; settings: HostSettings; line?: number; readonly: boolean; session?: string; name?: string; dirty?: boolean }) {
+  setFile({ name: m.name ?? '', dirty: !!m.dirty, readonly: m.readonly });
   app.config = m.config; session = m.session ?? ''; look(m.settings); const text = Text.of(m.text.split(/\r\n?|\n/)); sync = new Sync(text, m.seq); keys.whenSettled(() => sync.settled);
   const joined = { newGroupDelay: 1e10, joinToEvent: () => keys.inInsert() }; // u takes back one command or one stretch of typing, as in Vim
   if (app.view) { keys.setPending([]); app.view.destroy(); }
   app.view = new EditorView({ parent: $('ed'), state: EditorState.create({ doc: text, extensions: [
-    rendered, keys.orgKeys, keys.skipFolds, vim({ status: true }), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
+    rendered, keys.orgKeys, keys.skipFolds, status, vim(), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
     keymap.of([...searchKeymap, ...defaultKeymap]),
     EditorView.contentAttributes.of({ 'aria-label': 'Org notes', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
     EditorView.updateListener.of(u => {
@@ -72,6 +74,7 @@ window.addEventListener('message', ({ data: m }) => {
     case 'clipboard': keys.clipboard(m.text); break;
     case 'code': receive(m.id, m.tokens); break;
     case 'say': say(m.text); break;
+    case 'dirty': setFile({ dirty: m.dirty }); break;
     case 'flush': keys.toHost(() => app.post({ type: 'flushed', id: m.id })); break;
   }
 });
