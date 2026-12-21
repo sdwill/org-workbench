@@ -20,7 +20,9 @@ interface Data {
 interface Kept { span: 'day' | '3days' | 'week'; by: 'group' | 'file'; month: boolean; report: boolean; view: 'tasks' | 'calendar' }
 const S: Kept & { day: string; shown: string; sel: number } = { span: 'day', by: 'group', month: true, report: true, view: 'tasks', ...(host.getState() as Partial<Kept> | undefined ?? {}), day: '', shown: '', sel: -1 };
 const isSet = !!host.getState();
-let D: Data | undefined, dragging = false, late: Data | undefined, scrolled = false;
+let D: Data | undefined, dragging = false, late: Data | undefined;
+/** The time of day (minutes) at the top of the day grid; undefined until worked out for the days shown. */
+let topAt: number | undefined, setTop = -1, setHigh = -1;
 
 // ---- Times as minutes on the clock's face, so that a day is always 24 hours ----
 const wall = (ms: number) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()) / 6e4; };
@@ -60,7 +62,7 @@ const LEAST = 15; // minutes that a block is drawn high at least
 type Shown = Piece & { c?: number; i?: org.AgendaItem; x?: number };
 let blocks: (Entry & { a: number; z: number })[] = [];
 function grid() {
-  const d = D!, box = $('grid'), was = box.querySelector('.hours')?.scrollTop, now = wall(Date.now());
+  const d = D!, box = $('grid'), now = wall(Date.now());
   blocks = d.clocks.map(c => ({ ...c, a: wall(c.start), z: c.end === undefined ? now : wall(c.end) }));
   const cols = `grid-template-columns:repeat(${d.days.length},minmax(0,1fr))`;
   const head = d.days.map(k => {
@@ -80,8 +82,21 @@ function grid() {
   box.innerHTML = `<div class="heads" style="${cols}">${head}</div><div class="hours"><div class="days" style="${cols}">${Array.from({ length: 23 }, (_, i) => `<span class="hr num" style="top:calc(${i + 1}*var(--hour))">${i + 1}:00</span>`).join('')}${body}</div></div>`;
   for (const e of box.querySelectorAll<HTMLElement>('.ev')) place(e);
   const h = box.querySelector<HTMLElement>('.hours')!;
-  if (was !== undefined && scrolled) h.scrollTop = was; else { const first = Math.min(...blocks.map(b => b.a).filter(a => a >= dayStart(d.days[0])).map(a => a % 1440), d.days.includes(d.today) ? now % 1440 : 1440, 8 * 60); h.scrollTop = Math.max(0, first / 60 - .4) * (h.scrollHeight / 24); scrolled = h.scrollHeight > 0; } // not while the page is hidden
+  // The scroll is kept as a time of day, not in pixels: the height of an hour changes when the stylesheet comes in, and a
+  // hidden grid has none, so it is put back each time the grid changes size. Scrolling by hand moves it.
+  topAt ??= startOf(); toTop(h);
+  // Only a scroll at the height it was set for is the user's: one that comes with a change of height is the browser keeping its place.
+  h.addEventListener('scroll', () => { if (!h.scrollHeight) return; if (h.scrollHeight !== setHigh) return toTop(h); if (Math.abs(h.scrollTop - setTop) > 1) topAt = (h.scrollTop / (h.scrollHeight / 24)) * 60; });
+  sized.disconnect(); sized.observe(box); sized.observe(h.firstElementChild!);
 }
+/** An hour above the first clocked entry or deadline in the days shown; with none, 8:00, or now if earlier. */
+function startOf() {
+  const d = D!, s0 = dayStart(d.days[0]), starts = [...blocks.filter(b => b.a >= s0).map(b => b.a % 1440), ...d.fixed.filter(i => i.start !== undefined).map(i => i.start!)];
+  const first = starts.length ? Math.min(...starts) : d.days.includes(d.today) ? Math.min(wall(Date.now()) % 1440, 8 * 60) : 8 * 60;
+  return Math.max(0, first - 60);
+}
+function toTop(h: HTMLElement) { if (topAt === undefined || !h.scrollHeight) return; h.scrollTop = (topAt / 60) * (h.scrollHeight / 24); setTop = h.scrollTop; setHigh = h.scrollHeight; }
+const sized = new ResizeObserver(() => { const h = $('grid').querySelector<HTMLElement>('.hours'); if (h) toTop(h); });
 /** Put a block where its entry says. */
 function place(e: HTMLElement) {
   const b = blocks[+e.dataset.c!], s = dayStart(D!.days[+(e.parentElement as HTMLElement).dataset.n!]), from = Math.max(b.a, s), to = Math.min(Math.max(b.z, from), s + 1440), long = to - from;
@@ -207,7 +222,7 @@ const todo = () => { const i = need(); ask({ title: i.title, hint: 'Press a key,
 const plan = (what: 'SCHEDULED' | 'DEADLINE', verb: string) => () => { const i = need(), now = (i.kind === 'deadline') === (what === 'DEADLINE') && (i.kind === 'deadline' || i.kind === 'scheduled') ? org.fromDate(org.dayOf(i.date), true, false) : undefined; askDate(`${verb}: ${i.title}`, now, true, t => app.post({ type: 'plan', at: at(i.file, i.line, i.text), what, when: t })); };
 const shiftDay = (by: number) => () => { const i = need(); if (i.kind !== 'deadline' && i.kind !== 'scheduled') throw new org.OrgError('Open the note to change this date'); app.post({ type: 'shift', at: at(i.file, i.line, i.text), what: i.kind === 'deadline' ? 'DEADLINE' : 'SCHEDULED', by }); };
 const vscode = (command: string, args?: unknown) => app.post({ type: 'command', command, args });
-const span = (s: Kept['span']) => () => { S.span = s; scrolled = false; get(); };
+const span = (s: Kept['span']) => () => { S.span = s; topAt = undefined; get(); };
 const run: Record<string, () => void> = {
   next: () => S.view === 'calendar' ? vertical(true) : select(S.sel + 1), previous: () => S.view === 'calendar' ? vertical(false) : select(S.sel < 0 ? 0 : S.sel - 1), first: () => select(0), last: () => select(flat.length - 1),
   open: () => { const e = onPiece(); if (e) openClock(e); else open(false); }, beside: () => { const e = onPiece(); if (e) openClock(e, true); else open(true); },
@@ -215,7 +230,7 @@ const run: Record<string, () => void> = {
   left: () => S.view === 'calendar' && onCell() ? inMonth(-1) : step(-1), right: () => S.view === 'calendar' && onCell() ? inMonth(1) : step(1),
   todo, earlier: shiftDay(-1), later: shiftDay(1), schedule: plan('SCHEDULED', 'Schedule'), deadline: plan('DEADLINE', 'Deadline'),
   clockIn: () => { const e = onPiece(); if (e) return app.post({ type: 'clockIn', at: placeOf(e) }); const i = need(); app.post({ type: 'clockIn', at: at(i.file, i.line, i.text) }); }, clockOut: () => vscode('org.clockOut'), clockGoto: () => vscode('org.clockGoto'), clockCancel: () => vscode('org.clockCancel'), clockToggle: () => vscode('org.clockToggleLast'),
-  undo: () => app.post({ type: 'undo' }), today: () => { scrolled = false; go(D!.today); }, back: () => step(-1), forward: () => step(1),
+  undo: () => app.post({ type: 'undo' }), today: () => { topAt = undefined; go(D!.today); }, back: () => step(-1), forward: () => step(1),
   date: () => askDate('Go to a date', org.fromDate(org.dayOf(S.day), true, false), false, t => { if (t) go(org.dayKey(org.toDate(t))); }),
   view: () => { S.view = S.view === 'tasks' ? 'calendar' : 'tasks'; keep(); draw(); corner(); },
   day: span('day'), '3days': span('3days'), week: span('week'), month: () => { S.month = !S.month; keep(); month(); }, report: () => { S.report = !S.report; keep(); list(); }, by: () => { S.by = S.by === 'group' ? 'file' : 'group'; keep(); top(); list(); },
@@ -244,7 +259,7 @@ document.addEventListener('keydown', e => {
   const used = () => { e.preventDefault(); e.stopPropagation(); };
   if (!pending.length) {
     if (el.classList?.contains('ev') || el.classList?.contains('plan')) { if (k === 'enter' || k === 'tab') { used(); return openClock(el, k === 'tab'); } if (el.classList.contains('ev') && ['up', 'down', 'shift+up', 'shift+down'].includes(k)) { used(); return nudge(el, k.endsWith('up'), k.startsWith('shift')); } if (k === 'escape') { used(); app.focus(); return corner(); } }
-    if ((k === 'escape' || k === 'enter') && onCell()) { used(); if (k === 'enter') { scrolled = false; go(el.dataset.day!); } app.focus(); return corner(); }
+    if ((k === 'escape' || k === 'enter') && onCell()) { used(); if (k === 'enter') { topAt = undefined; go(el.dataset.day!); } app.focus(); return corner(); }
     if (el.tagName === 'BUTTON' && (k === 'enter' || k === 'space')) return;
     if (k === 'down' || k === 'up') { used(); return run[k === 'down' ? 'next' : 'previous'](); }
   }
@@ -261,7 +276,7 @@ document.addEventListener('click', e => {
   const d = b.dataset, s = b.closest<HTMLElement>('[data-seg]')?.dataset.seg;
   attempt(() => {
     if (s === 'span') run[d.k!](); else if (s === 'view') { if (S.view !== d.k) run.view(); } else if (s === 'by') { if (S.by !== d.k) run.by(); } else if (d.go) { if (d.go === '0') run.today(); else step(+d.go); }
-    else if (d.month) { const [y, m] = S.shown.split('-').map(Number), x = new Date(y, m - 1 + +d.month, 1); S.shown = org.dayKey(x).slice(0, 7); get(); } else if (d.day) { scrolled = false; go(d.day); }
+    else if (d.month) { const [y, m] = S.shown.split('-').map(Number), x = new Date(y, m - 1 + +d.month, 1); S.shown = org.dayKey(x).slice(0, 7); get(); } else if (d.day) { topAt = undefined; go(d.day); }
     else if (d.todo !== undefined) todo(); else if (d.open !== undefined) open(e.metaKey || e.ctrlKey); else if (d.out !== undefined) run.clockOut(); else if (d.run !== undefined) run.clockGoto(); else if (d.settings !== undefined) vscode('org.openSettings');
   });
   // A date clicked in the month keeps the focus, so that h j k l go on from it.
@@ -273,7 +288,7 @@ window.addEventListener('message', ({ data: m }) => {
   switch (m.type) {
     case 'settings': { const s = m.settings as HostSettings; app.settings = s; app.config = m.config; sheet('s-size', `:root{${s.fontFamily ? `--text:${s.fontFamily.replace(/[;{}<]/g, '')};` : ''}--size:${s.fontSize}px;--lh:${s.lineHeight};--wide:${s.width}px}`); if (!S.day) { if (!isSet) S.span = m.span; go(org.dayKey(new Date())); } break; }
     case 'style': sheet('s-theme', m.theme); sheet('s-user', m.user); tellTheme(); break;
-    case 'data': if (dragging) late = m; else { const first = !D, sameDay = D?.days.join() === m.days.join(); if (!sameDay && !first) scrolled = false; D = m; draw(); corner(); if (first && flat.length) select(0); } break;
+    case 'data': if (dragging) late = m; else { const first = !D, sameDay = D?.days.join() === m.days.join(); if (!sameDay && !first) topAt = undefined; D = m; draw(); corner(); if (first && flat.length) select(0); } break;
     case 'when': askWhen(m.to, { at: new Date(m.back.at), why: m.back.why }, at => app.post({ type: 'todo', at: m.at, to: m.to, when: at.getTime() })); break;
     case 'note': ask({ title: `Note for ${m.to}`, hint: 'Leave empty for none' }, (note: string) => app.post({ type: 'todo', at: m.at, to: m.to, note, when: m.when })); break;
     case 'run': attempt(() => run[m.id]?.()); break;

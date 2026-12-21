@@ -51,7 +51,7 @@ the month. `v v` or the Tasks/Calendar switch at the top goes from one to the ot
 - **Clocked time** on a day grid, for one day, three days or a week. Drag an entry to move it, also to another day, or drag its edge to
   change when it starts or ends. Entries that touch share their edge, so both change; hold Alt to change one. With the arrow keys, a
   focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note. Deadlines with a time are
-  drawn with a dashed edge; nothing else that is planned is shown here.
+  drawn with a dashed edge; nothing else that is planned is shown here. The grid opens with the first entry an hour below the top, or as near as a tall grid can scroll.
 - **Tasks** in groups: scheduled tasks, deadlines and dates in the text, by org's own rules. Late and coming tasks are listed under today.
 - **A clock report** for the days shown, under the tasks, and **a month** under the day grid, with the hours clocked per day and the
   deadlines. Click a day to go there.

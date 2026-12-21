@@ -39,7 +39,7 @@
 .dh + .dh { border-left: 1px solid var(--line) }
 .dh .soft { font-weight: 400 }
 .dh.now > div:first-child { color: var(--accent) }
-.hours { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; position: relative }
+.hours { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; scrollbar-gutter: stable; position: relative }
 .days { display: grid; position: relative; margin-left: 3.6em; height: calc(24 * var(--hour)) }
 .hr { position: absolute; left: -3.6em; width: 3.2em; text-align: right; translate: 0 -50%; color: var(--soft); font-size: .86em }
 .day { position: relative; min-width: 0; background: repeating-linear-gradient(transparent 0 calc(var(--hour) - 1px), var(--line) calc(var(--hour) - 1px) var(--hour)) }

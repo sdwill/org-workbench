@@ -31,6 +31,19 @@
 :END:
 [2026-12-21 Mon 12:08] Currently, it shows everything with an active timestamp on that date, so all of my meetings as well as things with an open-ended timestamp (e.g., <2026-12-21 Mon +1d>, which I use just to put stuff on the agenda). This makes the month calendar very cluttered.
 
+* DONE Day view opens at the first clocked entry
+:LOGBOOK:
+- [2026-12-21 Mon 13:18] State "DONE" from "WIP" \\
+  Confirmed by Scott. The 6:00 he saw was the grid scrolled as far as it goes: in a maximized window it shows about 18 hours, so 6:00 is the latest top it can have. A smaller window opens an hour above the first entry.
+- Note taken on [2026-12-21 Mon 13:12] \\
+  Scott: still 6:00 at the top after quitting VS Code, with nothing before about 8:45. Not reproduced: the test copy opens at 8:00 above a 9:00 entry, also with an 18px editor font (the size reaches the page late). In case the browser's scroll anchoring was taken for a scroll by hand, anchoring is now off on the grid and a scroll that comes with a change of height puts the top back instead of moving it; the same test was right without this too, so it is not the confirmed cause.
+- Note taken on [2026-12-21 Mon 12:51] \\
+  Scott: still opened at midnight. Tried in a separate VS Code with made-up notes, driven over the DevTools protocol: it opened two hours too high (6:00), because the theme and org.css come after the first draw and change the height of an hour, and the scroll was set once in pixels; if the grid can't scroll yet at that moment it stays at 0. Now the top is kept as a time of day and put back whenever the grid or an hour changes height; scrolling by hand moves it. 8:00 at the top after a reload, on the calendar from the tasks, and in the week view.
+- [2026-12-21 Mon 12:29] State "WIP" from "FEATURE" \\
+  Midnight was at the top when the grid was drawn while it had no size (the agenda opening in the background, or on the tasks page): the scroll was lost and not tried again. Now it scrolls once the grid has a height, to an hour above the first clocked entry or timed deadline (8:00, or now if earlier, when there is none). Checked in headless Chrome.
+:END:
+[2026-12-21 Mon 12:29] By default, the first clocked time (or scheduled item) should be near the top of the day view, with an hour of padding above it. Currently midnight is at the top, which pushes the workday way down.
+
 * DONE Navigate the day view and month calendar with hjkl
 :LOGBOOK:
 - [2026-12-21 Mon 13:05] State "DONE" from "WIP" \\
