@@ -57,6 +57,9 @@ class View {
       case 'ready':
         this.live = true; this.expected = undefined; this.dirty = d.isDirty; void this.style();
         this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, session: vscode.env.sessionId, name: path.basename(d.uri.fsPath), dirty: d.isDirty, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
+        // A page opened to show a line (from the agenda, a link, the clock) takes the keys once it can: VS Code's own
+        // focus can arrive before the page has loaded, and is then lost.
+        if (this.line !== undefined && this.panel.visible) this.panel.reveal(this.panel.viewColumn, false);
         this.line = undefined; await this.owner.clipboard(this); return;
       case 'edit': this.queue = this.queue.then(() => this.edit(m.seq, m.changes)); return;
       case 'flushed': this.flushes.get(m.id)?.(); return;
@@ -180,7 +183,9 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
   /** Go to a line of an org file in whichever view it is open in. False: show it as text. */
   async reveal(file: string, line: number): Promise<boolean> {
     const open = [...this.views].filter(v => v.document.uri.fsPath === file), v = open.find(v => v.panel.active) ?? open.find(v => v.panel.visible) ?? open[0];
-    if (v) { if (!v.panel.active) v.panel.reveal(); v.post({ type: 'reveal', line }); return true; }
+    // Always reveal, without keeping the focus where it was: after a move to another editor group the panel can already
+    // count as active while the keys still go to the group, not into the page.
+    if (v) { v.panel.reveal(v.panel.viewColumn, false); v.post({ type: 'reveal', line }); return true; }
     if (!this.active && !this.byDefault && !this.prefer) return false;
     const uri = vscode.Uri.file(file); this.next.set(uri.toString(), line);
     await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); return true;
