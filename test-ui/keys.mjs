@@ -61,6 +61,17 @@ await F(); await press('y w'); ok('yw on a fold', await T() === O); await press(
 const G = '* A heading longer than B\n* B\nb1\n* C\n';
 await set(G, 1); await press('tab'); await press('k shift+4 g j'); ok('gj onto a fold', await L() === 1, await L()); await press('tab'); ok('Tab after gj opens it', (await vis()).includes('b1'), await vis());
 await press('tab'); await press('g j'); ok('gj past a fold', await L() === 3, await L()); await press('g k'); ok('gk onto a fold', await L() === 1, await L()); await press('g k'); ok('gk off a fold', await L() === 0, await L());
+// other motions step over folded text too, and leave it folded; a search still opens it, as in Vim
+const M = '* A\na1 words here\n** A1\nx\n* B\nb1\n* C\nc1\n', shut = async () => { await set(M, 0); await press('shift+tab'); };
+await shut(); await press('shift+4 w'); ok('w over a fold', await L() === 4 && (await vis()).length === 3, [await L(), await vis()]);
+await shut(); await press('shift+4 e'); ok('e over a fold', await L() === 4 && (await vis()).length === 3, [await L(), await vis()]);
+await shut(); await set(M, 4); await press('shift+tab'); await press('b'); ok('b back onto a fold', await L() === 0 && (await vis()).length === 3, [await L(), await vis()]);
+await shut(); await press('/'); await type('b1'); await press('enter'); ok('search opens a fold', await L() === 5 && (await vis()).includes('b1'), [await L(), await vis()]);
+// S-Tab starts at overview, and goes on to contents and everything only when pressed again
+await set(M, 0); await press('shift+tab'); await press('tab'); await press('shift+tab'); ok('S-Tab after Tab folds all', (await vis()).length === 3, await vis());
+await press('shift+tab'); ok('S-Tab again: contents', (await vis()).join() === ['◉A', 'a1 words here', '○A1 …', '◉B …', '◉C …'].join() || (await vis()).length === 5, await vis());
+await press('shift+tab'); ok('S-Tab again: everything', (await vis()).includes('c1'), await vis());
+await press('j'); await press('shift+tab'); ok('S-Tab after a move: overview', (await vis()).length === 3, await vis());
 await F(); await press('cmd+c'); await p.keyboard.press('Control+Insert'); await p.waitForTimeout(80); ok('copy a fold', await p.evaluate(() => navigator.clipboard.readText()) === '* A\na1\n** B\nb1\n', await p.evaluate(() => navigator.clipboard.readText()));
 await set(Array.from({ length: 60 }, (_, i) => `* H${i}\nx\nx\n`).join(''), 0); await press('shift+tab'); await press('ctrl+d'); const l1 = await L(); ok('C-d over folds', l1 > 10 && l1 % 3 === 0 && !(await vis()).includes('x'), [l1, (await vis()).slice(0, 4)]); await press('ctrl+u'); ok('C-u', await L() === 0 && !(await vis()).includes('x'), await L());
 // drawers

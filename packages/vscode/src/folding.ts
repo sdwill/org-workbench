@@ -19,7 +19,8 @@ export class Folding implements vscode.FoldingRangeProvider, vscode.Disposable {
     this.subs = [vscode.languages.registerFoldingRangeProvider({ language: 'org' }, this),
       vscode.window.onDidChangeActiveTextEditor(e => void this.startup(e)),
       vscode.workspace.onDidCloseTextDocument(d => this.seen.delete(d.uri.toString())),
-      settings.onDidChange(() => this.changed.fire())];
+      settings.onDidChange(() => this.changed.fire()),
+      vscode.window.onDidChangeTextEditorSelection(ev => void this.skipHidden(ev))];
     void this.startup(vscode.window.activeTextEditor);
   }
   dispose() { this.subs.forEach(s => s.dispose()); this.changed.dispose(); }
@@ -59,10 +60,10 @@ export class Folding implements vscode.FoldingRangeProvider, vscode.Disposable {
     await fold(all.filter(f => f.kind === 'drawer' || (what === 'content' && f.kind === 'heading' && leaf.has(f.start))).map(f => f.start));
   }
 
-  /** S-Tab: overview, contents, everything. */
-  async global(e: vscode.TextEditor) {
+  /** S-Tab, as org-global-cycle: overview, then contents and everything when pressed again straight after. */
+  async global(e: vscode.TextEditor, again: boolean) {
     const now = this.globalState.get(e.document) ?? 'showall';
-    const next = now === 'overview' ? 'content' : now === 'content' ? 'showall' : 'overview';
+    const next = !again ? 'overview' : now === 'overview' ? 'content' : now === 'content' ? 'showall' : 'overview';
     await this.show(e, next);
     vscode.window.setStatusBarMessage({ overview: 'Overview', content: 'Contents', showall: 'Show all' }[next], 1500);
   }
@@ -74,6 +75,25 @@ export class Folding implements vscode.FoldingRangeProvider, vscode.Disposable {
     if (i < 0) return undefined;
     if (line < v[i].end.line) return false;
     return i < v.length - 1 ? true : undefined;
+  }
+
+  /** The line each editor's cursor was on, to tell which way it moved. */
+  private readonly lines = new WeakMap<vscode.TextEditor, number>();
+  /**
+   * Motions step over folded text as if it weren't there, as in the rendered view: a cursor that goes from a folded
+   * heading into the text hidden under it moves on to the next line on screen, and one that comes back into it from
+   * below lands on the heading. Jumps from further away (search, the agenda, links) are left alone.
+   */
+  private async skipHidden(ev: vscode.TextEditorSelectionChangeEvent) {
+    const e = ev.textEditor, line = e.selection.active.line, was = this.lines.get(e); this.lines.set(e, line);
+    if (e.document.languageId !== 'org' || ev.kind === vscode.TextEditorSelectionChangeKind.Mouse || was === undefined || was === line || ev.selections.length !== 1) return;
+    const v = e.visibleRanges, i = v.findIndex((r, j) => j < v.length - 1 && r.end.line < line && line < v[j + 1].start.line);
+    if (i < 0) return;
+    const heading = v[i].end.line, next = v[i + 1].start.line;
+    const to = was === heading && line > was ? new vscode.Position(next, 0) : was >= next && line < was ? new vscode.Position(heading, Math.max(0, e.document.lineAt(heading).text.length - 1)) : undefined;
+    if (!to) return;
+    const sel = e.selection; this.lines.set(e, to.line);
+    e.selection = sel.isEmpty ? new vscode.Selection(to, to) : new vscode.Selection(sel.anchor, to);
   }
 
   /** Last line hidden under this one, or undefined when nothing is. */

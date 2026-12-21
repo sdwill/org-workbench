@@ -34,7 +34,7 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
   const joined = { newGroupDelay: 1e10, joinToEvent: () => keys.inInsert() }; // u takes back one command or one stretch of typing, as in Vim
   if (app.view) { keys.setPending([]); app.view.destroy(); }
   app.view = new EditorView({ parent: $('ed'), state: EditorState.create({ doc: text, extensions: [
-    rendered, keys.orgKeys, vim({ status: true }), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
+    rendered, keys.orgKeys, keys.skipFolds, vim({ status: true }), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
     keymap.of([...searchKeymap, ...defaultKeymap]),
     EditorView.contentAttributes.of({ 'aria-label': 'Org notes', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
     EditorView.updateListener.of(u => {

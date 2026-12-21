@@ -1,6 +1,6 @@
 # Org Workbench: handoff note
 
-Written 20 December 2026, at version 0.6.1; updated for 0.7.0, 0.8.0 and 0.8.1.
+Written 20 December 2026, at version 0.6.1; updated for 0.7.0, 0.8.0, 0.8.1 and 0.8.2.
 
 ## What it is
 
@@ -16,6 +16,7 @@ A VS Code extension that replaces Doom Emacs for org-mode. Scott used Doom almos
 | 0.7 | Code blocks: `C-c C-c` runs a source block into `#+RESULTS:`, with the program chosen per block, file, heading or language (`:python`, `:conda`, `:interpreter`) |
 | 0.8 | Capture (`SPC X`) with his two templates from Doom, Todo and Work (interrupt), and refile (`SPC m s r`, `C-c C-w`) |
 | 0.8.1 | `gj`/`gk` in the rendered page treat a folded heading's row as the heading, so Tab opens it after `j` (Scott maps `j`/`k` to `gj`/`gk`) |
+| 0.8.2 | Vim motions step over folded text without opening it, in both views (search still opens a fold, as in Vim). S-Tab starts at overview unless pressed again straight after, as org-global-cycle does |
 
 The feature list, keys and settings are in `packages/vscode/README.md`.
 

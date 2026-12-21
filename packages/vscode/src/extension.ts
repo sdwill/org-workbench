@@ -25,7 +25,10 @@ export function activate(context: vscode.ExtensionContext) {
   const headlines = new Headlines(files);
   context.subscriptions.push(headlines);
 
+  /** The org command run before this one, for S-Tab, which goes on from where it was only when pressed again. */
+  let previous = '', latest = '';
   const command = (id: string, f: (...args: never[]) => unknown) => context.subscriptions.push(vscode.commands.registerCommand(id, async (...args: never[]) => {
+    previous = latest; latest = id;
     vimState.inserting = !!(args[0] as { insert?: boolean } | undefined)?.insert;
     try { await f(...args); } catch (e) {
       if (e instanceof core.OrgError) say(`$(info) ${e.message}`); else { console.error(e); void vscode.window.showErrorMessage(`Org: ${(e as Error).message}`); }
@@ -284,7 +287,10 @@ export function activate(context: vscode.ExtensionContext) {
   });
   for (const [id, to, select] of [['org.halfPageDown', 'down', false], ['org.halfPageUp', 'up', false]] as const) edit(id, e => folding.halfPage(e, to, select));
   edit('org.cycle', e => folding.cycle(e));
-  edit('org.globalCycle', e => folding.global(e));
+  // S-Tab goes on from where it was only when nothing came between: no other org command, no cursor move, no edit.
+  let cycling = false;
+  context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(() => { cycling = false; }), vscode.workspace.onDidChangeTextDocument(e => { if (e.contentChanges.length) cycling = false; }));
+  edit('org.globalCycle', async e => { const again = previous === 'org.globalCycle' && cycling; await folding.global(e, again); await new Promise(done => setTimeout(done, 50)); cycling = true; });
 
   // ---- Setup -----------------------------------------------------------
   command('org.openSettings', () => settings.open());

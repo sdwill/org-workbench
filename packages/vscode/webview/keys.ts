@@ -1,7 +1,7 @@
 // Keys and commands. The list of keys is the one package.json is made from, so the two views can't drift apart.
-import { EditorSelection, Prec } from '@codemirror/state';
+import { EditorSelection, EditorState, Prec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { foldEffect, unfoldEffect } from '@codemirror/language';
+import { foldEffect, foldedRanges, unfoldEffect } from '@codemirror/language';
 import { isolateHistory, redo, undo } from '@codemirror/commands';
 import { getCM, Vim } from '@replit/codemirror-vim';
 import * as org from '../../core/src';
@@ -158,7 +158,8 @@ export function showAs(to: Whole) {
 }
 /** The state a file opens in: what #+STARTUP says, or else the settings. */
 export function startup() { const s = doc().settings.startup, any = (...k: string[]) => k.some(x => s.has(x)); showAs(any('showall', 'showeverything', 'nofold') ? 'showall' : any('content') ? 'content' : any('overview', 'fold') ? 'overview' : app.config.startupFolded); }
-const globalCycle = () => { showAs(({ showall: 'overview', overview: 'content', content: 'showall' } as const)[whole]); say({ overview: 'Overview', content: 'Contents', showall: 'Show all' }[whole]); };
+/** S-Tab, as org-global-cycle: overview, then contents and everything while it is pressed again. Any other key starts over. */
+const globalCycle = () => { showAs(again ? ({ showall: 'overview', overview: 'content', content: 'showall' } as const)[whole] : 'overview'); say({ overview: 'Overview', content: 'Contents', showall: 'Show all' }[whole]); };
 const halfPage = (down: boolean) => () => { const v = app.view, box = v.scrollDOM, by = box.clientHeight / 2, r = v.moveVertically(v.state.selection.main, down, by); box.scrollTop += down ? by : -by; v.dispatch({ selection: { anchor: r.head } }); };
 export function openLink(to: string | undefined) {
   if (!to) return say('No link here');
@@ -294,6 +295,27 @@ export function setPending(keys: string[]) {
     $('hint').innerHTML = [...next].map(([k, t]) => `<div><kbd>${esc(pretty(k))}</kbd>${esc(t)}</div>`).join(''); $('toast').hidden = true; $('hint').hidden = false;
   }, 450);
 }
+/** The command run by the last key, and whether this key runs it again. */
+let last: (() => void) | undefined, again = false;
+/** Set while Vim handles a key, so that skipFolds knows a cursor move is one of its motions. */
+let byVim = false;
+/** Motions that open folds in Vim too: searches and marks. */
+const REVEALS = new Set(['findNext', 'findAndSelectNextInclusive', 'goToMark', 'jumpToMark']);
+/**
+ * Vim's motions step over folded text as if it weren't there: one that would land in it goes on to the next line on
+ * screen, or back to the heading. CodeMirror would otherwise open any fold the cursor lands in.
+ */
+export const skipFolds = EditorState.transactionFilter.of(tr => {
+  if (!byVim || tr.docChanged || !tr.selection || inInsert() || REVEALS.has(vimNow()?.lastMotion?.name)) return tr;
+  const was = tr.startState.selection.main.head, sel = tr.selection.main, head = sel.head, s = tr.startState;
+  let fold: { from: number; to: number } | undefined;
+  foldedRanges(s).between(head, head, (from, to) => { if (from < head && head <= to && (!fold || from < fold.from)) fold = { from, to }; }); // the outermost one
+  if (!fold) return tr;
+  const after = fold.to < s.doc.length ? fold.to + 1 : undefined, heading = s.doc.lineAt(fold.from), end = vimNow()?.visualMode ? fold.from : Math.max(heading.from, fold.from - 1);
+  const to = head > was && after !== undefined ? after : end;
+  return [tr, { selection: sel.empty ? EditorSelection.cursor(to) : EditorSelection.range(sel.anchor, to), sequential: true }];
+});
+
 /** Runs before Vim sees the key. Every key is looked up at once, so fast typing never gets ahead of it. */
 function keydown(e: KeyboardEvent): boolean {
   if (e.isComposing || (e.target as Element | null)?.closest?.('.cm-panels')) return false;
@@ -303,8 +325,10 @@ function keydown(e: KeyboardEvent): boolean {
   const seq = [...pending, k], match = bindings.filter(b => b.keys.length >= seq.length && seq.every((x, i) => b.keys[i] === x) && b.when.every(t => holds(t, now)));
   if (match.some(b => b.keys.length > seq.length)) { setPending(seq); return true; }
   const b = match[match.length - 1], was = pending.length; if (was) setPending([]);
+  again = !!b && b.f === last; last = b?.f;
   if (b) { attempt(b.f); return true; }
   if (was) { say(`Nothing on ${pretty(seq.join(' '))}`); return true; }
+  byVim = true; queueMicrotask(() => { byVim = false; }); // Vim handles the key straight after this
   return false;
 }
 export const orgKeys = Prec.highest(EditorView.domEventHandlers({
