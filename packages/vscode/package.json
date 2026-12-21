@@ -762,6 +762,11 @@
         "title": "Show Org Text",
         "category": "Org",
         "icon": "$(file-code)"
+      },
+      {
+        "command": "org.agendaSnap",
+        "title": "Snap the End to the Next Entry",
+        "category": "Org"
       }
     ],
     "menus": {
@@ -949,6 +954,16 @@
         {
           "command": "org.openText",
           "when": "false"
+        },
+        {
+          "command": "org.agendaSnap",
+          "when": "false"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "org.agendaSnap",
+          "when": "webviewId == 'org.agenda' && webviewSection == 'clock'"
         }
       ],
       "editor/title": [

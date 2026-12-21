@@ -94,6 +94,7 @@ export function activate(context: vscode.ExtensionContext) {
   const agenda = new Agenda(context, files, settings, styles, clocks, rendered);
   context.subscriptions.push(agenda);
   command('org.agenda', () => agenda.show());
+  command('org.agendaSnap', (at?: { piece?: string }) => { if (at?.piece) agenda.snap(at.piece); });
   command('org.editStylesheet', () => styles.edit());
   command('org.showDefaultStylesheet', () => styles.showDefault());
   command('org.toggleRendered', () => rendered.toggle());

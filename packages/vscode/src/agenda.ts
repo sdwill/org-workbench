@@ -38,6 +38,8 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
   get active() { return !!this.panel?.active; }
   private post(m: unknown) { void this.panel?.webview.postMessage(m); }
   run(id: string) { this.post({ type: 'run', id }); }
+  /** From the menu on a block or a gap: `piece` names it on the page. */
+  snap(piece: string) { this.post({ type: 'snap', piece }); }
 
   async show() {
     if (this.panel) { this.panel.reveal(); return; }

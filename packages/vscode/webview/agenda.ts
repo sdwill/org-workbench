@@ -72,7 +72,10 @@ function gapsOf(s: number) {
   return out;
 }
 const gapText = (g: { from: number; to: number }) => `Nothing clocked from ${face(g.from)} to ${face(g.to)}, ${hours(g.to - g.from)}`;
-let blocks: (Entry & { a: number; z: number })[] = [];
+type Block = Entry & { a: number; z: number };
+let blocks: Block[] = [];
+/** For VS Code's menu on a right click (webview/context in the manifest). */
+const menu = (piece: string) => `data-vscode-context="${esc(JSON.stringify({ webviewSection: 'clock', piece, preventDefaultContextMenuItems: true }))}"`;
 function grid() {
   const d = D!, box = $('grid'), now = wall(Date.now());
   blocks = d.clocks.map(c => ({ ...c, a: wall(c.start), z: c.end === undefined ? now : wall(c.end) }));
@@ -90,9 +93,9 @@ function grid() {
     return `<div class="day" data-n="${n}">${lay(all).map(p => {
       const side = `left:calc(${(p.lane! / p.lanes!) * 100}% + 1px);width:calc(${100 / p.lanes!}% - 3px);`;
       // As high as it really is, however short: a minute or two is what there is most to find.
-      if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" title="${gapText(p)}" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
+      if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" ${menu(`g:${p.from}`)} data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" title="${gapText(p)}" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
       if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
-      const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
+      const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" ${menu(`c:${p.c}`)} data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
     }).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
   }).join('');
   box.innerHTML = `<div class="heads" style="${cols}">${head}</div><div class="hours"><div class="days" style="${cols}">${Array.from({ length: 23 }, (_, i) => `<span class="hr num" style="top:calc(${i + 1}*var(--hour))">${i + 1}:00</span>`).join('')}${body}</div></div>`;
@@ -194,7 +197,7 @@ function placeOf(e: HTMLElement) { if (e.dataset.g !== undefined) throw new org.
 
 // ---- Moving clock entries ----
 const closeTo = (n: number) => { const s = app.config.agenda.snap; return Math.round(n / s) * s; };
-function save(list: (Entry & { a: number; z: number })[]) {
+function save(list: Block[]) {
   const changed = list.filter(b => b.a !== wall(b.start) || b.z !== wall(b.end!)); if (!changed.length) return draw();
   app.post({ type: 'move', changes: changed.map(b => ({ ...at(b.file, b.line, b.text), start: moment(b.a), end: moment(b.z) })) });
   say(`${changed[0].title}: ${face(changed[0].a)} to ${face(changed[0].z)}, ${hours(changed[0].z - changed[0].a)}${changed.length > 1 ? `. "${changed[1].title}" follows` : ''}. u takes it back`);
@@ -226,6 +229,20 @@ $('grid').addEventListener('pointerdown', p => {
 let typed: ReturnType<typeof setTimeout> | undefined;
 /** Arrow keys on a block: move it, or with Shift change when it ends. */
 function nudge(e: HTMLElement, up: boolean, size: boolean) { const b = blocks[+e.dataset.c!], by = app.config.agenda.snap * (up ? -1 : 1); if (b.end === undefined) return; if (!size) b.a += by; b.z = Math.max(b.a + app.config.agenda.snap, b.z + by); for (const o of $('grid').querySelectorAll<HTMLElement>(`[data-c="${e.dataset.c}"]`)) place(o); clearTimeout(typed); dragging = true; typed = setTimeout(() => { dragging = false; if (late) { D = late; late = undefined; } save([b]); }, 600); }
+/** c s: an entry ends where the next one that day starts, so a minute or two between tasks is clocked to the first. On a gap, the entry before it. */
+function snap(e: HTMLElement | null | undefined) {
+  if (!e) throw new org.OrgError('Pick a clocked entry or a gap with j first');
+  let b: Block | undefined;
+  if (e.dataset.g !== undefined) { b = blocks.find(x => x.end !== undefined && x.z === +e.dataset.g!); if (!b) throw new org.OrgError('No finished entry ends where this gap starts'); }
+  else if (e.dataset.c !== undefined) b = blocks[+e.dataset.c]; else throw new org.OrgError('Only clocked time can be snapped');
+  if (b.end === undefined) throw new org.OrgError(`The clock on ${b.title} is still running`);
+  const next = blocks.filter(x => x !== b && x.a > b!.a).sort((x, y) => x.a - y.a)[0];
+  if (!next || Math.floor(next.a / 1440) !== Math.floor((b.z - 1) / 1440)) throw new org.OrgError(`Nothing is clocked after ${b.title} that day`);
+  if (next.a === b.z) throw new org.OrgError(`${b.title} already ends where ${next.title} starts`);
+  // The block keeps the focus once drawn again, the gap having gone.
+  $('grid').querySelector<HTMLElement>(`.ev[data-c="${blocks.indexOf(b)}"]`)?.focus({ preventScroll: true });
+  b.z = next.a; save([b]);
+}
 const openClock = (e: HTMLElement, beside = false) => app.post({ type: 'open', at: placeOf(e), beside });
 // The grid holds the pointer while a block is pressed, so ask what is under it.
 $('grid').addEventListener('dblclick', p => { const e = document.elementsFromPoint(p.clientX, p.clientY).find(x => x.classList.contains('ev') || x.classList.contains('plan')) as HTMLElement | undefined; if (e) openClock(e); });
@@ -254,7 +271,7 @@ const run: Record<string, () => void> = {
   left: () => S.view === 'calendar' && onCell() ? inMonth(-1) : step(-1), right: () => S.view === 'calendar' && onCell() ? inMonth(1) : step(1),
   todo, earlier: shiftDay(-1), later: shiftDay(1), schedule: plan('SCHEDULED', 'Schedule'), deadline: plan('DEADLINE', 'Deadline'),
   clockIn: () => { const e = onPiece(); if (e) return app.post({ type: 'clockIn', at: placeOf(e) }); const i = need(); app.post({ type: 'clockIn', at: at(i.file, i.line, i.text) }); }, clockOut: () => vscode('org.clockOut'), clockGoto: () => vscode('org.clockGoto'), clockCancel: () => vscode('org.clockCancel'), clockToggle: () => vscode('org.clockToggleLast'),
-  resolve, undo: () => app.post({ type: 'undo' }), today: () => { topAt = undefined; go(D!.today); }, back: () => step(-1), forward: () => step(1),
+  resolve, snap: () => snap(onPiece()), undo: () => app.post({ type: 'undo' }), today: () => { topAt = undefined; go(D!.today); }, back: () => step(-1), forward: () => step(1),
   date: () => askDate('Go to a date', org.fromDate(org.dayOf(S.day), true, false), false, t => { if (t) go(org.dayKey(org.toDate(t))); }),
   view: () => { S.view = S.view === 'tasks' ? 'calendar' : 'tasks'; keep(); draw(); corner(); },
   day: span('day'), weekdays: span('weekdays'), week: span('week'), month: () => { S.month = !S.month; keep(); month(); }, report: () => { S.report = !S.report; keep(); list(); }, by: () => { S.by = S.by === 'group' ? 'file' : 'group'; keep(); top(); list(); },
@@ -272,7 +289,7 @@ for (const [key, char] of letters) bind(`space m t ${key}`, char, () => { const 
 for (const [k, title, id, args] of general) if (id !== 'vim.remap' && id !== 'workbench.action.files.save') { bind(`space ${k}`, title, () => vscode(id, args)); }
 for (const [k, title, id, args] of windowKeys) bind(`ctrl+w ${k}`, title, () => vscode(id, args));
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
-const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : S.view === 'calendar' ? (onPiece()?.dataset.g !== undefined ? 'Nothing is clocked here; j and k go on' : onPiece() ? 'Enter opens, Tab opens beside, I clocks in, J goes to the month' : onCell() ? 'h j k l move, Enter shows the day, K goes back up' : 'j goes through the day, J to the month, h and l change the day') : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
+const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : S.view === 'calendar' ? (onPiece()?.dataset.g !== undefined ? 'Nothing is clocked here: c s closes the gap from the entry before' : onPiece() ? 'Enter opens, I clocks in, c s snaps to the next entry, J goes to the month' : onCell() ? 'h j k l move, Enter shows the day, K goes back up' : 'j goes through the day, J to the month, h and l change the day') : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
 const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', f: 'file', b: 'buffer', w: 'window' };
 function setPending(keys: string[]) {
   pending = keys; clearTimeout(hintTimer); $('hint').hidden = true; corner(); if (!keys.length) return;
@@ -317,6 +334,7 @@ window.addEventListener('message', ({ data: m }) => {
     case 'when': askWhen(m.to, { at: new Date(m.back.at), why: m.back.why }, at => app.post({ type: 'todo', at: m.at, to: m.to, when: at.getTime() })); break;
     case 'note': ask({ title: `Note for ${m.to}`, hint: 'Leave empty for none' }, (note: string) => app.post({ type: 'todo', at: m.at, to: m.to, note, when: m.when })); break;
     case 'run': attempt(() => run[m.id]?.()); break;
+    case 'snap': { const [k, v] = String(m.piece).split(':'); attempt(() => snap($('grid').querySelector<HTMLElement>(k === 'g' ? `.gap[data-g="${v}"]` : `.ev[data-c="${v}"]`))); break; }
     case 'say': say(m.text); break;
   }
 });

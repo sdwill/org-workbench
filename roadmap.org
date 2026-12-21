@@ -21,7 +21,11 @@
 :END:
   [2026-12-21 Mon 13:04] Flag missing time blocks between start and end of workday with a red box so that I can adjust start/end times as needed. Trigger with =c r= in agenda mode.
   
-*** FEATURE Clock resolution snapping
+*** WIP Clock resolution snapping
+:LOGBOOK:
+- [2026-12-21 Mon 17:03] State "WIP" from "FEATURE" \\
+  `c s` on a block of the day grid moves its end to the start of the next entry that day (it also trims an overlap); on a clock-resolution gap it snaps the entry before the gap, closing it. The same from the right-click menu, "Snap the End to the Next Entry" (VS Code's webview menu). It says so when the entry already meets the next, the clock is running, or nothing follows that day; u takes it back. Checked in headless Chrome, including the message the menu sends; the menu itself not yet in VS Code.
+:END:
   [2026-12-21 Mon 16:30] I often have 1-minute or 2-minute gaps between tasks where I finish a task and clock out, but don't immediately clock into the next one because I need to decide what to do first. Implement a keybinding for day view, or add an item to right-click context menu, that allows me to snap the end time of the highlighted task to the start time of the task that immediately follows it.
   
 *** FEATURE Click-and-drag time adjustment on day view: where two blocks of time meet, dragging should adjust both the end time of first block and start time of second block 
