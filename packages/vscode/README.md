@@ -17,8 +17,9 @@ folding, outline editing and code blocks you can run, as plain text or as render
 Both work on the same file, and the file stays plain org text. **Org: Open Org Files Rendered by Default** makes the page the normal view.
 
 Headings have bullets in place of their stars; the stars show while you type at them. Headings, emphasis, links, dates, checkboxes, tags and TODO states are drawn in place. Put the cursor on one to see and edit its text.
-Drawers, tables and clock tables are drawn whole, and the cursor stands on them as if they were one line. `RET` or `Tab` opens
-the text, and it closes again when the cursor leaves. `SPC m c R` adds a clock table and `C-c C-c` updates it, as in the text view;
+Drawers and tables are drawn whole, and the cursor stands on them as if they were one line. `RET` or `Tab` opens
+the text, and it closes again when the cursor leaves. Clock tables are drawn whole too, but like dates and links they show their text as soon as
+the cursor moves onto any of their lines. `SPC m c R` adds a clock table and `C-c C-c` updates it, as in the text view;
 what you see is what the file holds, so a table never changes by itself.
 
 At the foot of the page is a status line in the manner of vim-airline: the mode, coloured by mode (normal, insert, visual, replace), the file name with `[+]` for

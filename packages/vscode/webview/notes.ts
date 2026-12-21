@@ -38,7 +38,8 @@ class Html extends WidgetType {
 export interface Piece { kind: 'drawer' | 'clock' | 'table'; start: number; end: number; from: number; to: number; level: number; html: string }
 interface Pieces { all: Piece[]; open?: number; set: DecorationSet }
 export const opening = StateEffect.define<number>(), closing = StateEffect.define<null>();
-/** Each is drawn as one thing, which the cursor can stand on. Enter or Tab opens its text, and it closes when the cursor leaves. */
+/** Each is drawn as one thing, which the cursor can stand on. Enter or Tab opens its text, and it closes when the cursor leaves.
+ *  A clock table opens by itself as soon as the cursor is on any of its lines, as dates and links do. */
 export const pieces = StateField.define<Pieces>({
   create: s => drawPieces(find(s), undefined, s),
   update(v, tr) {
@@ -48,6 +49,7 @@ export const pieces = StateField.define<Pieces>({
     for (const e of tr.effects) { if (e.is(opening)) open = e.value; if (e.is(closing)) open = undefined; }
     // Text that has just become a table, such as one being typed, stays text until the cursor leaves it.
     if (tr.docChanged && at && !tr.annotation(remote) && !tr.effects.some(e => e.is(closing)) && !v.all.some(p => tr.changes.mapPos(p.from) === at.from)) open = at.from;
+    if (at?.kind === 'clock') open = at.from;
     if (!at || at.from !== open) open = undefined;
     return !fresh && open === v.open && here(v.all, tr.startState) === here(all, tr.state) ? v : drawPieces(all, open, tr.state);
   },
@@ -76,7 +78,8 @@ function drawPieces(all: Piece[], open: number | undefined, s: EditorState): Pie
     e.onmousedown = ev => { ev.preventDefault(); const l = v.state.doc.lineAt(v.posAtDOM(e)), open = (ev.target as Element).closest('[data-open]') || ev.detail > 1; v.dispatch({ selection: { anchor: l.from }, effects: open ? [opening.of(l.from)] : [] }); v.focus(); };
   } }) }).range(p.from, p.to))) };
 }
-export const closedAt = (s: EditorState, line: number) => { const f = s.field(pieces, false); return f?.all.find(p => p.from !== f.open && line >= p.start && line <= p.end); };
+/** The piece drawn over this line, which motions treat as one line. Not a clock table: the cursor goes into its lines, and that opens it. */
+export const closedAt = (s: EditorState, line: number) => { const f = s.field(pieces, false); return f?.all.find(p => p.kind !== 'clock' && p.from !== f.open && line >= p.start && line <= p.end); };
 /** Cursor movement that isn't by line (a search, a click, G) can land inside a closed piece: stand on it instead. */
 const stand = EditorState.transactionFilter.of(tr => {
   if (!tr.selection || tr.docChanged || !tr.selection.main.empty || tr.effects.some(e => e.is(opening))) return tr;

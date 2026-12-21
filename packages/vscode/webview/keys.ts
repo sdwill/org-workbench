@@ -58,10 +58,16 @@ const onScreen = (pos: any, Pos: any, visual: boolean) => {
   const f = folded().find(f => pos.line > f.start && pos.line <= f.end); if (!f) return new Pos(pos.line, pos.ch);
   const n = lineAt(f.start).length; return new Pos(f.start, Math.max(0, visual ? n : n - 1));
 };
+/** A drawn clock table is one row on screen, so a row move would pass over it. Stop on its first line going down, its last going up: that opens it. */
+const intoClock = (from: any, to: any, Pos: any) => {
+  const f = app.view.state.field(pieces), down = to.line > from.line;
+  const p = f.all.find(p => p.kind === 'clock' && p.from !== f.open && (down ? from.line < p.start && to.line >= p.start : from.line > p.end && to.line <= p.end));
+  return p && new Pos(down ? p.start : p.end, 0);
+};
 vim.defineMotion('moveByDisplayLines', function (this: any, c: any, head: any, args: any, v: any) {
   if (![this.moveByDisplayLines, this.moveByScroll, this.moveByLines, this.moveToColumn, this.moveToEol].includes(v.lastMotion)) v.lastHSPos = c.charCoords(head, 'div').left;
   let cur = onScreen(head, head.constructor, v.visualMode);
-  for (let i = Math.round(args.repeat); i > 0; i--) { const r = c.findPosV(cur, args.forward ? 1 : -1, 'line', v.lastHSPos); if (r.hitSide) break; cur = onScreen(r, head.constructor, v.visualMode); }
+  for (let i = Math.round(args.repeat); i > 0; i--) { const r = c.findPosV(cur, args.forward ? 1 : -1, 'line', v.lastHSPos); if (r.hitSide) break; const k = intoClock(cur, r, head.constructor); if (k) { cur = k; break; } cur = onScreen(r, head.constructor, v.visualMode); }
   if (cur.line !== head.line || cur.ch !== head.ch) v.lastHPos = cur.ch;
   return cur;
 });
@@ -137,7 +143,7 @@ function foldLines(lines: number[]) {
 const unfoldLines = (which: (f: Shut) => boolean) => app.view.dispatch({ effects: folded().filter(which).map(f => unfoldEffect.of({ from: f.from, to: f.to })) });
 export const restoreFolds = foldLines;
 function cycle(want?: 'open' | 'close') {
-  const { d, line } = here(), v = app.view, p = v.state.field(pieces).all.find(p => p.start === line);
+  const { d, line } = here(), v = app.view, p = v.state.field(pieces).all.find(p => p.kind !== 'clock' && p.start === line);
   if (p) { const shut = !!closedAt(v.state, line); if (want === (shut ? 'close' : 'open')) return; v.dispatch({ effects: shut ? opening.of(p.from) : closing.of(null), selection: { anchor: p.from } }); return; }
   const h = d.headingAt(line), all = foldsOf(d), f = all.get(line);
   if (!f) { if (want === 'close' && h && all.has(h.line)) { cursorTo(h.line); foldLines([h.line]); } return; }
@@ -280,7 +286,7 @@ function onHidden(k: string, now: Now): boolean {
 
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
 const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', 'm r': 'refile', 'm s': 'subtree', f: 'file', b: 'buffer', w: 'window' };
-const TIP = { clock: 'C-c C-c updates the table, Enter opens its text', table: 'Enter opens the text of the table', drawer: 'Tab opens the drawer' };
+const TIP: Record<string, string> = { table: 'Enter opens the text of the table', drawer: 'Tab opens the drawer' };
 /** Bottom right: the keys pressed so far, or what can be done with the piece under the cursor. */
 export function corner() { const p = closedAt(app.view.state, cursorLine()), e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : p && !inInsert() ? TIP[p.kind] : ''; }
 export function setPending(keys: string[]) {
