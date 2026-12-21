@@ -12,7 +12,7 @@ const host = acquireVsCodeApi(); app.post = m => host.postMessage(m); app.focus 
 type Task = org.AgendaItem & { text: string };
 type Entry = org.AgendaClock & { head: string };
 interface Data {
-  today: string; days: string[]; month: string; files: { path: string; name: string }[]; clocks: Entry[]; fixed: org.AgendaItem[]; report: string[]; problem?: string; undo?: string;
+  today: string; days: string[]; month: string; files: { path: string; name: string }[]; clocks: Entry[]; fixed: Task[]; report: string[]; problem?: string; undo?: string;
   running?: { file: number; line: number; text: string; title: string; start: number }; groups: { name: string; items: Task[] }[]; states: { name: string; key?: string; done: boolean }[][];
   cells: { day: string; sums: number[]; due: { title: string; kind: string; file: number; done: boolean }[] }[];
 }
@@ -34,7 +34,8 @@ const gap = (a: string, b: string) => Math.round((dayStart(b) - dayStart(a)) / 1
 
 function keep() { host.setState({ span: S.span, by: S.by, month: S.month, report: S.report, view: S.view } satisfies Kept); }
 function get() { keep(); app.post({ type: 'get', span: S.span, day: S.day, month: S.shown }); }
-function go(day: string) { S.day = day; S.shown = day.slice(0, 7); get(); }
+let lastDay = ''; // the date J goes to: the one last focused in the month, or the day last shown
+function go(day: string) { S.day = day; lastDay = day; S.shown = day.slice(0, 7); get(); }
 const step = (n: number) => go(org.addDays(S.day, n * (S.span === 'day' ? 1 : S.span === '3days' ? 3 : 7)));
 const at = (file: number, line: number, text: string) => ({ path: D!.files[file].path, line, text });
 
@@ -56,7 +57,7 @@ function lay<T extends Piece>(all: T[]): T[] {
   close(); return all;
 }
 const LEAST = 15; // minutes that a block is drawn high at least
-type Shown = Piece & { c?: number; i?: org.AgendaItem };
+type Shown = Piece & { c?: number; i?: org.AgendaItem; x?: number };
 let blocks: (Entry & { a: number; z: number })[] = [];
 function grid() {
   const d = D!, box = $('grid'), was = box.querySelector('.hours')?.scrollTop, now = wall(Date.now());
@@ -69,10 +70,10 @@ function grid() {
   const body = d.days.map((k, n) => {
     const s = dayStart(k), e = s + 1440, all: Shown[] = [];
     blocks.forEach((b, c) => { if (b.a < e && (b.z > s || b.a >= s)) all.push({ c, from: Math.max(b.a, s), to: Math.max(Math.min(b.z, e), Math.max(b.a, s) + LEAST) }); });
-    d.fixed.forEach(i => { if (i.day === k && i.start !== undefined && i.kind !== 'closed') all.push({ i, from: s + i.start, to: s + Math.max(i.end ?? i.start + 30, i.start + LEAST) }); });
+    d.fixed.forEach((i, x) => { if (i.day === k && i.start !== undefined) all.push({ i, x, from: s + i.start, to: s + Math.max(i.end ?? i.start + 30, i.start + LEAST) }); });
     return `<div class="day" data-n="${n}">${lay(all).map(p => {
       const side = `left:calc(${(p.lane! / p.lanes!) * 100}% + 1px);width:calc(${100 / p.lanes!}% - 3px);`;
-      if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
+      if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
       const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
     }).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
   }).join('');
@@ -116,7 +117,48 @@ function month() {
 }
 /** Show one page or the other. */
 function page() { const p = $('page'); p.classList.toggle('tasks', S.view === 'tasks'); p.classList.toggle('calendar', S.view === 'calendar'); $('grid').hidden = S.view !== 'calendar'; $('list').hidden = S.view !== 'tasks'; }
-function draw() { if (!D) return; page(); const f = document.activeElement as HTMLElement | null, b = f?.dataset.c !== undefined ? blocks[+f.dataset.c] : undefined; top(); grid(); list(); month(); if (b) { const k = blocks.findIndex(x => x.file === b.file && x.line === b.line); $('grid').querySelector<HTMLElement>(`[data-c="${k}"]`)?.focus({ preventScroll: true }); } else if (document.hasFocus() && $('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus(); }
+function draw() {
+  if (!D) return; page();
+  // What had the focus gets it back once drawn again: a block, a deadline or a date in the month.
+  const f = document.activeElement as HTMLElement | null, b = f?.dataset.c !== undefined ? blocks[+f.dataset.c] : undefined, plan = f?.dataset.at, day = f?.closest('#month') ? f.dataset.day : undefined;
+  top(); grid(); list(); month();
+  if (b) { const k = blocks.findIndex(x => x.file === b.file && x.line === b.line); $('grid').querySelector<HTMLElement>(`[data-c="${k}"]`)?.focus({ preventScroll: true }); }
+  else if (plan) $('grid').querySelector<HTMLElement>(`.plan[data-at="${plan}"]`)?.focus({ preventScroll: true });
+  else if (wantDay) { into(cell(wantDay)); wantDay = ''; } else if (day) cell(day)?.focus({ preventScroll: true });
+  if (document.hasFocus() && $('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus();
+}
+
+// ---- Moving around the calendar with h j k l ----
+const pieces = () => [...$('grid').querySelectorAll<HTMLElement>('.ev, .plan')].filter(e => !e.hidden);
+const cell = (day: string) => $('month').querySelector<HTMLElement>(`.cal [data-day="${day}"]`);
+const onCell = () => !!(document.activeElement as HTMLElement | null)?.closest?.('#month .cal [data-day]');
+const onPiece = () => { const e = document.activeElement as HTMLElement | null; return S.view === 'calendar' && e?.matches?.('#grid .ev, #grid .plan') ? e : undefined; };
+let wantDay = ''; // a date in another month, to be focused once that month is drawn
+function into(e: HTMLElement | null | undefined) { if (!e) return false; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); corner(); return true; }
+/** J: the date last focused in the month, or the day shown; another month is drawn first if need be. */
+function toMonth() {
+  if ($('month').hidden) return;
+  const to = lastDay || S.day;
+  if (into(cell(to))) return;
+  wantDay = to; S.shown = to.slice(0, 7); get();
+}
+/** Days or weeks in the month; past its edge, into the next or last month. */
+function inMonth(by: number) {
+  const to = org.addDays((document.activeElement as HTMLElement).dataset.day!, by);
+  if (into(cell(to))) return;
+  wantDay = to; S.shown = to.slice(0, 7); get();
+}
+let lastPiece = ''; // the block last focused, to come back to with K
+/** K: back up from the month to the day grid. */
+function toDay() { if (!onCell()) return; if (!into($('grid').querySelector<HTMLElement>(lastPiece || '#none') ?? pieces()[0])) { app.focus(); corner(); } }
+/** j and k: the blocks of the day grid in turn, or the dates of the month; J and K go between the two. */
+function vertical(down: boolean) {
+  if (onCell()) return inMonth(down ? 7 : -7);
+  const all = pieces(), k = all.indexOf(document.activeElement as HTMLElement);
+  if (down) { if (k + 1 < all.length) into(all[k + 1]); } else if (k > 0) into(all[k - 1]); else if (k === 0) { app.focus(); corner(); }
+}
+/** The heading of a block or deadline. */
+function placeOf(e: HTMLElement) { if (e.dataset.c !== undefined) { const b = blocks[+e.dataset.c]; return at(b.file, b.heading, b.head); } const i = D!.fixed[+e.dataset.p!]; return at(i.file, i.line, i.text); }
 
 // ---- Moving clock entries ----
 const closeTo = (n: number) => { const s = app.config.agenda.snap; return Math.round(n / s) * s; };
@@ -152,12 +194,12 @@ $('grid').addEventListener('pointerdown', p => {
 let typed: ReturnType<typeof setTimeout> | undefined;
 /** Arrow keys on a block: move it, or with Shift change when it ends. */
 function nudge(e: HTMLElement, up: boolean, size: boolean) { const b = blocks[+e.dataset.c!], by = app.config.agenda.snap * (up ? -1 : 1); if (b.end === undefined) return; if (!size) b.a += by; b.z = Math.max(b.a + app.config.agenda.snap, b.z + by); for (const o of $('grid').querySelectorAll<HTMLElement>(`[data-c="${e.dataset.c}"]`)) place(o); clearTimeout(typed); dragging = true; typed = setTimeout(() => { dragging = false; if (late) { D = late; late = undefined; } save([b]); }, 600); }
-const openClock = (e: HTMLElement, beside = false) => { const b = blocks[+e.dataset.c!]; app.post({ type: 'open', at: at(b.file, b.heading, b.head), beside }); };
+const openClock = (e: HTMLElement, beside = false) => app.post({ type: 'open', at: placeOf(e), beside });
 // The grid holds the pointer while a block is pressed, so ask what is under it.
-$('grid').addEventListener('dblclick', p => { const e = document.elementsFromPoint(p.clientX, p.clientY).find(x => x.classList.contains('ev')) as HTMLElement | undefined; if (e) openClock(e); });
+$('grid').addEventListener('dblclick', p => { const e = document.elementsFromPoint(p.clientX, p.clientY).find(x => x.classList.contains('ev') || x.classList.contains('plan')) as HTMLElement | undefined; if (e) openClock(e); });
 
 // ---- Commands ----
-const need = () => { if (S.view !== 'tasks') throw new org.OrgError('The tasks are on the other page: v v'); const i = flat[S.sel]; if (!i) throw new org.OrgError(flat.length ? 'Pick a task first, with j and k' : 'There is no task here'); return i; };
+const need = () => { if (S.view !== 'tasks') throw new org.OrgError('Pick a block with j first, or go to the tasks with v v'); const i = flat[S.sel]; if (!i) throw new org.OrgError(flat.length ? 'Pick a task first, with j and k' : 'There is no task here'); return i; };
 const select = (n: number) => { if (!flat.length) return; S.sel = Math.max(0, Math.min(flat.length - 1, n)); for (const e of $('list').querySelectorAll('.it')) e.classList.toggle('here', +(e as HTMLElement).dataset.i! === S.sel); $('list').querySelector('.it.here')?.scrollIntoView({ block: 'nearest' }); corner(); };
 const open = (beside: boolean) => { const i = need(); app.post({ type: 'open', at: at(i.file, i.line, i.text), beside }); };
 const setState = (i: Task, to?: string) => app.post({ type: 'todo', at: at(i.file, i.line, i.text), to });
@@ -167,9 +209,12 @@ const shiftDay = (by: number) => () => { const i = need(); if (i.kind !== 'deadl
 const vscode = (command: string, args?: unknown) => app.post({ type: 'command', command, args });
 const span = (s: Kept['span']) => () => { S.span = s; scrolled = false; get(); };
 const run: Record<string, () => void> = {
-  next: () => select(S.sel + 1), previous: () => select(S.sel < 0 ? 0 : S.sel - 1), first: () => select(0), last: () => select(flat.length - 1), open: () => open(false), beside: () => open(true),
+  next: () => S.view === 'calendar' ? vertical(true) : select(S.sel + 1), previous: () => S.view === 'calendar' ? vertical(false) : select(S.sel < 0 ? 0 : S.sel - 1), first: () => select(0), last: () => select(flat.length - 1),
+  open: () => { const e = onPiece(); if (e) openClock(e); else open(false); }, beside: () => { const e = onPiece(); if (e) openClock(e, true); else open(true); },
+  toMonth: () => { if (S.view === 'calendar' && !onCell()) toMonth(); }, toDay: () => { if (S.view === 'calendar') toDay(); },
+  left: () => S.view === 'calendar' && onCell() ? inMonth(-1) : step(-1), right: () => S.view === 'calendar' && onCell() ? inMonth(1) : step(1),
   todo, earlier: shiftDay(-1), later: shiftDay(1), schedule: plan('SCHEDULED', 'Schedule'), deadline: plan('DEADLINE', 'Deadline'),
-  clockIn: () => { const i = need(); app.post({ type: 'clockIn', at: at(i.file, i.line, i.text) }); }, clockOut: () => vscode('org.clockOut'), clockGoto: () => vscode('org.clockGoto'), clockCancel: () => vscode('org.clockCancel'), clockToggle: () => vscode('org.clockToggleLast'),
+  clockIn: () => { const e = onPiece(); if (e) return app.post({ type: 'clockIn', at: placeOf(e) }); const i = need(); app.post({ type: 'clockIn', at: at(i.file, i.line, i.text) }); }, clockOut: () => vscode('org.clockOut'), clockGoto: () => vscode('org.clockGoto'), clockCancel: () => vscode('org.clockCancel'), clockToggle: () => vscode('org.clockToggleLast'),
   undo: () => app.post({ type: 'undo' }), today: () => { scrolled = false; go(D!.today); }, back: () => step(-1), forward: () => step(1),
   date: () => askDate('Go to a date', org.fromDate(org.dayOf(S.day), true, false), false, t => { if (t) go(org.dayKey(org.toDate(t))); }),
   view: () => { S.view = S.view === 'tasks' ? 'calendar' : 'tasks'; keep(); draw(); corner(); },
@@ -188,7 +233,7 @@ for (const [key, char] of letters) bind(`space m t ${key}`, char, () => { const 
 for (const [k, title, id, args] of general) if (id !== 'vim.remap' && id !== 'workbench.action.files.save') { bind(`space ${k}`, title, () => vscode(id, args)); }
 for (const [k, title, id, args] of windowKeys) bind(`ctrl+w ${k}`, title, () => vscode(id, args));
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
-const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : S.view === 'calendar' ? 'v v shows the tasks, ? shows all keys' : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
+const corner = () => { const e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : S.view === 'calendar' ? (onPiece() ? 'Enter opens, Tab opens beside, I clocks in, J goes to the month' : onCell() ? 'h j k l move, Enter shows the day, K goes back up' : 'j goes through the day, J to the month, h and l change the day') : flat[S.sel] ? 'Enter opens, t sets the state, I clocks in, ? shows all keys' : 'j and k pick a task, ? shows all keys'; };
 const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', f: 'file', b: 'buffer', w: 'window' };
 function setPending(keys: string[]) {
   pending = keys; clearTimeout(hintTimer); $('hint').hidden = true; corner(); if (!keys.length) return;
@@ -198,7 +243,8 @@ document.addEventListener('keydown', e => {
   if (!$('ask').hidden || e.isComposing) return; const el = e.target as HTMLElement, k = strokeOf(e); if (!k) return;
   const used = () => { e.preventDefault(); e.stopPropagation(); };
   if (!pending.length) {
-    if (el.classList?.contains('ev')) { if (k === 'enter') { used(); return openClock(el); } if (['up', 'down', 'shift+up', 'shift+down'].includes(k)) { used(); return nudge(el, k.endsWith('up'), k.startsWith('shift')); } if (k === 'escape') { used(); return app.focus(); } }
+    if (el.classList?.contains('ev') || el.classList?.contains('plan')) { if (k === 'enter' || k === 'tab') { used(); return openClock(el, k === 'tab'); } if (el.classList.contains('ev') && ['up', 'down', 'shift+up', 'shift+down'].includes(k)) { used(); return nudge(el, k.endsWith('up'), k.startsWith('shift')); } if (k === 'escape') { used(); app.focus(); return corner(); } }
+    if ((k === 'escape' || k === 'enter') && onCell()) { used(); if (k === 'enter') { scrolled = false; go(el.dataset.day!); } app.focus(); return corner(); }
     if (el.tagName === 'BUTTON' && (k === 'enter' || k === 'space')) return;
     if (k === 'down' || k === 'up') { used(); return run[k === 'down' ? 'next' : 'previous'](); }
   }
@@ -218,7 +264,8 @@ document.addEventListener('click', e => {
     else if (d.month) { const [y, m] = S.shown.split('-').map(Number), x = new Date(y, m - 1 + +d.month, 1); S.shown = org.dayKey(x).slice(0, 7); get(); } else if (d.day) { scrolled = false; go(d.day); }
     else if (d.todo !== undefined) todo(); else if (d.open !== undefined) open(e.metaKey || e.ctrlKey); else if (d.out !== undefined) run.clockOut(); else if (d.run !== undefined) run.clockGoto(); else if (d.settings !== undefined) vscode('org.openSettings');
   });
-  if (!b.isConnected || b.tabIndex < 0 || b.closest('#top,#month')) app.focus();
+  // A date clicked in the month keeps the focus, so that h j k l go on from it.
+  if (b.isConnected && b.closest('#month .cal')) b.focus(); else if (!b.isConnected || b.tabIndex < 0 || b.closest('#top,#month')) app.focus();
 });
 
 const sheet = (id: string, css: string) => { const e = document.getElementById(id)!; if (e.textContent !== css) e.textContent = css; };
@@ -233,6 +280,7 @@ window.addEventListener('message', ({ data: m }) => {
     case 'say': say(m.text); break;
   }
 });
+document.addEventListener('focusin', () => { if (onCell()) lastDay = (document.activeElement as HTMLElement).dataset.day!; const e = onPiece(); if (e) lastPiece = e.dataset.c !== undefined ? `.ev[data-c="${e.dataset.c}"]` : `.plan[data-at="${e.dataset.at}"]`; if (!pending.length) corner(); });
 window.addEventListener('focus', () => { if ($('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus(); });
 setInterval(() => { if (!D || dragging || document.hidden) return; if (org.dayKey(new Date()) !== D.today) return S.day === D.today ? go(org.dayKey(new Date())) : get(); if (D.running) draw(); else { const l = $('grid').querySelector<HTMLElement>('.nowl'); if (l) l.style.top = `calc(${(wall(Date.now()) % 1440) / 60}*var(--hour))`; } }, 30_000);
 (globalThis as unknown as { agendaTest: unknown }).agendaTest = { S, run, get D() { return D; }, get flat() { return flat; } };

@@ -59,7 +59,11 @@
 .ev.run { border-right: 3px solid var(--accent); cursor: default }
 .ev.run u { display: none }
 .ev.drag { cursor: grabbing; z-index: 4; outline: 1px solid var(--c); background: color-mix(in srgb, var(--c) 45%, var(--bg)) }
-.plan { border: 1px dashed var(--c); background: var(--bg) }
+.plan { border: 1px dashed var(--c); background: var(--bg); cursor: pointer }
+/* What has the focus is shaded, as the picked task is */
+.ev:focus { outline: none; background: color-mix(in srgb, var(--c) 30%, color-mix(in srgb, var(--ink) 18%, var(--bg))); box-shadow: inset -2px 0 var(--accent) }
+.plan:focus { outline: none; border-style: solid; background: color-mix(in srgb, var(--ink) 12%, var(--bg)); box-shadow: inset 2px 0 var(--accent) }
+.cal button:focus { outline: none; background-color: color-mix(in srgb, var(--ink) 18%, var(--bg)); box-shadow: inset 2px 0 var(--accent) }
 .plan.done { color: var(--soft); text-decoration: line-through }
 .nowl { position: absolute; left: 0; right: 0; border-top: 2px solid var(--accent); z-index: 3; pointer-events: none }
 

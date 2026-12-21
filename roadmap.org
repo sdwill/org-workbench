@@ -25,6 +25,19 @@
 :END:
 [2026-12-21 Mon 12:08] Currently, it shows everything with an active timestamp on that date, so all of my meetings as well as things with an open-ended timestamp (e.g., <2026-12-21 Mon +1d>, which I use just to put stuff on the agenda). This makes the month calendar very cluttered.
 
+* DONE Navigate the day view and month calendar with hjkl
+:LOGBOOK:
+- [2026-12-21 Mon 13:05] State "DONE" from "WIP" \\
+  Confirmed working by Scott.
+- Note taken on [2026-12-21 Mon 13:00] \\
+  Scott: only J/K should go between the day grid and the month, and J should come back to where he left the month. j no longer goes on from the last block into the month. J goes to the date last focused in the month, or the day last shown if the day has changed since (h/l, ., RET or a click); another month is drawn first if need be.
+- Note taken on [2026-12-21 Mon 12:51] \\
+  Scott: no focus to be seen, and j/k did nothing from today in the month. The focus was a thin outline in the theme's focusBorder, hard to see in his theme, and a click on a date moved the focus off it, so j then went to the day grid. Now what has the focus is shaded like the picked task, and a clicked date keeps it. J goes down to today in the month and K back up to the last block, so k at the month's top row moves to the last month, as j at the bottom moves to the next. Checked with real keys in VS Code: j from the 21st to the 28th, k to the 14th, K and J.
+- [2026-12-21 Mon 12:29] State "WIP" from "FEATURE" \\
+  On the calendar page j/k go through the blocks (clock entries and timed deadlines) in order, then to today in the month; k from the first block leaves it, k from the month's top row goes back to the last block. In the month h/j/k/l move by day and week, into the next or last month past the edge; RET shows that day (or the 3 days/week around it), Esc leaves. h/l elsewhere still change the day. On a block: RET opens its heading, Tab opens it beside, I clocks in to it, O clocks out, arrows still move it. Keys checked in headless Chrome with synthetic key presses; not tried in VS Code yet.
+:END:
+[2026-12-21 Mon 12:29] j focuses the first visible block, or today on the calendar if there is none; after the last block j goes to today on the calendar; hjkl move between dates; ENTER jumps to that day (or range) on the day view. On a focused block: clock in, clock out, TAB to the headline.
+
 * DONE Automatic backdating of time stamps
 :LOGBOOK:
 - [2026-12-21 Mon 12:07] State "DONE" from "WIP" \\

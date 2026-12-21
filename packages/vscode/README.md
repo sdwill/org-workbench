@@ -61,6 +61,10 @@ Each change is an edit of the notes, saved at once if the file had no other unsa
 | Keys | In the agenda |
 | --- | --- |
 | `j` `k` `g g` `G` | Pick a task |
+| `j` `k`, on the calendar | Go through the blocks of the day grid |
+| `J` `K`, on the calendar | Down to the month (the date last picked there, or the day shown), back up to the day grid |
+| `h` `j` `k` `l`, in the month | Move by day and week, into the next or last month at the edge; `RET` shows that day, `Esc` leaves |
+| `RET` `Tab` `I` `O`, on a block | Open its heading, or open it beside; clock in to it, clock out |
 | `RET`, `Tab` | Open it, or open it beside the agenda |
 | `t`, `SPC m t` + key | Set its state |
 | `H` `L` | Move its date a day earlier or later |

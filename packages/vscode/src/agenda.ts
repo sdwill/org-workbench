@@ -84,7 +84,7 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
     const raw = core.agendaItems(files, days, today, config).map(i => ({ ...i, text: line(i.file, i.line) }));
     const groups = core.groupItems(raw.filter(i => i.kind !== 'closed'), a.groups, files, today), closed = raw.filter(i => i.kind === 'closed'); if (closed.length) groups.push({ name: 'Finished', items: closed });
     // On the day grid, next to the clocked time: only deadlines with a time.
-    const fixed = core.agendaItems(files, days, today, config, true).filter(i => i.kind === 'deadline' && i.start !== undefined);
+    const fixed = core.agendaItems(files, days, today, config, true).filter(i => i.kind === 'deadline' && i.start !== undefined).map(i => ({ ...i, text: line(i.file, i.line) }));
     const clocks = core.agendaClocks(files, from, to, now).map(c => ({ ...c, head: line(c.file, c.heading) }));
     // The month, with its own sums, whatever the days shown above are.
     const cells = core.monthDays(q.month, a.weekStart), mFrom = core.dayOf(cells[0]), mTo = core.dayOf(core.addDays(cells[cells.length - 1], 1));
