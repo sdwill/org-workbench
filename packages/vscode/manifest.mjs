@@ -26,7 +26,7 @@ export const orgKeys = commands.map(([command, title, spc, keys]) => ({
 
 const PAGE = "activeCustomEditorId == 'org.rendered'";
 const manifest = {
-  name: 'org-workbench', displayName: 'Org Workbench', version: '0.8.2', publisher: 'scott-local',
+  name: 'org-workbench', displayName: 'Org Workbench', version: '0.8.3', publisher: 'scott-local',
   description: 'Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, capture and refile, clocking, clock tables, code blocks, TODO states, timestamps and folding.',
   license: 'SEE LICENSE IN LICENSE.txt', private: true,
   engines: { vscode: '^1.90.0' }, categories: ['Programming Languages', 'Other'],

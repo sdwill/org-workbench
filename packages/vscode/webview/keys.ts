@@ -2,7 +2,7 @@
 import { EditorSelection, EditorState, Prec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { foldEffect, foldedRanges, unfoldEffect } from '@codemirror/language';
-import { isolateHistory, redo, undo } from '@codemirror/commands';
+import { indentLess, indentMore, isolateHistory, redo, undo } from '@codemirror/commands';
 import { getCM, Vim } from '@replit/codemirror-vim';
 import * as org from '../../core/src';
 import { commands, general, letters, pickers, windowKeys } from '../keys.mjs';
@@ -316,6 +316,12 @@ export const skipFolds = EditorState.transactionFilter.of(tr => {
   return [tr, { selection: sel.empty ? EditorSelection.cursor(to) : EditorSelection.range(sel.anchor, to), sequential: true }];
 });
 
+/** Tab while typing, as VS Code does it with spaces: to the next tab stop, or every selected line one step in. */
+const indent = (v: EditorView) => {
+  const s = v.state, size = s.tabSize; if (s.selection.ranges.some(r => !r.empty)) return indentMore(v);
+  v.dispatch(s.changeByRange(r => { const l = s.doc.lineAt(r.head), col = r.head - l.from, add = ' '.repeat(size - (col % size)); return { changes: { from: r.head, insert: add }, range: EditorSelection.cursor(r.head + add.length) }; }), { scrollIntoView: true, userEvent: 'input' });
+  return true;
+};
 /** Runs before Vim sees the key. Every key is looked up at once, so fast typing never gets ahead of it. */
 function keydown(e: KeyboardEvent): boolean {
   if (e.isComposing || (e.target as Element | null)?.closest?.('.cm-panels')) return false;
@@ -328,6 +334,7 @@ function keydown(e: KeyboardEvent): boolean {
   again = !!b && b.f === last; last = b?.f;
   if (b) { attempt(b.f); return true; }
   if (was) { say(`Nothing on ${pretty(seq.join(' '))}`); return true; }
+  if (k === 'tab' || k === 'shift+tab') { if (now.mode === 'Insert' && !app.view.state.readOnly) (k === 'tab' ? indent : indentLess)(app.view); return true; } // never the browser's Tab, which takes the focus out of the page
   byVim = true; queueMicrotask(() => { byVim = false; }); // Vim handles the key straight after this
   return false;
 }
