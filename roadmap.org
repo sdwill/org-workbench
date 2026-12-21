@@ -1,0 +1,35 @@
+#+TITLE: org-workbench roadmap
+#+TODO: FEATURE (f) WIP (w@) | DONE (d@) NOTDOING (n@)
+#+TODO: BUGFIX (b) WIP (w@) | DONE (d@) NOTDOING (n@)
+
+* FEATURE Global command to open/edit notes
+[2026-12-21 Mon 11:23] So that I can clock in/out, edit notes, etc while working in another workspace and not have to either open a separate VSCode window or add notes folder to current workspace.
+
+* FEATURE Connector for Apple Notes and/or Reminders?
+[2026-12-21 Mon 07:16] Allow org-workbench 
+
+* BUGFIX Cursor skips over drawers
+[2026-12-21 Mon 11:40] Expectation: cursor should 
+
+* DONE In agenda mode, TAB on agenda item jumps to headline, but cursor loses focus
+:LOGBOOK:
+- [2026-12-21 Mon 11:42] State "DONE" from "WIP" \\
+  Fixed: opening a task from the agenda (RET or Tab) always reveals the rendered page with focus, and a page opened to show a line takes focus once it has loaded. Confirmed working by Scott.
+:END:
+[2026-12-21 Mon 11:29]
+
+* WIP Allow Typst math
+[2026-12-20 Sun 20:53] 
+
+* DONE Clock table text should be displayed when cursor moves over it
+[2026-12-21 Mon 10:43]
+
+* DONE Status bar text not vertically centered
+[2026-12-21 Mon 08:43] 
+
+* DONE Expose status bar style in org.css
+[2026-12-21 Mon 10:34]
+
+* v0.10.0
+** DONE vim-airline-like status bar in rendered mode
+[2026-12-20 Sun 20:53] 

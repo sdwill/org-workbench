@@ -3,6 +3,29 @@
 A VS Code extension for org-mode with Doom Emacs keys. Read `docs/handoff.md` first: it holds the project's state, what Scott
 has asked for, open questions and things to take care with. This file holds the rules for working on it.
 
+## Issues
+
+`roadmap.org` in the repo root is the issue tracker: `FEATURE` and `BUGFIX` items, `WIP` while being worked on, then `DONE`
+or `NOTDOING`. Finished items go under a heading for the version they were released in. When Scott asks for an item to be
+addressed, set it to `WIP`; set it to `DONE` once he has confirmed the fix works, or when he asks.
+
+Every state change gets a timestamped entry, so the file is a dated history of the work. Write it the way the extension does
+(`setTodo` in `packages/core/src/todo.ts`, with the `logHeadings` from `~/.config/orgmode/orgmode.jsonc`): in the item's
+`:LOGBOOK:` drawer, straight under the heading, newest first, with the time from `date`:
+
+```
+* DONE Some bug
+:LOGBOOK:
+- [2026-12-21 Mon 11:42] State "DONE" from "WIP" \\
+  What was done, and how it was confirmed.
+- [2026-12-21 Mon 11:35] State "WIP" from "BUGFIX" \\
+  What the cause is and the plan.
+:END:
+```
+
+Add the note (the indented line after `\\`) whenever there is something worth recording: the cause of a bug, what changed,
+what was left out, how it was tested. A change with nothing to say still gets the line with the time.
+
 ## Git workflow
 
 - Commit to `main`. A change is a normal commit: no version bump, no tag.
