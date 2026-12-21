@@ -129,6 +129,21 @@ test('agenda: clock entries and moving them', () => {
   assert.throws(() => core.moveClocks(f.doc, [{ line: 6, text: c[2].text, start: now, end: now }]), /has changed/);
   assert.throws(() => core.moveClocks(f.doc, [{ line: 2, text: c[1].text, start: now }]), /has changed/);
 });
+test('agenda: a backdated state change follows the end of its clock entry', () => {
+  const text = ['* TODO Standup', 'SCHEDULED: <2026-12-22 Tue 09:00 +1d>', ':PROPERTIES:', ':LAST_REPEAT: [2026-12-21 Mon 09:20]', ':END:', ':LOGBOOK:',
+    '- [2026-12-21 Mon 09:20] State "DONE" from "TODO"', '- [2026-12-21 Mon 09:20] Note taken on something else', 'CLOCK: [2026-12-21 Mon 09:00]--[2026-12-21 Mon 09:20] =>  0:20',
+    '- [2026-12-20 Sun 09:20] State "DONE" from "TODO"', ':END:', '** Child', '- [2026-12-21 Mon 09:20] State "DONE" from "TODO"'].join('\n');
+  const cfg = { ...core.defaultConfig, logHeadings: { state: '%t State %s from %S', done: '%t Closing note' } }, doc = new core.Doc(text.split('\n'), cfg);
+  const out = core.applyEdits(doc.lines, core.moveClocks(doc, [{ line: 8, text: doc.lines[8], start: new Date(2026, 11, 21, 9, 0), end: new Date(2026, 11, 21, 9, 30) }]));
+  assert.equal(out[3], ':LAST_REPEAT: [2026-12-21 Mon 09:30]'); assert.equal(out[6], '- [2026-12-21 Mon 09:30] State "DONE" from "TODO"');
+  assert.equal(out[7], doc.lines[7]); assert.equal(out[9], doc.lines[9]); assert.equal(out[12], doc.lines[12]); // a note, another day, a child heading
+  // Org's own layout, with CLOSED; only the start moved, nothing follows.
+  const org = new core.Doc(['* DONE Write', 'CLOSED: [2026-12-21 Mon 11:00] SCHEDULED: <2026-12-21 Mon>', ':LOGBOOK:', '- State "DONE"       from "TODO"       [2026-12-21 Mon 11:00]', 'CLOCK: [2026-12-21 Mon 10:00]--[2026-12-21 Mon 11:00] =>  1:00', ':END:'], core.defaultConfig);
+  const moved = core.applyEdits(org.lines, core.moveClocks(org, [{ line: 4, text: org.lines[4], start: new Date(2026, 11, 21, 10, 0), end: new Date(2026, 11, 21, 10, 45) }]));
+  assert.equal(moved[1], 'CLOSED: [2026-12-21 Mon 10:45] SCHEDULED: <2026-12-21 Mon>'); assert.equal(moved[3], '- State "DONE"       from "TODO"       [2026-12-21 Mon 10:45]');
+  const same = core.applyEdits(org.lines, core.moveClocks(org, [{ line: 4, text: org.lines[4], start: new Date(2026, 11, 21, 9, 30), end: new Date(2026, 11, 21, 11, 0) }]));
+  assert.deepEqual([same[1], same[3]], [org.lines[1], org.lines[3]]);
+});
 
 test('a 10,000-line file stays under 10 ms per command', () => {
   const block = i => [`* TODO Task ${i} :work:`, `SCHEDULED: <2026-12-${10 + (i % 18)} Fri>`, ':LOGBOOK:', ...Array(3).fill('CLOCK: [2026-12-16 Wed 13:10]--[2026-12-16 Wed 14:40] =>  1:30'), ':END:', ...Array(4).fill('Some prose with a [[https://example.com][link]] in it.')];

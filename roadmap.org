@@ -23,6 +23,8 @@
   
 *** WIP Clock resolution snapping
 :LOGBOOK:
+- Note taken on [2026-12-21 Mon 16:54] \\
+  Scott: when an entry's end moves, a backdated state change and LAST_REPEAT should move too. Now moveClocks moves, in the same heading, a log line that fits logHeadings, CLOSED and LAST_REPEAT that show the old end to the minute (followClockEnd in core/src/backdate.ts). This covers dragging, the arrow keys and snapping. A .+ repeater advanced from the backdated time is left as it is. Core tests for Scott's and org's log layouts, and snapping checked in headless Chrome.
 - [2026-12-21 Mon 16:43] State "WIP" from "FEATURE" \\
   `c s` on a block of the day grid moves its end to the start of the next entry that day (it also trims an overlap); on a clock-resolution gap it snaps the entry before the gap, closing it. The same from the right-click menu, "Snap the End to the Next Entry" (VS Code's webview menu). It says so when the entry already meets the next, the clock is running, or nothing follows that day; u takes it back. Checked in headless Chrome, including the message the menu sends; the menu itself not yet in VS Code.
 :END:
@@ -30,6 +32,8 @@
   
 *** WIP Click-and-drag time adjustment on day view: where two blocks of time meet, dragging should adjust both the end time of first block and start time of second block 
 :LOGBOOK:
+- Note taken on [2026-12-21 Mon 16:54] \\
+  Scott: when an entry's end moves, a backdated state change and LAST_REPEAT should move too. Now moveClocks moves, in the same heading, a log line that fits logHeadings, CLOSED and LAST_REPEAT that show the old end to the minute (followClockEnd in core/src/backdate.ts). This covers dragging, the arrow keys and snapping. A .+ repeater advanced from the backdated time is left as it is. Core tests for Scott's and org's log layouts, and snapping checked in headless Chrome.
 - [2026-12-21 Mon 16:47] State "WIP" from "FEATURE" \\
   Dragging a shared edge already moved both entries, but not when the second was the running clock, which is the usual case right after clocking into the next task: moveClocks refused open clocks, so only the first entry moved and overlapped the running one. Now moveClocks can move a running clock's start, the running block follows as the second entry, and its own top edge can be dragged. Where two entries meet there is now a handle over the seam (a bar on hover) that moves both; with Alt, only the one whose half is grabbed. The status bar's clock is read again after a move. Checked in headless Chrome: seam and edges, finished and running, with and without Alt; core test for moveClocks.
 :END:

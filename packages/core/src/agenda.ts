@@ -1,3 +1,4 @@
+import { followClockEnd } from './backdate';
 import { Buffer, Edit, OrgError } from './buffer';
 import { OrgConfig } from './config';
 import { allTags } from './clocktable';
@@ -169,7 +170,7 @@ export function groupItems<T extends AgendaItem>(items: readonly T[], groups: re
 
 /**
  * Give clock entries other times. Each names the line as it was, so that a file changed in the meantime is never spoilt.
- * A running clock has no end, and only its start can change.
+ * A running clock has no end, and only its start can change. A state change, CLOSED or LAST_REPEAT at an entry's old end follows it.
  */
 export function moveClocks(doc: Doc, changes: readonly { line: number; text: string; start: Date; end?: Date }[]): Edit[] {
   const b = new Buffer(doc.lines);
@@ -179,6 +180,7 @@ export function moveClocks(doc: Doc, changes: readonly { line: number; text: str
     if (c.end && +c.end < +c.start) throw new OrgError("A clock entry can't end before it starts");
     const lead = `${/^\s*/.exec(c.text)![0]}CLOCK: ${stamp(c.start, false, true)}`;
     b.set(c.line, c.end ? `${lead}--${stamp(c.end, false, true)}${clockSum(c.start, c.end)}` : lead);
+    if (c.end && was.end && +c.end !== +was.end) followClockEnd(doc, b, doc.needHeading(c.line), was.end, c.end);
   }
   return b.edits();
 }

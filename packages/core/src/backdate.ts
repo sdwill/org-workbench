@@ -1,7 +1,8 @@
 // When a task is finished late, the time it really ended: the end of its last clock entry, or for a meeting the time it was
 // scheduled to end (or start, when it was skipped). The state change, CLOSED, LAST_REPEAT and a .+ repeater all use it.
+import { Buffer } from './buffer';
 import { Doc, Heading, PLANNING } from './parse';
-import { formatTimestamp, fromDate, Timestamp, timestampsIn, toDate } from './time';
+import { formatTimestamp, fromDate, stamp, Timestamp, timestampsIn, toDate } from './time';
 import { readDate } from './readdate';
 
 /** What a finished state goes back to: clocked time only, or else the scheduled end or start; "now" never goes back. */
@@ -71,4 +72,26 @@ export function readWhen(input: string, now: Date, proposed: Date): Date | undef
   const t = readDate(s, now, fromDate(proposed, true, true));
   if (!t) return undefined;
   return toDate(t.hour === undefined ? { ...t, hour: proposed.getHours(), minute: proposed.getMinutes() } : t);
+}
+
+/** A log line written from a template (logHeadings), with %t as any inactive timestamp: "%t State %s from %S". */
+const logLine = (template: string) => new RegExp(`^\\s*-\\s+${template.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%-?\d*([tsS])/g, (_, k: string) => (k === 't' ? '\\[[^\\]]+\\]' : '(?:"[^"]*")?')).replace(/ +/g, '\\s*')}`);
+
+/**
+ * A clock entry of heading `h` that ended at `was` now ends at `now`. What was backdated to that end goes with it: the state
+ * changes in the log, CLOSED and LAST_REPEAT, where they show the same minute. Only the heading's own text, not the clock lines.
+ */
+export function followClockEnd(doc: Doc, b: Buffer, h: Heading, was: Date, now: Date): void {
+  const minute = (d: Date) => Math.floor(+d / 60000), templates = [doc.config.logHeadings.state, doc.config.logHeadings.done].map(logLine), lines = b.lines();
+  for (let i = h.line + 1; i < h.end; i++) {
+    const line = lines[i], planning = PLANNING.test(line), repeat = /^\s*:LAST_REPEAT:/i.test(line);
+    if (doc.clockAt(i) || !(planning || repeat || templates.some(t => t.test(line)))) continue;
+    let out = line;
+    for (const f of timestampsIn(line).reverse()) {
+      if (f.stamp.active || f.stamp.hour === undefined || minute(toDate(f.stamp)) !== minute(was)) continue;
+      if (planning && !/CLOSED:\s*$/.test(line.slice(0, f.start))) continue;
+      out = out.slice(0, f.start) + stamp(now, false, true) + out.slice(f.end);
+    }
+    if (out !== line) b.set(i, out);
+  }
 }

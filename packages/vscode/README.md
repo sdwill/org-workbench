@@ -61,7 +61,8 @@ the month. `v v` or the Tasks/Calendar switch at the top goes from one to the ot
 - **A clock report** for the days shown, under the tasks, and **a month** under the day grid, with the hours clocked per day and the
   deadlines. Click a day to go there.
 
-Each change is an edit of the notes, saved at once if the file had no other unsaved changes. `u` takes it back.
+When an entry's end moves (dragging, the arrow keys, snapping), what was backdated to that end moves with it: a state change in the
+log, `CLOSED` and `LAST_REPEAT` in the same heading that show the same minute. Each change is an edit of the notes, saved at once if the file had no other unsaved changes. `u` takes it back.
 
 | Keys | In the agenda |
 | --- | --- |
