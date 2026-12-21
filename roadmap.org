@@ -14,15 +14,19 @@
 
 * Next
 ** Agenda
-*** WIP Clock resolution mode
+*** DONE Clock resolution mode
 :LOGBOOK:
+- [2026-12-21 Mon 16:57] State "DONE" from "WIP" \\
+  Confirmed by Scott.
 - [2026-12-21 Mon 16:42] State "WIP" from "FEATURE" \\
   `c r` on the agenda shows (or hides) red boxes on the day grid for each stretch nothing is clocked to, from the first entry that starts on the day to the end of the last (now, while a clock runs); a gap of a minute shows as a red line. The day's heading says "2 gaps, 0:57". On the tasks page it goes to the calendar. j and k stop on the gaps. The workday is taken from the entries, as there is no setting for working hours; an entry that runs on from the night before doesn't start the day. Checked in headless Chrome with made-up notes.
 :END:
   [2026-12-21 Mon 13:04] Flag missing time blocks between start and end of workday with a red box so that I can adjust start/end times as needed. Trigger with =c r= in agenda mode.
   
-*** WIP Clock resolution snapping
+*** DONE Clock resolution snapping
 :LOGBOOK:
+- [2026-12-21 Mon 16:57] State "DONE" from "WIP" \\
+  Confirmed by Scott.
 - Note taken on [2026-12-21 Mon 16:54] \\
   Scott: when an entry's end moves, a backdated state change and LAST_REPEAT should move too. Now moveClocks moves, in the same heading, a log line that fits logHeadings, CLOSED and LAST_REPEAT that show the old end to the minute (followClockEnd in core/src/backdate.ts). This covers dragging, the arrow keys and snapping. A .+ repeater advanced from the backdated time is left as it is. Core tests for Scott's and org's log layouts, and snapping checked in headless Chrome.
 - [2026-12-21 Mon 16:43] State "WIP" from "FEATURE" \\
@@ -30,8 +34,10 @@
 :END:
   [2026-12-21 Mon 16:30] I often have 1-minute or 2-minute gaps between tasks where I finish a task and clock out, but don't immediately clock into the next one because I need to decide what to do first. Implement a keybinding for day view, or add an item to right-click context menu, that allows me to snap the end time of the highlighted task to the start time of the task that immediately follows it.
   
-*** WIP Click-and-drag time adjustment on day view: where two blocks of time meet, dragging should adjust both the end time of first block and start time of second block 
+*** DONE Click-and-drag time adjustment on day view: where two blocks of time meet, dragging should adjust both the end time of first block and start time of second block 
 :LOGBOOK:
+- [2026-12-21 Mon 16:57] State "DONE" from "WIP" \\
+  Confirmed by Scott.
 - Note taken on [2026-12-21 Mon 16:54] \\
   Scott: when an entry's end moves, a backdated state change and LAST_REPEAT should move too. Now moveClocks moves, in the same heading, a log line that fits logHeadings, CLOSED and LAST_REPEAT that show the old end to the minute (followClockEnd in core/src/backdate.ts). This covers dragging, the arrow keys and snapping. A .+ repeater advanced from the backdated time is left as it is. Core tests for Scott's and org's log layouts, and snapping checked in headless Chrome.
 - [2026-12-21 Mon 16:47] State "WIP" from "FEATURE" \\
@@ -39,8 +45,10 @@
 :END:
   [2026-12-21 Mon 15:59]
   
-*** WIP Change 3-day view to 5-day (weekday) view
+*** DONE Change 3-day view to 5-day (weekday) view
 :LOGBOOK:
+- [2026-12-21 Mon 16:57] State "DONE" from "WIP" \\
+  Confirmed by Scott.
 - [2026-12-21 Mon 16:40] State "WIP" from "FEATURE" \\
   The three days are replaced by the weekdays, Monday to Friday of the day's week (a Saturday or Sunday shows the week it belongs to, by "weekStart"); `v e` (was `v t`), and the Weekdays button. h and l go a week at a time. "span": "3days" in orgmode.jsonc, or kept in the agenda's state, reads as the weekdays. Checked in headless Chrome against made-up notes.
 :END:
