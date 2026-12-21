@@ -2,19 +2,47 @@
 #+TODO: FEATURE (f) WIP (w@) | DONE (d@) NOTDOING (n@)
 #+TODO: BUGFIX (b) WIP (w@) | DONE (d@) NOTDOING (n@)
 
-* FEATURE Global command to open/edit notes
+* Long term
+** FEATURE Global command to open/edit notes
 [2026-12-21 Mon 11:23] So that I can clock in/out, edit notes, etc while working in another workspace and not have to either open a separate VSCode window or add notes folder to current workspace.
 
-* FEATURE Clock resolution mode
-[2026-12-21 Mon 13:04] Flag missing time blocks between start and end of workday with a red box so that I can adjust start/end times as needed. Trigger with =c r= in agenda mode.
-
-* FEATURE Toggle weekend on/off
-[2026-12-21 Mon 13:10] Use =v e= to enable/disable the weekend
-
-* FEATURE Connector for Apple Notes and/or Reminders?
+** FEATURE Connector for Apple Notes and/or Reminders?
 [2026-12-21 Mon 07:16] Allow org-workbench 
 
-* WIP Allow Typst math
+** FEATURE Export to PDF
+[2026-12-21 Mon 15:59] Pandoc? Typst? Pandoc to Typst?
+
+* Next
+** Agenda
+*** FEATURE Clock resolution mode
+  [2026-12-21 Mon 13:04] Flag missing time blocks between start and end of workday with a red box so that I can adjust start/end times as needed. Trigger with =c r= in agenda mode.
+  
+*** FEATURE Clock resolution snapping
+  [2026-12-21 Mon 16:30] I often have 1-minute or 2-minute gaps between tasks where I finish a task and clock out, but don't immediately clock into the next one because I need to decide what to do first. Implement a keybinding for day view, or add an item to right-click context menu, that allows me to snap the end time of the highlighted task to the start time of the task that immediately follows it.
+  
+*** FEATURE Click-and-drag time adjustment on day view: where two blocks of time meet, dragging should adjust both the end time of first block and start time of second block 
+  [2026-12-21 Mon 15:59]
+  
+*** FEATURE Change 3-day view to 5-day (weekday) view
+  [2026-12-21 Mon 13:10]
+
+  
+** FEATURE When refiling, make sure there's at least one blank line between refiled heading and the one above it
+[2026-12-21 Mon 15:23]
+
+** FEATURE Popup capture window
+[2026-12-21 Mon 16:13] Capture currently opens a full temp buffer. Would be nicer visually if capture triggered a mini overlay window, similar to the "Jump to Headline" feature.
+
+** FEATURE Line numbers in rendered view
+[2026-12-21 Mon 16:34]
+
+** BUGFIX Promoting/demoting multiple headlines simultaneously
+[2026-12-21 Mon 16:01] Expectation: selecting multiple headlines in visual mode and then TAB should demote all headlines simultaneously. Shift+TAB should promote all. Current outcome: on TAB, all headlines just get spaces inserted before *. Shift+TAB does nothing.
+
+** BUGFIX Keybinding to switch between text and rendered note doesn't work
+[2026-12-21 Mon 16:05] Opt-SPC m v just inserts a bookmark in plain text mode. Doesn't seem to do anything in rendered mode.
+
+* WIP Typst math support
 [2026-12-20 Sun 20:53] 
 
 * v0.11.0
