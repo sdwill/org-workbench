@@ -44,7 +44,7 @@ export interface OrgConfig {
     /** Named groups, as with org-super-agenda. An item goes in the first one that it fits. */
     groups: AgendaGroup[];
     /** How much the agenda shows when it opens. */
-    span: 'day' | '3days' | 'week';
+    span: 'day' | 'weekdays' | 'week';
     weekStart: 'monday' | 'sunday';
     /** Days before a deadline that it starts to show. */
     warningDays: number;
@@ -153,12 +153,13 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
     const ok = Array.isArray(was) ? Array.isArray(v)
       : k === 'logDone' ? v === false || v === 'time' || v === 'note'
       : k === 'tab' ? v === 'toggle' || v === 'cycle'
-      : path === 'agenda.' && k === 'span' ? ['day', '3days', 'week'].includes(v as string)
+      : path === 'agenda.' && k === 'span' ? ['day', 'weekdays', '3days', 'week'].includes(v as string)
       : path === 'agenda.' && k === 'weekStart' ? v === 'monday' || v === 'sunday'
       : k === 'snap' || k === 'warningDays' || k === 'timeout' || k === 'maxLevel' ? typeof v === 'number' && v >= (k === 'snap' || k === 'maxLevel' ? 1 : 0)
       : k === 'startupFolded' ? ['overview', 'content', 'showall'].includes(v as string)
       : typeof v === typeof was;
-    if (ok) out[k] = v; else problems.push(`"${path}${k}" has a value that isn't allowed: ${JSON.stringify(v)}`);
+    // "3days" is from before the weekdays replaced the three days.
+    if (ok) out[k] = path === 'agenda.' && k === 'span' && v === '3days' ? 'weekdays' : v; else problems.push(`"${path}${k}" has a value that isn't allowed: ${JSON.stringify(v)}`);
   }
   return out;
 }

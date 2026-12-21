@@ -111,11 +111,11 @@ export function agendaClocks(files: readonly AgendaFile[], from: Date, to: Date,
   return out.sort((x, y) => x.start - y.start);
 }
 
-/** The days to show around a day. Three days are the day before, the day and the day after. */
-export function spanDays(span: 'day' | '3days' | 'week', day: string, weekStart: 'monday' | 'sunday'): string[] {
+/** The days to show around a day: the day, its week, or the weekdays of its week (Monday to Friday). */
+export function spanDays(span: 'day' | 'weekdays' | 'week', day: string, weekStart: 'monday' | 'sunday'): string[] {
   if (span === 'day') return [day];
-  const back = span === '3days' ? 1 : (dayOf(day).getDay() + (weekStart === 'monday' ? 6 : 0)) % 7;
-  return Array.from({ length: span === '3days' ? 3 : 7 }, (_, i) => addDays(day, i - back));
+  const back = (dayOf(day).getDay() + (weekStart === 'monday' ? 6 : 0)) % 7, week = Array.from({ length: 7 }, (_, i) => addDays(day, i - back));
+  return span === 'week' ? week : week.filter(d => dayOf(d).getDay() % 6 !== 0);
 }
 /** Whole weeks that cover a month (2026-12). */
 export function monthDays(month: string, weekStart: 'monday' | 'sunday'): string[] {

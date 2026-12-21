@@ -17,9 +17,9 @@ interface Data {
   cells: { day: string; sums: number[]; due: { title: string; kind: string; file: number; done: boolean }[] }[];
 }
 /** The agenda has two pages: the tasks, and the calendar (clocked time and the month). */
-interface Kept { span: 'day' | '3days' | 'week'; by: 'group' | 'file'; month: boolean; report: boolean; view: 'tasks' | 'calendar' }
+interface Kept { span: 'day' | 'weekdays' | 'week'; by: 'group' | 'file'; month: boolean; report: boolean; view: 'tasks' | 'calendar' }
 const S: Kept & { day: string; shown: string; sel: number } = { span: 'day', by: 'group', month: true, report: true, view: 'tasks', ...(host.getState() as Partial<Kept> | undefined ?? {}), day: '', shown: '', sel: -1 };
-const isSet = !!host.getState();
+const isSet = !!host.getState(); if ((S.span as string) === '3days') S.span = 'weekdays'; // kept from before the weekdays replaced the three days
 let D: Data | undefined, dragging = false, late: Data | undefined;
 /** The time of day (minutes) at the top of the day grid; undefined until worked out for the days shown. */
 let topAt: number | undefined, setTop = -1, setHigh = -1;
@@ -38,7 +38,7 @@ function keep() { host.setState({ span: S.span, by: S.by, month: S.month, report
 function get() { keep(); app.post({ type: 'get', span: S.span, day: S.day, month: S.shown }); }
 let lastDay = ''; // the date J goes to: the one last focused in the month, or the day last shown
 function go(day: string) { S.day = day; lastDay = day; S.shown = day.slice(0, 7); get(); }
-const step = (n: number) => go(org.addDays(S.day, n * (S.span === 'day' ? 1 : S.span === '3days' ? 3 : 7)));
+const step = (n: number) => go(org.addDays(S.day, n * (S.span === 'day' ? 1 : 7)));
 const at = (file: number, line: number, text: string) => ({ path: D!.files[file].path, line, text });
 
 // ---- Drawing ----
@@ -47,7 +47,7 @@ function top() {
   const d = D!, r = d.running, first = d.days[0], last = d.days[d.days.length - 1];
   $('top').innerHTML = `<span class="seg"><button data-go="-1" aria-label="Earlier">‹</button><button data-go="0">Today</button><button data-go="1" aria-label="Later">›</button></span>
     <h1>${d.days.length === 1 ? esc(words(first, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '')) : `${short(first)} to ${short(last)}`}</h1>
-    ${seg('view', [['tasks', 'Tasks'], ['calendar', 'Calendar']], S.view)}${seg('span', [['day', 'Day'], ['3days', '3 days'], ['week', 'Week']], S.span)}${S.view === 'tasks' ? seg('by', [['group', 'Groups'], ['file', 'Files']], S.by) : ''}
+    ${seg('view', [['tasks', 'Tasks'], ['calendar', 'Calendar']], S.view)}${seg('span', [['day', 'Day'], ['weekdays', 'Weekdays'], ['week', 'Week']], S.span)}${S.view === 'tasks' ? seg('by', [['group', 'Groups'], ['file', 'Files']], S.by) : ''}
     <span id="run">${r ? `<i></i><button data-run>${esc(r.title)}</button> <b class="num">${hours(Math.max(0, Math.floor((Date.now() - r.start) / 6e4)))}</b> <button data-out>Clock out</button>` : '<span class="soft">No clock running</span>'}</span>`;
 }
 interface Piece { from: number; to: number; lane?: number; lanes?: number }
@@ -233,7 +233,7 @@ const run: Record<string, () => void> = {
   undo: () => app.post({ type: 'undo' }), today: () => { topAt = undefined; go(D!.today); }, back: () => step(-1), forward: () => step(1),
   date: () => askDate('Go to a date', org.fromDate(org.dayOf(S.day), true, false), false, t => { if (t) go(org.dayKey(org.toDate(t))); }),
   view: () => { S.view = S.view === 'tasks' ? 'calendar' : 'tasks'; keep(); draw(); corner(); },
-  day: span('day'), '3days': span('3days'), week: span('week'), month: () => { S.month = !S.month; keep(); month(); }, report: () => { S.report = !S.report; keep(); list(); }, by: () => { S.by = S.by === 'group' ? 'file' : 'group'; keep(); top(); list(); },
+  day: span('day'), weekdays: span('weekdays'), week: span('week'), month: () => { S.month = !S.month; keep(); month(); }, report: () => { S.report = !S.report; keep(); list(); }, by: () => { S.by = S.by === 'group' ? 'file' : 'group'; keep(); top(); list(); },
   refresh: () => { get(); say('Read again'); }, quit: () => vscode('workbench.action.closeActiveEditor'),
   keys: () => ask({ title: 'Keys in the agenda', hint: 'Type to search; Enter runs the command', items: agendaKeys.map(([k, title, id]) => ({ label: title, more: pretty(k), id })) }, (i: Item) => run[i.id!]()),
 };

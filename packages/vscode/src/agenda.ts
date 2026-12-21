@@ -8,7 +8,7 @@ import { Rendered } from './rendered';
 import { Settings } from './settings';
 import { Styles } from './styles';
 
-type Span = 'day' | '3days' | 'week';
+type Span = 'day' | 'weekdays' | 'week';
 interface Ask { span: Span; day: string; month: string }
 /** Where something is, with the line as the page last saw it, so that a file changed since is never spoilt. */
 interface Place { path: string; line: number; text: string }

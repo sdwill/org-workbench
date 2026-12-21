@@ -123,7 +123,7 @@
             "span": {
               "enum": [
                 "day",
-                "3days",
+                "weekdays",
                 "week"
               ],
               "description": "Days shown when the agenda is first opened."

@@ -113,6 +113,11 @@ test('agenda: groups', () => {
   assert.deepEqual(names([{ name: 'A', any: [{ priority: 'A' }, { heading: '^now' }] }, { name: 'B', not: { deadline: 'any' } }, { name: 'C', deadline: 'future' }]), ['A: Now, Read', 'B: Party', 'C: Soon', 'Other: Late']);
   const i = items.find(i => i.title === 'Now'); assert.deepEqual([i.start, i.end], [600, 690]);
   const bad = core.readConfig('{"agenda":{"span":"year","groups":[{"name":"x","dedline":"past"}]}}'); assert.equal(bad.problems.length, 2); assert.match(bad.problems[1], /"dedline"/); assert.deepEqual(bad.config.agenda.groups, []);
+  // The weekdays of the day's week, from either start of the week; a weekend day shows its own week's.
+  assert.deepEqual(core.spanDays('weekdays', '2026-12-23', 'monday'), ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25']);
+  assert.deepEqual(core.spanDays('weekdays', '2026-12-27', 'monday'), core.spanDays('weekdays', '2026-12-23', 'monday'));
+  assert.deepEqual(core.spanDays('weekdays', '2026-12-27', 'sunday'), ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']);
+  assert.equal(core.readConfig('{"agenda":{"span":"3days"}}').config.agenda.span, 'weekdays');
 });
 test('agenda: clock entries and moving them', () => {
   const text = '* A\n:LOGBOOK:\nCLOCK: [2026-12-20 Sun 09:00]--[2026-12-20 Sun 10:00] =>  1:00\nCLOCK: [2026-12-19 Sat 23:30]--[2026-12-20 Sun 00:30] =>  1:00\n:END:\n* B\nCLOCK: [2026-12-20 Sun 10:00]', f = ag(text), now = new Date(2026, 11, 20, 10, 15);

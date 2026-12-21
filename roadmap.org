@@ -23,7 +23,11 @@
 *** FEATURE Click-and-drag time adjustment on day view: where two blocks of time meet, dragging should adjust both the end time of first block and start time of second block 
   [2026-12-21 Mon 15:59]
   
-*** FEATURE Change 3-day view to 5-day (weekday) view
+*** WIP Change 3-day view to 5-day (weekday) view
+:LOGBOOK:
+- [2026-12-21 Mon 16:41] State "WIP" from "FEATURE" \\
+  The three days are replaced by the weekdays, Monday to Friday of the day's week (a Saturday or Sunday shows the week it belongs to, by "weekStart"); `v e` (was `v t`), and the Weekdays button. h and l go a week at a time. "span": "3days" in orgmode.jsonc, or kept in the agenda's state, reads as the weekdays. Checked in headless Chrome against made-up notes.
+:END:
   [2026-12-21 Mon 13:10]
 
   
