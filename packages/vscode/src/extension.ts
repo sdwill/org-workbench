@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as core from '../../core/src';
 import { Agenda } from './agenda';
+import { Capture, Refile } from './capture';
 import { Clocks, say } from './clock';
 import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
@@ -67,12 +68,23 @@ export function activate(context: vscode.ExtensionContext) {
   }
   command('org.stopBlocks', () => runner.stop());
 
+  // ---- Capture and refile ----------------------------------------------
+  const capture = new Capture(files, settings, clocks, (file, line) => rendered.show(file, line));
+  const refile = new Refile(files, settings, clocks, capture, context.globalState);
+  context.subscriptions.push(capture);
+  command('org.capture', async () => { await rendered.flush(); await capture.start(); });
+  command('org.captureFinish', () => capture.finish());
+  command('org.captureAbort', () => capture.abort());
+  const refileHow = { 'org.refile': 'pick', 'org.refileInFile': 'file', 'org.refileToClock': 'clock', 'org.refileToLast': 'last' } as const;
+  for (const [id, how] of Object.entries(refileHow)) edit(id, (e, _doc, line) => refile.run(how, e.document, line));
+
   // ---- The rendered view -----------------------------------------------
   const rendered: Rendered = new Rendered(context, files, settings, styles, {
     clock: async (id, d, line) => { vimState.inserting = true; await (id === 'org.clockIn' ? clocks.in(d, line) : clockCommands[id]()); },
     table: async (what, d, line) => { vimState.inserting = true; if (what === 'insert') return addTable(d, line); if (what === 'all') return refreshAll(d); await refreshTable(d, line); return undefined; },
     headlines: () => headlines.all(),
     block: async (what, d, line) => { vimState.inserting = true; await blockAction(what, d, line); },
+    refile: async (how, d, line) => { vimState.inserting = true; await refile.run(how, d, line); },
   });
   context.subscriptions.push(rendered);
   clocks.rendered = (file, line) => rendered.reveal(file, line);
@@ -349,6 +361,6 @@ export function activate(context: vscode.ExtensionContext) {
   };
   if (isOrg(vscode.window.activeTextEditor?.document)) void firstRun();
 
-  return { files, clocks, settings, rendered }; // used by the tests
+  return { files, clocks, settings, rendered, capture, refile }; // used by the tests
 }
 export function deactivate() {}

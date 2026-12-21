@@ -187,3 +187,64 @@ test('settings name a program for any language', () => {
   const { config, problems } = core.readConfig('{ "run": { "interpreters": { "python": "~/x", "haskell": "runghc" }, "timeout": 30 } }');
   assert.deepEqual(problems, []); assert.equal(config.run.interpreters.haskell, 'runghc'); assert.equal(config.run.timeout, 30);
 });
+
+// ---- Capture and refile ----------------------------------------------------
+const at = new Date(2026, 11, 20, 15, 7, 9);
+test('capture templates fill in dates as Emacs would', () => {
+  assert.deepEqual(core.expandTemplate('* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U', at), { text: '* TODO \n<2026-12-20 Sun +1d>\n[2026-12-20 Sun 15:07]', cursor: { line: 0, ch: 7 } });
+  assert.deepEqual(core.expandTemplate('* %<%m%d> %?\n%U', at), { text: '* 1220 \n[2026-12-20 Sun 15:07]', cursor: { line: 0, ch: 7 } });
+  assert.equal(core.expandTemplate('* %t %T %u 100%%', at).text, '* <2026-12-20 Sun> <2026-12-20 Sun 15:07> [2026-12-20 Sun] 100%');
+  assert.deepEqual(core.expandTemplate('* note\nbody', at).cursor, { line: 0, ch: 6 });
+  assert.equal(core.formatTime('%A %B %e, %I:%M:%S %p, day %j', at), 'Sunday December 20, 03:07:09 PM, day 354');
+});
+test('capture templates are checked when the settings are read', () => {
+  const read = t => core.readConfig(JSON.stringify({ capture: { templates: t } })).problems;
+  assert.deepEqual(read([{ key: 'b', name: 'Book', template: '* %?', file: '~/books.org', headline: 'Inbox' }]), []);
+  assert.match(read([{ key: 'bb', name: 'x', template: '* %?' }])[0], /one character/);
+  assert.match(read([{ key: 'b', name: 'x', template: 'no heading' }])[0], /start with a heading/);
+  assert.match(read([{ key: 'b', name: 'x', template: '* %^{Title}' }])[0], /isn't supported/);
+  assert.match(read([{ key: 'b', name: 'x', template: '* a', clockin: true }])[0], /doesn't know: "clockin"/);
+  assert.match(read([{ key: 'b', name: 'x', template: '* a' }, { key: 'b', name: 'y', template: '* b' }])[0], /same key/);
+  assert.deepEqual(core.defaultConfig.capture.templates.map(t => t.key), ['t', 'W']);
+});
+test('a captured entry goes at the end of the file, with blank lines around it', () => {
+  const place = (text, entry, opts) => run(text, d => core.placeEntry(d, entry.split('\n'), { emptyLines: 1, ...opts }));
+  assert.equal(place('* TODO old\n[2026-12-19 Sat 09:00]\n', '* TODO new\n[x]'), '* TODO old\n[2026-12-19 Sat 09:00]\n\n* TODO new\n[x]\n\n');
+  assert.equal(place('* TODO old\n\n\n\n', '* TODO new'), '* TODO old\n\n* TODO new\n\n');
+  assert.equal(place('', '* TODO new'), '* TODO new\n\n');
+  assert.equal(place('* a\n', '* b', { emptyLines: 0 }), '* a\n* b\n');
+  assert.equal(place('* a\n', '\n** b\n*** c\nbody\n\n'), '* a\n\n* b\n** c\nbody\n\n');
+  assert.equal(place('* Inbox\n** a\n\n* Other\n', '* new', { headline: 'Inbox' }), '* Inbox\n** a\n\n** new\n\n* Other\n');
+  assert.equal(place('* Other\n', '* new', { headline: 'Inbox' }), '* Other\n\n* Inbox\n\n** new\n\n');
+  assert.throws(() => place('* a\n', 'no heading'), /start with a heading/);
+});
+test('a captured entry can bring its clock', () => {
+  const place = (text, clock) => run(text, d => core.placeEntry(d, ['* 1220 call', '[2026-12-20 Sun 15:07]'], { emptyLines: 1, clock }));
+  assert.equal(place('* a\n', { start: at }), '* a\n\n* 1220 call\n:LOGBOOK:\nCLOCK: [2026-12-20 Sun 15:07]\n:END:\n[2026-12-20 Sun 15:07]\n\n');
+  assert.equal(place('', { start: at, end: new Date(2026, 11, 20, 16, 30) }), '* 1220 call\n:LOGBOOK:\nCLOCK: [2026-12-20 Sun 15:07]--[2026-12-20 Sun 16:30] =>  1:23\n:END:\n[2026-12-20 Sun 15:07]\n\n');
+  const d = doc(place('* a\n', { start: at }));
+  assert.equal(d.openClocks()[0].heading.title, '1220 call');
+});
+test('refile targets: outline paths down to a level', () => {
+  const d = doc('* Work :ARCHIVE:\n** old\n* Projects\n** [[https://x][Site]] [1/2]\n*** Deep\n**** Deeper\n* COMMENT draft\n');
+  assert.deepEqual(core.refileTargets(d, 3).map(t => [t.line, t.path.join('/')]), [[-1, ''], [2, 'Projects'], [3, 'Projects/Site'], [4, 'Projects/Site/Deep']]);
+  assert.equal(core.refileTargets(d, 1).length, 2);
+});
+test('refile within a file', () => {
+  const refile = (text, line, target) => run(text, d => core.refileWithin(d, line, target));
+  const text = '* Inbox\n** TODO a\nbody\n\n** TODO b\n\n* Projects\n** p\n\n* Other\n';
+  assert.equal(refile(text, 1, 6), '* Inbox\n** TODO b\n\n* Projects\n** p\n\n** TODO a\nbody\n\n* Other\n');
+  assert.equal(refile(text, 4, 7), '* Inbox\n** TODO a\nbody\n\n* Projects\n** p\n\n*** TODO b\n\n* Other\n');
+  assert.equal(refile(text, 1, -1), '* Inbox\n** TODO b\n\n* Projects\n** p\n\n* Other\n\n* TODO a\nbody\n');
+  assert.equal(refile('* Other\n\n* Inbox\n** TODO a\n', 3, 0), '* Other\n\n** TODO a\n\n* Inbox\n');
+  assert.equal(core.refileWithin(doc(text), 1, 6).line, 6);
+  assert.throws(() => refile(text, 0, 1), /under itself/);
+});
+test('refile to another file', () => {
+  const from = doc('* Inbox\n** TODO a\n*** sub\n\n** TODO b\n');
+  const c = core.cutSubtree(from, 1);
+  assert.deepEqual(c.lines, ['** TODO a', '*** sub']);
+  assert.equal(core.applyEdits(from.lines, c.edits).join('\n'), '* Inbox\n** TODO b\n');
+  assert.equal(run('* Projects\nnotes\n* Other', d => core.pasteSubtree(d, 0, c.lines)), '* Projects\nnotes\n\n** TODO a\n*** sub\n\n* Other');
+  assert.equal(run('', d => core.pasteSubtree(d, -1, c.lines)), '* TODO a\n** sub\n');
+});

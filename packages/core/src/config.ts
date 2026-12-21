@@ -1,5 +1,6 @@
 import { OrgError } from './buffer';
 import { AgendaGroup, groupProblem } from './agenda';
+import { CaptureTemplate, templateProblem } from './capture';
 
 export interface OrgConfig {
   /** Files and folders searched for clocks, and by clock tables with `:scope agenda`. */
@@ -47,6 +48,14 @@ export interface OrgConfig {
     /** Clock entries move in steps of this many minutes. */
     snap: number;
   };
+  /** Capture (SPC X). */
+  capture: {
+    /** Where entries go when a template names no file. */
+    file: string;
+    templates: CaptureTemplate[];
+  };
+  /** Refile (SPC m r r): headings down to this level in this file and the agenda files are offered. */
+  refile: { maxLevel: number };
   /** Running source blocks. */
   run: {
     /** Program for each language: a command, a folder holding bin/<program> (a conda environment or virtualenv), or "conda:NAME". */
@@ -73,6 +82,14 @@ export const defaultConfig: OrgConfig = {
   clockTable: ':scope file :maxlevel 3',
   stylesheet: 'org.css',
   agenda: { groups: [], span: 'day', weekStart: 'monday', warningDays: 14, skipDone: true, clockReport: ':maxlevel 3 :fileskip0 t', snap: 5 },
+  capture: {
+    file: '~/Documents/notes/inbox.org',
+    templates: [
+      { key: 't', name: 'Todo', template: '* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U', emptyLines: 1 },
+      { key: 'W', name: 'Work (interrupt)', template: '* %<%m%d> %?\n%U', emptyLines: 1, clockIn: true, clockKeep: true, jumpToCaptured: true },
+    ],
+  },
+  refile: { maxLevel: 3 },
   run: { interpreters: {}, conda: '', timeout: 0 },
 };
 
@@ -124,7 +141,7 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
       : k === 'tab' ? v === 'toggle' || v === 'cycle'
       : path === 'agenda.' && k === 'span' ? ['day', '3days', 'week'].includes(v as string)
       : path === 'agenda.' && k === 'weekStart' ? v === 'monday' || v === 'sunday'
-      : k === 'snap' || k === 'warningDays' || k === 'timeout' ? typeof v === 'number' && v >= (k === 'snap' ? 1 : 0)
+      : k === 'snap' || k === 'warningDays' || k === 'timeout' || k === 'maxLevel' ? typeof v === 'number' && v >= (k === 'snap' || k === 'maxLevel' ? 1 : 0)
       : k === 'startupFolded' ? ['overview', 'content', 'showall'].includes(v as string)
       : typeof v === typeof was;
     if (ok) out[k] = v; else problems.push(`"${path}${k}" has a value that isn't allowed: ${JSON.stringify(v)}`);
@@ -157,6 +174,9 @@ export function readConfig(text: string, host = ''): { config: OrgConfig; proble
   if (c.todoKeywords.some(bad)) { problems.push('"todoKeywords" should be a list of lists'); c.todoKeywords = defaultConfig.todoKeywords; }
   const wrong = c.agenda.groups.map(g => groupProblem(g)).find(Boolean);
   if (wrong) { problems.push(wrong); c.agenda.groups = []; }
+  const badTemplate = c.capture.templates.map(t => templateProblem(t)).find(Boolean);
+  if (badTemplate) { problems.push(badTemplate); c.capture.templates = defaultConfig.capture.templates; }
+  else if (new Set(c.capture.templates.map(t => t.key)).size < c.capture.templates.length) { problems.push('Two capture templates use the same key'); c.capture.templates = defaultConfig.capture.templates; }
   return { config: c, problems };
 }
 

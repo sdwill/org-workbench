@@ -146,6 +146,83 @@
             }
           }
         },
+        "capture": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Capture (SPC X): write an entry in a buffer of its own, then file it with C-c C-c, or drop it with C-c C-k.",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "Where entries go when a template names no file, like +org-capture-todo-file. Made if it isn't there."
+            },
+            "templates": {
+              "type": "array",
+              "description": "The templates, like org-capture-templates, for entries.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "name",
+                  "template"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2,
+                    "description": "The key that picks this template after SPC X. Upper and lower case differ."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Shown in the list of templates."
+                  },
+                  "template": {
+                    "type": "string",
+                    "description": "The entry, starting with a heading. %? is where the cursor goes, %U and %u an inactive timestamp with and without the time, %T and %t active ones, %<...> the time in Emacs's format-time-string (%Y %m %d %a %H %M…), %% a percent sign. Use \\n for a new line."
+                  },
+                  "file": {
+                    "type": "string",
+                    "description": "The file the entry goes into. Without it, capture.file."
+                  },
+                  "headline": {
+                    "type": "string",
+                    "description": "Put the entry under this headline of the file, as file+headline does. It is made at the end of the file if it isn't there."
+                  },
+                  "emptyLines": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Blank lines before and after the entry (:empty-lines). Without it, 1 if blankLineBeforeHeading is on."
+                  },
+                  "clockIn": {
+                    "type": "boolean",
+                    "description": "Clock in on the entry from the moment the capture begins (:clock-in). The clock that was running stops then."
+                  },
+                  "clockKeep": {
+                    "type": "boolean",
+                    "description": "Keep that clock running once the entry is filed (:clock-keep). Without it, the clock stops when the entry is filed."
+                  },
+                  "jumpToCaptured": {
+                    "type": "boolean",
+                    "description": "Show the entry once it is filed (:jump-to-captured)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "refile": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Refile (SPC m r r or C-c C-w): move a subtree under a heading in this file or an agenda file.",
+          "properties": {
+            "maxLevel": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Headings down to this level are offered, as :maxlevel in org-refile-targets."
+            }
+          }
+        },
         "run": {
           "type": "object",
           "additionalProperties": false,

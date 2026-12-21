@@ -1,0 +1,204 @@
+import * as vscode from 'vscode';
+import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import * as core from '../../core/src';
+import { Clocks, say } from './clock';
+import { apply, Files, hasVim } from './files';
+import { expand, Settings } from './settings';
+
+interface Session { template: core.CaptureTemplate; start: Date }
+interface Target { path: string; line: number; label: string }
+
+/** Pick one item from a list, at once by its key, as org's own menus do. */
+function pickByKey<T extends { key?: string }>(title: string, hint: string, items: (vscode.QuickPickItem & T)[]): Promise<T | undefined> {
+  return new Promise(resolve => {
+    const q = vscode.window.createQuickPick<vscode.QuickPickItem & T>();
+    q.title = title; q.placeholder = hint;
+    q.items = items.map(i => ({ ...i, alwaysShow: true }));
+    let answer: T | undefined;
+    const take = (i: T) => { answer = i; q.hide(); };
+    q.onDidChangeValue(v => { const i = items.find(x => x.key === v); if (i) take(i); });
+    q.onDidAccept(() => { if (q.activeItems[0]) take(q.activeItems[0]); });
+    q.onDidHide(() => { q.dispose(); resolve(answer); });
+    q.show();
+  });
+}
+
+/** Open a file as a document, creating it (and its folder) if it isn't there yet. */
+async function documentFor(file: string): Promise<vscode.TextDocument> {
+  const open = vscode.workspace.textDocuments.find(d => !d.isClosed && d.uri.scheme === 'file' && d.uri.fsPath === file);
+  if (open) return open;
+  try { await fs.stat(file); } catch {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, '', { flag: 'wx' }).catch(() => undefined);
+  }
+  return vscode.workspace.openTextDocument(vscode.Uri.file(file));
+}
+
+/** Change a file that may not be on screen, and save it if it had no unsaved changes of its own, so that nothing is left unsaved out of sight. */
+async function changeAndSave(d: vscode.TextDocument, edits: (doc: core.Doc) => core.Edit[], files: Files): Promise<void> {
+  const clean = !d.isDirty;
+  await apply(d, d.version, edits(files.parse(d)), undefined, null);
+  if (clean && d.isDirty && !d.isUntitled) await d.save();
+}
+
+/**
+ * org-capture: pick a template, write the entry in a buffer of its own, then file it with C-c C-c or drop it with C-c C-k.
+ * The buffer is an unsaved document; nothing is written anywhere until it is filed.
+ */
+export class Capture implements vscode.Disposable {
+  private readonly sessions = new Map<string, Session>();
+  private readonly item = vscode.window.createStatusBarItem('org.capture', vscode.StatusBarAlignment.Left, 49);
+  private readonly subs: vscode.Disposable[];
+
+  constructor(private readonly files: Files, private readonly settings: Settings, private readonly clocks: Clocks, private readonly show: (file: string, line: number) => Promise<void>) {
+    this.item.name = 'Org capture';
+    this.item.text = '$(inbox) Capture: C-c C-c to file it, C-c C-k to drop it, C-c C-w to refile it';
+    this.item.command = 'org.captureFinish';
+    this.subs = [this.item,
+      vscode.window.onDidChangeActiveTextEditor(e => this.context(e)),
+      vscode.workspace.onDidCloseTextDocument(d => { this.sessions.delete(d.uri.toString()); this.context(vscode.window.activeTextEditor); })];
+  }
+  dispose() { this.subs.forEach(s => s.dispose()); }
+
+  private session(d: vscode.TextDocument | undefined) { return d && this.sessions.get(d.uri.toString()); }
+  /** The capture buffer being worked in, if any. */
+  get active(): vscode.TextDocument | undefined { const d = vscode.window.activeTextEditor?.document; return this.session(d) ? d : undefined; }
+  private context(e: vscode.TextEditor | undefined) {
+    const on = !!this.session(e?.document);
+    void vscode.commands.executeCommand('setContext', 'org.capturing', on);
+    if (on) this.item.show(); else this.item.hide();
+  }
+
+  async start(): Promise<void> {
+    const { templates } = this.settings.config.capture;
+    if (!templates.length) throw new core.OrgError('There are no capture templates. Add some under "capture" in the settings file');
+    const t = await pickByKey('Capture', 'Press a template\'s key', templates.map(t => ({ label: `[${t.key}]  ${t.name}`, description: path.basename(t.file ?? this.settings.config.capture.file) + (t.headline ? ` › ${t.headline}` : ''), key: t.key, template: t })));
+    if (t) await this.open(t.template);
+  }
+
+  async open(template: core.CaptureTemplate): Promise<void> {
+    const start = new Date();
+    const { text, cursor } = core.expandTemplate(template.template, start);
+    const d = await vscode.workspace.openTextDocument({ language: 'org', content: text });
+    this.sessions.set(d.uri.toString(), { template, start });
+    const at = new vscode.Position(cursor.line, cursor.ch);
+    const e = await vscode.window.showTextDocument(d, { preview: false, selection: new vscode.Range(at, at) });
+    this.context(e);
+    if (await hasVim()) {
+      // Vim learns of the cursor a moment after the editor opens; type the title in insert mode, as in Emacs.
+      await new Promise(done => setTimeout(done, 60));
+      const end = at.character >= d.lineAt(at.line).text.length;
+      await vscode.commands.executeCommand('vim.remap', { after: [end ? 'A' : 'i'] });
+    }
+  }
+
+  /** C-c C-c, or C-c C-w with a place picked: file the entry and close the buffer. */
+  async finish(to?: Target): Promise<void> {
+    const d = this.active, s = this.session(d);
+    if (!d || !s) throw new core.OrgError("This isn't a capture buffer");
+    const config = this.settings.config, t = s.template;
+    const entry = core.atLevel(d.getText().split(/\r?\n/), config, 1);
+    const file = to?.path ?? expand(t.file ?? config.capture.file);
+    if (t.clockIn) await this.clocks.stopAt(s.start); // the clock moves to the entry from the moment the capture began
+    const target = await documentFor(file);
+    let line = 0;
+    await changeAndSave(target, doc => {
+      const r = core.placeEntry(doc, entry, {
+        headline: to ? undefined : t.headline, under: to?.line, emptyLines: t.emptyLines ?? (config.blankLineBeforeHeading ? 1 : 0),
+        clock: t.clockIn ? { start: s.start, end: t.clockKeep ? undefined : new Date() } : undefined,
+      });
+      line = r.line;
+      return r.edits;
+    }, this.files);
+    await this.close(d);
+    if (t.clockIn) await this.clocks.refresh();
+    if (t.jumpToCaptured) await this.show(file, line);
+    say(`Captured into ${to?.label ?? path.basename(file)}${t.clockIn && t.clockKeep ? '. Clock running' : ''}`);
+  }
+
+  /** C-c C-k: drop the entry. */
+  async abort(): Promise<void> {
+    const d = this.active;
+    if (!d) throw new core.OrgError("This isn't a capture buffer");
+    await this.close(d);
+    say('Capture dropped');
+  }
+
+  private async close(d: vscode.TextDocument) {
+    this.sessions.delete(d.uri.toString());
+    await vscode.window.showTextDocument(d);
+    await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+    this.context(vscode.window.activeTextEditor);
+  }
+}
+
+/** org-refile: move a subtree under another heading, in this file or another. */
+export class Refile {
+  constructor(private readonly files: Files, private readonly settings: Settings, private readonly clocks: Clocks, private readonly capture: Capture, private readonly state: vscode.Memento) {}
+
+  /** Headings that can be picked, from the file and the agenda files, with the subtree that is moving left out. */
+  private async targets(d: vscode.TextDocument | undefined, skip?: core.Heading, onlyThisFile = false): Promise<Target[]> {
+    const own = d && d.uri.scheme === 'file' ? d.uri.fsPath : undefined;
+    const paths = [...new Set([...(own ? [own] : []), ...(onlyThisFile ? [] : await this.files.agendaPaths())])];
+    const out: Target[] = [];
+    for (const p of paths) {
+      const doc = p === own ? this.files.parse(d!) : (await this.files.read(p))?.doc;
+      if (!doc) continue;
+      for (const t of core.refileTargets(doc, this.settings.config.refile.maxLevel)) {
+        if (p === own && skip && t.line >= skip.line && t.line < skip.treeEnd) continue;
+        out.push({ path: p, line: t.line, label: [path.basename(p), ...t.path].join('/') });
+      }
+    }
+    return out;
+  }
+
+  private async pick(targets: Target[], title: string): Promise<Target | undefined> {
+    if (!targets.length) throw new core.OrgError('There is nowhere to refile to. Add files to "agendaFiles" in the settings');
+    const p = await vscode.window.showQuickPick(targets.map(t => ({ label: t.label, target: t })), { title, placeHolder: 'Type part of the path; Enter moves it there', matchOnDescription: true });
+    return p?.target;
+  }
+
+  /** The last place refiled to, found again by its outline path. */
+  private async last(): Promise<Target> {
+    const was = this.state.get<{ path: string; outline: string[] }>('org.refileLast');
+    const doc = was && (await this.files.read(was.path))?.doc;
+    const key = (o: string[]) => o.join('\u0000');
+    const h = doc && was && (was.outline.length ? doc.headings.find(h => key(core.outlinePath(h)) === key(was.outline)) : undefined);
+    if (!was || !doc || (was.outline.length && !h)) throw new core.OrgError(was ? `"${[path.basename(was.path), ...was.outline].join('/')}" isn't there any more` : 'Nothing has been refiled yet');
+    return { path: was.path, line: h?.line ?? -1, label: [path.basename(was.path), ...was.outline].join('/') };
+  }
+  private async remember(t: Target) {
+    const doc = (await this.files.read(t.path))?.doc, h = t.line >= 0 ? doc?.headingAt(t.line) : undefined;
+    await this.state.update('org.refileLast', { path: t.path, outline: h ? core.outlinePath(h) : [] });
+  }
+
+  /** how: "pick" from every target, "file" from this file's, or straight to the running "clock" or the "last" place. */
+  async run(how: 'pick' | 'file' | 'clock' | 'last', d: vscode.TextDocument, line: number): Promise<void> {
+    const capturing = this.capture.active === d;
+    const version = d.version, heading = capturing ? undefined : this.files.parse(d).needHeading(line);
+    let to: Target | undefined;
+    if (how === 'clock') {
+      const c = await this.clocks.current();
+      if (!c) throw new core.OrgError('No clock is running');
+      const doc = (await this.files.read(c.path))?.doc ?? this.files.parse(d);
+      to = { ...c, label: [path.basename(c.path), ...core.outlinePath(doc.headingAt(c.line)!)].join('/') };
+    } else if (how === 'last') to = await this.last();
+    else to = await this.pick(await this.targets(capturing ? undefined : d, heading, how === 'file'), capturing ? 'File the capture under' : `Refile "${heading ? core.plainTitle(heading) : ''}" to`);
+    if (!to) return;
+    if (capturing) { await this.capture.finish(to); await this.remember(to); return; }
+    if (d.version !== version) throw new core.OrgError('The file changed while the place was being picked. Try again');
+    if (to.path === d.uri.fsPath) {
+      if (heading && to.line >= heading.line && to.line < heading.treeEnd) throw new core.OrgError("A subtree can't be refiled under itself");
+      await apply(d, version, core.refileWithin(this.files.parse(d), line, to.line).edits);
+    } else {
+      const lines = core.subtreeAt(this.files.parse(d), line).lines;
+      // Paste before cutting, so that nothing is lost if the paste fails.
+      await changeAndSave(await documentFor(to.path), doc => core.pasteSubtree(doc, to.line, lines).edits, this.files);
+      await apply(d, d.version, core.cutSubtree(this.files.parse(d), line).edits);
+    }
+    await this.remember(to);
+    say(`Refiled to ${to.label}`);
+  }
+}
+

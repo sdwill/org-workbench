@@ -1,6 +1,6 @@
 # Org Workbench
 
-Org-mode for VS Code with Doom Emacs keys. It covers clocking, clock tables, TODO states, timestamps, scheduling, folding and outline editing,
+Org-mode for VS Code with Doom Emacs keys. It covers capture and refile, clocking, clock tables, TODO states, timestamps, scheduling, folding and outline editing,
 in plain text or as rendered notes, with an agenda. Your `.org` files stay plain org text: every view is drawn from them, and every change is an edit of them.
 There is no server, and Emacs isn't needed.
 
@@ -33,6 +33,12 @@ Drag a clock entry to move it, or drag its edge to change when it ends. Each cha
 ![The agenda: a week of clocked time, grouped tasks, a clock report and the month](docs/media/agenda.png)
 
 ![Dragging clock entries, undoing, and finishing a task in the agenda](docs/media/agenda.gif)
+
+## Capture and refile
+
+`SPC X` picks a capture template and opens the entry in a buffer of its own; `C-c C-c` files it and `C-c C-k` drops it.
+Templates are written as in `org-capture-templates`, clocking in included. `SPC m r r` refiles the subtree at the cursor under a heading
+in this file or an agenda file, picked by its outline path.
 
 ## Clock tables
 

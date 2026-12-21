@@ -16,10 +16,10 @@ app.post = m => host.postMessage(m);
 app.focus = () => app.view.focus();
 let sync: Sync;
 
-interface Kept { line: number; folds: number[]; lines: number }
-let keeping: ReturnType<typeof setTimeout> | undefined;
-/** The cursor and folds come back after a window reload. */
-const keep = () => { clearTimeout(keeping); keeping = setTimeout(() => { if (app.view) host.setState({ line: cursorLine(), folds: folded().map(f => f.start), lines: app.view.state.doc.lines } satisfies Kept); }, 400); };
+interface Kept { line: number; folds: number[]; lines: number; session?: string }
+let keeping: ReturnType<typeof setTimeout> | undefined, session = '';
+/** The cursor comes back when VS Code restores the page. The folds come back only within one VS Code session (a page moved to another group); a new session folds as startupFolded says. */
+const keep = () => { clearTimeout(keeping); keeping = setTimeout(() => { if (app.view) host.setState({ line: cursorLine(), folds: folded().map(f => f.start), lines: app.view.state.doc.lines, session } satisfies Kept); }, 400); };
 
 const sheet = (id: string, css: string) => { const e = document.getElementById(id)!; if (e.textContent !== css) e.textContent = css; };
 function look(s: HostSettings) {
@@ -29,8 +29,8 @@ function look(s: HostSettings) {
 
 /** Vim places the cursor between the parts of one command, as after the deletion in cw. Only moves made by the person split an undo step. */
 const quiet = EditorState.transactionExtender.of(tr => tr.selection && !tr.docChanged && !tr.isUserEvent('select') ? { annotations: Transaction.addToHistory.of(false) } : null);
-function open(m: { text: string; seq: number; config: OrgConfig; settings: HostSettings; line?: number; readonly: boolean }) {
-  app.config = m.config; look(m.settings); const text = Text.of(m.text.split(/\r\n?|\n/)); sync = new Sync(text, m.seq); keys.whenSettled(() => sync.settled);
+function open(m: { text: string; seq: number; config: OrgConfig; settings: HostSettings; line?: number; readonly: boolean; session?: string }) {
+  app.config = m.config; session = m.session ?? ''; look(m.settings); const text = Text.of(m.text.split(/\r\n?|\n/)); sync = new Sync(text, m.seq); keys.whenSettled(() => sync.settled);
   const joined = { newGroupDelay: 1e10, joinToEvent: () => keys.inInsert() }; // u takes back one command or one stretch of typing, as in Vim
   if (app.view) { keys.setPending([]); app.view.destroy(); }
   app.view = new EditorView({ parent: $('ed'), state: EditorState.create({ doc: text, extensions: [
@@ -49,7 +49,9 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
   cm.on('vim-command-done', cut); cm.on('vim-mode-change', () => { cut(); keys.corner(); app.inserting = keys.inInsert(); queueMicrotask(() => app.view.dispatch({ effects: redraw.of(null) })); });
   app.inserting = false;
   const was = host.getState() as Kept | undefined;
-  if (was && was.lines === app.view.state.doc.lines && m.line === undefined) { keys.restoreFolds(was.folds); keys.reveal(was.line); } else { keys.startup(); if (m.line) keys.reveal(m.line); }
+  const same = was?.lines === app.view.state.doc.lines;
+  if (same && m.line === undefined && session && was!.session === session) { keys.restoreFolds(was!.folds); keys.reveal(was!.line); }
+  else { keys.startup(); const line = m.line ?? (same ? was!.line : undefined); if (line) keys.reveal(line); }
   if (document.hasFocus()) app.view.focus();
 }
 let ready = false;

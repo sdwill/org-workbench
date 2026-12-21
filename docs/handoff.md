@@ -1,6 +1,6 @@
 # Org Workbench: handoff note
 
-Written 20 December 2026, at version 0.6.1; updated for 0.7.0.
+Written 20 December 2026, at version 0.6.1; updated for 0.7.0 and 0.8.0.
 
 ## What it is
 
@@ -14,6 +14,7 @@ A VS Code extension that replaces Doom Emacs for org-mode. Scott used Doom almos
 | 0.6 | Agenda with groups, draggable clock entries, month calendar, clock report (`SPC z`) |
 | 0.6.1 | Colours follow themes while they are being tried out, `C-w C-w`, headline bullets |
 | 0.7 | Code blocks: `C-c C-c` runs a source block into `#+RESULTS:`, with the program chosen per block, file, heading or language (`:python`, `:conda`, `:interpreter`) |
+| 0.8 | Capture (`SPC X`) with his two templates from Doom, Todo and Work (interrupt), and refile (`SPC m r r`, `C-c C-w`) |
 
 The feature list, keys and settings are in `packages/vscode/README.md`.
 
@@ -26,6 +27,7 @@ The feature list, keys and settings are in `packages/vscode/README.md`.
 - He doesn't want the weekly review view from his old config.
 - The core kept free of VS Code, so that Neovim stays possible. He isn't planning to use that now.
 - No lag in files of thousands of lines.
+- Capture with only the two templates from his work laptop's Doom config: Todo (`t`) and Work (interrupt) (`W`, which clocks in, keeps the clock and jumps to the entry). Both go to `~/Documents/notes/inbox.org`, his `+org-capture-todo-file`.
 - Code blocks like org-babel but simpler; org-babel was hard to configure. Above all, the Python program must be choosable per block: org-babel always used the system Python and never his conda environments.
 
 ## Open
@@ -36,10 +38,12 @@ The feature list, keys and settings are in `packages/vscode/README.md`.
 
 4. **Code blocks weren't tried in VS Code itself.** At 0.7.0 the runner was tested against real programs (Python, conda environments, sh, C) with VS Code stubbed out, and the core has tests, but the keys, the rendered page and the interpreter picker weren't run in the UI test rig, which wasn't set up on this Mac.
 
+5. **Capture and refile weren't tried in VS Code itself.** At 0.8.0 the core has tests, and the VS Code side was run against a stand-in for VS Code (capture buffer, filing, the clock moving to a `W` entry, refile across files, `C-c C-w` from a capture buffer). The real Vim keys (`ZZ`, `ZQ`, insert mode in the capture buffer) and the rendered page weren't.
+
 Possible next steps, none of them started:
 
 - **Typst export.** Scott named this as later work: through tinymist, with theme parameters.
-- **Capture and refile.** Suggested by Claude, not yet requested. His old capture templates were Todo, and Book into `books.org` under "Inbox".
+- **More of capture.** Templates that prompt (`%^{…}`) or link back to where the capture started (`%a`), and capture from the agenda. Not asked for.
 - **Images and LaTeX** in the rendered page. They aren't drawn yet. With them, code blocks could write `[[file:plot.png]]` results.
 - **Code block sessions** (a Python that stays running between blocks) and `:var`. Left out of 0.7 on purpose.
 
@@ -52,6 +56,7 @@ Possible next steps, none of them started:
 ## How the code is laid out
 
 - `packages/core`: org logic. Text in, line edits out. No VS Code or Node APIs; the type check enforces it.
+- `packages/core/src/capture.ts` and `refile.ts`: templates, where an entry or subtree goes, refile targets. `packages/vscode/src/capture.ts` runs the capture buffer (an unsaved document; `org.capturing` is its key context) and the refile picker.
 - `packages/core/src/run.ts`: source blocks: header arguments, which program, where results go. `packages/vscode/src/run.ts` runs the programs and finds conda environments (from `~/.conda/environments.txt` and the usual install folders, without running conda).
 - `packages/vscode/src`: the extension. `rendered.ts` and `agenda.ts` run the two pages, `theme.ts` reads theme colours, `styles.ts` handles `org.css`.
 - `packages/vscode/webview`: the pages. `notes.ts` draws the notes, `keys.ts` holds keys and commands, `sync.ts` keeps the page and the file the same.
@@ -61,7 +66,7 @@ Possible next steps, none of them started:
 
 ```
 npm install
-npm test           # type check and 48 core tests, partly against answers recorded from Emacs
+npm test           # type check and 55 core tests, partly against answers recorded from Emacs
 npm run package    # writes dist/org-workbench.vsix
 ```
 

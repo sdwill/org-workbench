@@ -1,9 +1,9 @@
 {
   "name": "org-workbench",
   "displayName": "Org Workbench",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "publisher": "scott-local",
-  "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, clocking, clock tables, code blocks, TODO states, timestamps and folding.",
+  "description": "Org-mode for VS Code with Doom Emacs keys: rendered notes, an agenda, capture and refile, clocking, clock tables, code blocks, TODO states, timestamps and folding.",
   "license": "SEE LICENSE IN LICENSE.txt",
   "private": true,
   "engines": {
@@ -63,6 +63,41 @@
       "command": "org.ctrlCCtrlC",
       "title": "Update the Thing at the Cursor",
       "keys": "C-c C-c"
+    },
+    {
+      "command": "org.capture",
+      "title": "Capture…",
+      "keys": "SPC X"
+    },
+    {
+      "command": "org.captureFinish",
+      "title": "File the Capture",
+      "keys": "C-c C-c   Z Z"
+    },
+    {
+      "command": "org.captureAbort",
+      "title": "Drop the Capture",
+      "keys": "C-c C-k   Z Q"
+    },
+    {
+      "command": "org.refile",
+      "title": "Refile…",
+      "keys": "SPC m r r   C-c C-w"
+    },
+    {
+      "command": "org.refileInFile",
+      "title": "Refile Within This File…",
+      "keys": "SPC m r ."
+    },
+    {
+      "command": "org.refileToClock",
+      "title": "Refile Under the Running Clock",
+      "keys": "SPC m r c"
+    },
+    {
+      "command": "org.refileToLast",
+      "title": "Refile to the Last Place Again",
+      "keys": "SPC m r l"
     },
     {
       "command": "org.runBlock",
@@ -472,6 +507,41 @@
         "category": "Org"
       },
       {
+        "command": "org.capture",
+        "title": "Capture…",
+        "category": "Org"
+      },
+      {
+        "command": "org.captureFinish",
+        "title": "File the Capture",
+        "category": "Org"
+      },
+      {
+        "command": "org.captureAbort",
+        "title": "Drop the Capture",
+        "category": "Org"
+      },
+      {
+        "command": "org.refile",
+        "title": "Refile…",
+        "category": "Org"
+      },
+      {
+        "command": "org.refileInFile",
+        "title": "Refile Within This File…",
+        "category": "Org"
+      },
+      {
+        "command": "org.refileToClock",
+        "title": "Refile Under the Running Clock",
+        "category": "Org"
+      },
+      {
+        "command": "org.refileToLast",
+        "title": "Refile to the Last Place Again",
+        "category": "Org"
+      },
+      {
         "command": "org.runBlock",
         "title": "Run Code Block",
         "category": "Org"
@@ -713,6 +783,22 @@
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
+          "command": "org.refile",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.refileInFile",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.refileToClock",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.refileToLast",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
           "command": "org.runBlock",
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
@@ -849,6 +935,14 @@
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
+          "command": "org.captureFinish",
+          "when": "org.capturing"
+        },
+        {
+          "command": "org.captureAbort",
+          "when": "org.capturing"
+        },
+        {
           "command": "org.openRendered",
           "when": "false"
         },
@@ -904,6 +998,31 @@
       {
         "key": "space m c shift+r",
         "command": "org.clockTable",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space shift+x",
+        "command": "org.capture",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m r r",
+        "command": "org.refile",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m r .",
+        "command": "org.refileInFile",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m r c",
+        "command": "org.refileToClock",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m r l",
+        "command": "org.refileToLast",
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
@@ -1410,6 +1529,46 @@
       {
         "key": "alt+space m c shift+r",
         "command": "org.clockTable",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space shift+x",
+        "command": "org.capture",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m r r",
+        "command": "org.refile",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m r .",
+        "command": "org.refileInFile",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m r c",
+        "command": "org.refileToClock",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m r l",
+        "command": "org.refileToLast",
         "args": {
           "insert": true
         },
@@ -4010,6 +4169,55 @@
       {
         "key": "ctrl+c ctrl+c",
         "command": "org.ctrlCCtrlC",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+c",
+        "command": "org.captureFinish",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.capturing"
+      },
+      {
+        "key": "ctrl+c ctrl+c",
+        "command": "org.captureFinish",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.capturing && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "shift+z shift+z",
+        "command": "org.captureFinish",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.capturing && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
+      },
+      {
+        "key": "ctrl+c ctrl+k",
+        "command": "org.captureAbort",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.capturing"
+      },
+      {
+        "key": "ctrl+c ctrl+k",
+        "command": "org.captureAbort",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.capturing && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "shift+z shift+q",
+        "command": "org.captureAbort",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.capturing && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/)"
+      },
+      {
+        "key": "ctrl+c ctrl+w",
+        "command": "org.refile",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+w",
+        "command": "org.refile",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
         "args": {
           "insert": true

@@ -158,6 +158,7 @@ export function openLink(to: string | undefined) {
 const clock = (id: string) => () => toHost(line => app.post({ type: 'clock', id, line }));
 const table = (what: 'insert' | 'update' | 'all') => () => toHost(line => app.post({ type: 'table', what, line }));
 const block = (what: 'run' | 'all' | 'subtree' | 'clear' | 'pick') => () => toHost(line => app.post({ type: 'block', what, line }));
+const refile = (how: 'pick' | 'file' | 'clock' | 'last') => () => toHost(line => app.post({ type: 'refile', how, line }));
 export const run: Record<string, (arg?: any) => void> = {
   'org.clockIn': clock('org.clockIn'), 'org.clockOut': clock('org.clockOut'), 'org.clockCancel': clock('org.clockCancel'), 'org.clockGoto': clock('org.clockGoto'), 'org.clockInLast': clock('org.clockInLast'), 'org.clockToggleLast': clock('org.clockToggleLast'),
   'org.clockTable': () => table(org.dynamicBlockAt(doc().lines, cursorLine()) ? 'update' : 'insert')(), 'org.updateTables': table('all'),
@@ -183,7 +184,8 @@ export const run: Record<string, (arg?: any) => void> = {
   'org.up': () => void nudge((t, ch) => org.nudgeLine(t, ch, true)), 'org.down': () => void nudge((t, ch) => org.nudgeLine(t, ch, false)),
   'org.cycle': () => cycle(), 'org.globalCycle': globalCycle,
   'org.toggleRendered': () => toHost(line => app.post({ type: 'text', line })),
-  'org.agenda': () => vscode('org.agenda'),
+  'org.agenda': () => vscode('org.agenda'), 'org.capture': () => vscode('org.capture'),
+  'org.refile': refile('pick'), 'org.refileInFile': refile('file'), 'org.refileToClock': refile('clock'), 'org.refileToLast': refile('last'),
   'org.showKeys': () => ask({ title: 'Org keys', hint: 'Type to search; Enter runs the command', items: commands.filter(([id, , spc, more]) => run[id] && (spc || more)).map(([id, title, spc, more]) => ({ label: title, more: [spc && `space ${spc}`, ...(more ?? []).filter(m => m[2] !== 'mac' || app.settings.mac).map(m => m[0])].filter(x => !!x).map(k => pretty(k as string)).join('   '), id })) }, (i: Item) => run[i.id!]()),
   'workbench.action.gotoSymbol': () => ask({ title: 'Jump to a headline', items: doc().headings.map(h => ({ label: name(h), more: h.todo?.name ?? '', deep: h.level - 1, line: h.line })) }, (i: Item) => reveal(i.line!)),
   'workbench.action.showAllSymbols': () => toHost(() => app.post({ type: 'headlines' })),
@@ -231,7 +233,7 @@ const modeOf = (v: any) => !v ? 'Normal' : v.insertMode ? 'Insert' : v.visualMod
 const idle = (v: any) => !v || (!v.inputState.keyBuffer.length && !v.inputState.operator && !v.inputState.registerName && !v.inputState.prefixRepeat.length && !v.expectLiteralNext);
 const facts: Record<string, (n: Now) => boolean> = { // the names the key list uses
   'org.onHeading': ({ text }) => /^\*+[ \t]/.test(text), 'org.onFold': ({ text, line }) => /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text) || !!closedAt(app.view.state, line), 'org.onCheckbox': ({ text }) => org.isCheckbox(text),
-  'org.onEmptyItem': ({ text }) => org.isEmptyItem(text), 'org.onTimestamp': ({ text, ch }) => org.timestampsIn(text).some(f => ch >= f.start && ch < f.end), suggestWidgetVisible: () => false, inSnippetMode: () => false,
+  'org.onEmptyItem': ({ text }) => org.isEmptyItem(text), 'org.onTimestamp': ({ text, ch }) => org.timestampsIn(text).some(f => ch >= f.start && ch < f.end), suggestWidgetVisible: () => false, inSnippetMode: () => false, 'org.capturing': () => false,
 };
 function holds(term: string, now: Now): boolean {
   let m; if (/^!\(vim\.command/.test(term)) return now.idle;
@@ -263,7 +265,7 @@ function onHidden(k: string, now: Now): boolean {
 }
 
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
-const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', 'm s': 'subtree', f: 'file', b: 'buffer', w: 'window' };
+const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', 'm r': 'refile', 'm s': 'subtree', f: 'file', b: 'buffer', w: 'window' };
 const TIP = { clock: 'C-c C-c updates the table, Enter opens its text', table: 'Enter opens the text of the table', drawer: 'Tab opens the drawer' };
 /** Bottom right: the keys pressed so far, or what can be done with the piece under the cursor. */
 export function corner() { const p = closedAt(app.view.state, cursorLine()), e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : p && !inInsert() ? TIP[p.kind] : ''; }

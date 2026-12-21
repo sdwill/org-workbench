@@ -1,6 +1,6 @@
 # Org Workbench
 
-Org-mode for VS Code with Doom Emacs keys: clocking, clock tables, TODO states, timestamps, scheduling,
+Org-mode for VS Code with Doom Emacs keys: capture and refile, clocking, clock tables, TODO states, timestamps, scheduling,
 folding, outline editing and code blocks you can run, as plain text or as rendered notes, with an agenda. There is no server, and Emacs isn't needed.
 
 ## Install
@@ -78,6 +78,34 @@ first group that it fits:
 
 Conditions: `date`, `deadline` and `scheduled` (`past`, `today`, `future`, `any`, `none`), `kind`, `timed`, `todo`, `tag`, `priority`, `category`,
 `file`, `heading` (a regular expression), `any` (a list of alternatives), `not`, and `hide` to leave tasks out.
+
+## Capture and refile
+
+`SPC X` lists the capture templates; press a template's key. The entry opens in a capture buffer of its own, with the cursor where
+the template has `%?`, in insert mode. `C-c C-c` (or `ZZ`) files it and closes the buffer; `C-c C-k` (or `ZQ`) drops it, and nothing is written.
+`C-c C-w` in the buffer files it under a heading you pick instead. The target file is saved unless it already had unsaved changes.
+
+```jsonc
+"capture": {
+  "file": "~/Documents/notes/inbox.org",
+  "templates": [
+    { "key": "t", "name": "Todo", "template": "* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U", "emptyLines": 1 },
+    { "key": "W", "name": "Work (interrupt)", "template": "* %<%m%d> %?\n%U", "emptyLines": 1,
+      "clockIn": true, "clockKeep": true, "jumpToCaptured": true }
+  ]
+}
+```
+
+These two are the defaults. A template takes `file` (otherwise `capture.file`), `headline` (file+headline), `emptyLines`, `clockIn`, `clockKeep`
+and `jumpToCaptured`, as org's `:empty-lines`, `:clock-in`, `:clock-keep` and `:jump-to-captured`. In the template, `%?` is the cursor,
+`%U`/`%u` an inactive timestamp with/without the time, `%T`/`%t` active ones, `%<…>` a date in `format-time-string` codes and `%%` a percent sign.
+With `clockIn`, the entry's clock starts when the capture began, and the clock that was running stops at that moment. That happens when the
+entry is filed, so dropping a capture leaves the old clock running.
+
+`SPC m r r` (`C-c C-w`) moves the subtree at the cursor under a heading you pick, by its path (`todo.org/Projects/Site`), from this file
+and the agenda files, down to `refile.maxLevel` (3). A file's name alone puts it at the top level. The subtree's levels follow its new parent.
+`SPC m r .` picks from this file only, `SPC m r c` refiles under the running clock, and `SPC m r l` to the last place again.
+In another file, `u` puts the subtree back here, but the copy there stays.
 
 ## Code blocks
 
@@ -166,6 +194,13 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `SPC m c l` | Clock Out, or Back Into Last Task |
 | `SPC m c R` | Insert Clock Table |
 | `C-c C-c` | Update the Thing at the Cursor |
+| `SPC X` | Capture |
+| `C-c C-c` or `Z Z` | File the Capture |
+| `C-c C-k` or `Z Q` | Drop the Capture |
+| `SPC m r r` or `C-c C-w` | Refile |
+| `SPC m r .` | Refile Within This File |
+| `SPC m r c` | Refile Under the Running Clock |
+| `SPC m r l` | Refile to the Last Place Again |
 | `C-c C-v e` or `C-c C-v C-e` | Run Code Block |
 | `C-c C-v b` or `C-c C-v C-b` | Run All Code Blocks in File |
 | `C-c C-v s` or `C-c C-v C-s` | Run Code Blocks Under This Heading |
@@ -229,4 +264,4 @@ At a date prompt, type dates as in Emacs: `fri`, `+3d`, `12-24`, `sep 15`, `tue 
 
 ## Not here yet
 
-Agenda and agenda groups (stage 2), capture and refile (stage 3), PDF export, table editing beyond alignment, following links, archiving, and changing priorities.
+Capture templates that prompt (`%^{…}`) or link back (`%a`), PDF export, table editing beyond alignment, following links, archiving, and changing priorities.

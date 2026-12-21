@@ -78,13 +78,13 @@ export class Clocks implements vscode.Disposable {
     await apply(d, d.version, edit(this.files.parse(d)));
     if (clean && d.isDirty && this.settings.config.clock.save && !d.isUntitled) await d.save();
   }
-  private async stop(r: Running): Promise<string> {
+  private async stop(r: Running, at = new Date()): Promise<string> {
     const d = await this.document(r.file);
     let text = '';
     await this.change(d, doc => {
       const open = doc.openClocks().find(o => o.clock.start.getTime() === r.clock.start.getTime());
       if (!open) throw new OrgError('The running clock has gone from the file');
-      const out = clockOut(doc, open.clock, new Date());
+      const out = clockOut(doc, open.clock, at);
       text = out.removed ? `nothing recorded, under a minute` : duration(out.minutes);
       return out.edits;
     });
@@ -112,6 +112,19 @@ export class Clocks implements vscode.Disposable {
     await this.change(d, doc => clockIn(doc, line, new Date()).edits);
     await this.refresh();
     say(`Clocked in: ${name(h)}`);
+  }
+
+  /** Stop whatever clock is running, as of `at` (or now, if it started later). */
+  async stopAt(at: Date): Promise<void> {
+    const r = (await this.find())[0];
+    if (!r) return;
+    await this.stop(r, r.clock.start > at ? new Date() : at);
+    await this.refresh();
+  }
+  /** Where the running clock is. */
+  async current(): Promise<{ path: string; line: number } | undefined> {
+    const r = (await this.find())[0];
+    return r && { path: r.file.path, line: r.heading.line };
   }
 
   async out(): Promise<void> {

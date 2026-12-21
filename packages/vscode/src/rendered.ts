@@ -20,6 +20,7 @@ export interface Actions {
   table(what: 'insert' | 'update' | 'all', d: vscode.TextDocument, line: number): Promise<number | undefined>;
   headlines(): Promise<{ label: string; more: string; path: string; line: number }[]>;
   block(what: string, d: vscode.TextDocument, line: number): Promise<void>;
+  refile(how: 'pick' | 'file' | 'clock' | 'last', d: vscode.TextDocument, line: number): Promise<void>;
 }
 
 /** One rendered view of a file. The document in VS Code is the real one; the page has a copy and sends its edits here. */
@@ -51,7 +52,7 @@ class View {
       case 'theme': this.owner.styles.colours.report(m.id, m.look); return;
       case 'ready':
         this.live = true; this.expected = undefined; void this.style();
-        this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
+        this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, session: vscode.env.sessionId, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
         this.line = undefined; await this.owner.clipboard(this); return;
       case 'edit': this.queue = this.queue.then(() => this.edit(m.seq, m.changes)); return;
       case 'flushed': this.flushes.get(m.id)?.(); return;
@@ -66,6 +67,7 @@ class View {
       }
       case 'code': this.post({ type: 'code', id: m.id, tokens: (await this.owner.styles.colours.code(m.language, m.text).catch(() => undefined)) ?? [] }); return;
       case 'block': await this.owner.actions.block(m.what, d, m.line); return;
+      case 'refile': await this.owner.actions.refile(m.how, d, m.line); return;
       case 'headlines': this.post({ type: 'headlines', items: await this.owner.actions.headlines() }); return;
       case 'open': await this.owner.show(m.path, m.line); return;
       case 'text': await this.owner.toText(d, m.line); return;
