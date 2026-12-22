@@ -12,6 +12,8 @@ export const NORMAL = `${ORG} && ${IDLE} && config.org.leaderKeys`;
 const TYPING = "org.onHeading && vim.mode == 'Insert' && !suggestWidgetVisible && !inSnippetMode";
 /** Alt+Space is the leader in insert mode, as in Doom. */
 export const INSERT = `${ORG} && vim.mode == 'Insert' && config.org.leaderKeys`;
+/** Vim's visual mode, by character or by line, and not waiting for a character after f, t or r. */
+const SELECTING = "(vim.mode == 'Visual' || vim.mode == 'VisualLine') && !(vim.command =~ /(^|[^fFtTr])[fFtTr]$/) && !suggestWidgetVisible && !inSnippetMode";
 
 // Two-key Vim commands on a folded line. VS Code waits for the second key itself, so fast typing can't slip past.
 // Whatever isn't a doubled key is handed on to VSCodeVim. Not after a count: 3yy stays three lines.
@@ -78,6 +80,9 @@ export const commands = [
   ['org.down', 'Decrease the Date Part at the Cursor', null, [['shift+down', "org.onTimestamp && vim.mode == 'Normal'"]]],
   ['org.cycle', 'Fold or Unfold Here', null, [['tab', "org.onFold && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
   ['org.globalCycle', 'Fold or Unfold the Whole File', null, [['shift+tab', "vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
+  // After Tab and S-Tab above, so that these win in visual mode. With no heading selected, the key does what it did before.
+  ['org.demoteHeadings', 'Demote Every Heading in the Selection', null, [['tab', SELECTING]]],
+  ['org.promoteHeadings', 'Promote Every Heading in the Selection', null, [['shift+tab', SELECTING]]],
   ['org.agenda', 'Open the Agenda', 'z'],
   ['org.toggleRendered', 'Switch Between Rendered Notes and Text', 'm v'],
   ['org.renderedByDefault', 'Open Org Files Rendered by Default (On or Off)', null],

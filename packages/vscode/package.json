@@ -260,6 +260,16 @@
       "keys": "S-Tab"
     },
     {
+      "command": "org.demoteHeadings",
+      "title": "Demote Every Heading in the Selection",
+      "keys": "Tab"
+    },
+    {
+      "command": "org.promoteHeadings",
+      "title": "Promote Every Heading in the Selection",
+      "keys": "S-Tab"
+    },
+    {
       "command": "org.agenda",
       "title": "Open the Agenda",
       "keys": "SPC z"
@@ -707,6 +717,16 @@
         "category": "Org"
       },
       {
+        "command": "org.demoteHeadings",
+        "title": "Demote Every Heading in the Selection",
+        "category": "Org"
+      },
+      {
+        "command": "org.promoteHeadings",
+        "title": "Promote Every Heading in the Selection",
+        "category": "Org"
+      },
+      {
         "command": "org.agenda",
         "title": "Open the Agenda",
         "category": "Org"
@@ -933,6 +953,14 @@
         },
         {
           "command": "org.globalCycle",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.demoteHeadings",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.promoteHeadings",
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
@@ -4619,6 +4647,16 @@
         "key": "shift+tab",
         "command": "org.globalCycle",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"
+      },
+      {
+        "key": "tab",
+        "command": "org.demoteHeadings",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && (vim.mode == 'Visual' || vim.mode == 'VisualLine') && !(vim.command =~ /(^|[^fFtTr])[fFtTr]$/) && !suggestWidgetVisible && !inSnippetMode"
+      },
+      {
+        "key": "shift+tab",
+        "command": "org.promoteHeadings",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && (vim.mode == 'Visual' || vim.mode == 'VisualLine') && !(vim.command =~ /(^|[^fFtTr])[fFtTr]$/) && !suggestWidgetVisible && !inSnippetMode"
       }
     ]
   }

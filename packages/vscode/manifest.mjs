@@ -14,7 +14,7 @@ const spaces = [
 const direct = commands.flatMap(([command, , , keys]) => (keys ?? []).flatMap(([key, extra, os]) => {
   const b = { ...(os === 'mac' ? { key, mac: key } : { key }), command, when: [ORG, '!editorReadonly', extra].filter(Boolean).join(' && ') };
   // Say so when the key comes from insert mode, so the command can stay in it.
-  if (/vim\.mode == 'Normal'|vim\.mode != 'Insert'/.test(extra ?? '')) return [b];
+  if (/vim\.mode == 'Normal'|vim\.mode != 'Insert'|vim\.mode == 'Visual/.test(extra ?? '')) return [b];
   return [...(/vim\.mode == 'Insert'/.test(extra ?? '') ? [] : [b]), { ...b, args: { insert: true }, when: /vim\.mode == 'Insert'/.test(extra ?? '') ? b.when : `${b.when} && vim.mode == 'Insert'` }];
 })).map(b => (b.mac ? { key: b.key.replace('cmd', 'ctrl'), ...b, key: b.key.replace('cmd+', 'ctrl+') } : b));
 

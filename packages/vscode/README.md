@@ -199,6 +199,12 @@ VS Code's experimental GPU renderer can't draw bullets or the indent, so org fil
 A folded line stands for everything hidden under it: `yy`, `dd`, `V … y`, `V … d` and Cmd+C take it all, and so do `>>` and `<<`.
 After a count or a register typed before `y` in visual mode, VSCodeVim's own rules apply.
 
+In visual mode (`v` or `V`), `Tab` demotes and `S-Tab` promotes every heading the selection touches, as org does with a
+region: each heading by one level, whatever its level, and the text between them left alone. The selection stays, so the
+key can be pressed again, and `u` takes back one press. A folded heading on the last line takes what it hides along. When
+a top-level heading is selected, `S-Tab` changes nothing and says so. With no heading in the selection, `Tab` and `S-Tab`
+do what they do outside visual mode. Both views work the same way.
+
 `Cmd-r` lists the headlines in the file and `Cmd-S-R` those in every `.org` file in the open folder.
 
 If something looks wrong, run **Org: Copy Version and Settings for a Bug Report**.
@@ -255,6 +261,8 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `S-down` | Decrease the Date Part at the Cursor |
 | `Tab` | Fold or Unfold Here |
 | `S-Tab` | Fold or Unfold the Whole File |
+| `Tab` | Demote Every Heading in the Selection |
+| `S-Tab` | Promote Every Heading in the Selection |
 | `SPC z` | Open the Agenda |
 | `SPC m v` | Switch Between Rendered Notes and Text |
 | `SPC m ?` | Show Keys |

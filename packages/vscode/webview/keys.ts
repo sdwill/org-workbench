@@ -135,6 +135,14 @@ const byDay = (n: 1 | -1) => () => {
   const { d, line } = here(); setState(line, org.neighbour(d, line, n));
 };
 const shiftBy = (n: 1 | -1, all?: boolean) => () => { const { d, line } = here(); apply(org.shiftSubtree(d, line, n, all ?? hiddenTo(line) !== undefined)); };
+/** Tab and S-Tab in visual mode: every heading the selection touches, as org does with a region; the selection stays. */
+const shiftSelected = (n: 1 | -1) => () => {
+  const s = app.view.state, r = s.selection.main, from = s.doc.lineAt(r.from).number - 1, end = s.doc.lineAt(r.to), last = end.number - 1 > from && r.to === end.from ? end.number - 2 : end.number - 1;
+  const edits = org.shiftHeadings(doc(), from, hiddenTo(last) ?? last, n);
+  if (!edits) { if (n < 0) globalCycle(); else if (facts['org.onFold'](snapshot())) cycle(); return; } // what the key does outside visual mode
+  const at = (p: org.Pos) => s.doc.line(p.line + 1).from + p.ch, changes = s.changes(edits.map(e => ({ from: at(e.start), to: at(e.end), insert: e.text })));
+  app.view.dispatch({ changes, selection: EditorSelection.range(changes.mapPos(r.anchor, -1), changes.mapPos(r.head, -1)), annotations: isolateHistory.of('full') });
+};
 const move = (n: 1 | -1) => () => {
   const { d, line, ch } = here(), h = d.needHeading(line), from = h.line, shut = folded().filter(f => f.start >= from && f.start < h.treeEnd).map(f => f.start - from), r = org.moveSubtree(d, line, n);
   apply(r.edits); cursorTo(r.line + line - from, ch); foldLines(shut.map(x => x + r.line));
@@ -203,7 +211,7 @@ export const run: Record<string, (arg?: any) => void> = {
   'org.tags': () => setTags(cursorLine()), 'org.schedule': plan('SCHEDULED', 'Schedule'), 'org.deadline': plan('DEADLINE', 'Deadline'),
   'org.timestamp': stampAt(true), 'org.timestampInactive': stampAt(false), 'org.timestampNow': () => insertText(org.stamp(new Date(), false, true)),
   'org.toggleCheckbox': () => { const { d, line } = here(); apply(org.toggleCheckbox(d, line)); },
-  'org.promoteSubtree': shiftBy(-1, true), 'org.demoteSubtree': shiftBy(1, true), 'org.promote': shiftBy(-1, false), 'org.demote': shiftBy(1, false), 'org.shiftRight': shiftBy(1), 'org.shiftLeft': shiftBy(-1),
+  'org.promoteSubtree': shiftBy(-1, true), 'org.demoteSubtree': shiftBy(1, true), 'org.promote': shiftBy(-1, false), 'org.demote': shiftBy(1, false), 'org.shiftRight': shiftBy(1), 'org.shiftLeft': shiftBy(-1), 'org.demoteHeadings': shiftSelected(1), 'org.promoteHeadings': shiftSelected(-1),
   'org.moveSubtreeDown': move(1), 'org.moveSubtreeUp': move(-1), 'org.insertHeadingBelow': insertNew(false), 'org.insertHeadingAbove': insertNew(true),
   'org.enter': () => { const { d, line } = here(); apply(org.clearItem(d, line)); cursorTo(line); },
   'org.halfPageDown': halfPage(true), 'org.halfPageUp': halfPage(false), 'org.right': byDay(1), 'org.left': byDay(-1),
