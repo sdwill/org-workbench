@@ -3,9 +3,6 @@
 #+TODO: BUGFIX (b) WIP (w@) | DONE (d@) NOTDOING (n@)
 
 * Long term
-** FEATURE Nicer hover tooltip with an expanded view of the block
-[2026-12-22 Tue 05:56] Show the full name, timestamp (if necessary), clocked time today.
-
 ** FEATURE Literate programming/org-babel
 [2026-12-20 Sun 20:53] . Maybe I can realize an actual literate programming setup in which I hook the Python code cells into =vscode-jupyter= or something and use it like a Jupyter notebook. Have a converter tangle it into an ordinary Python script with comments for committing. That would be absolutely sick.
 
@@ -17,6 +14,7 @@
 
 ** FEATURE Export to PDF
 [2026-12-21 Mon 15:59] Pandoc? Typst? Pandoc to Typst?
+
 
 * Next
 ** Agenda
@@ -60,26 +58,78 @@
 :END:
   [2026-12-21 Mon 13:10]
 
-*** FEATURE In weekday and week view, h/l should navigate between days, and H/L should navigate between weeks
+*** WIP In weekday and week view, h/l should navigate between days, and H/L should navigate between weeks
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  h/l on the calendar moved the whole span (a week in weekdays/week view) and H/L only gave an error there. Now h/l go a day and H/L a week in every span, carrying the focus to the block nearest in time or the day's heading; the span follows, and the weekdays skip the weekend. Tested in headless Chrome with made-up clocks, not in VS Code. Merged into main. Scott: single-day H/L by a week (already so), and the tasks page should do the same; that follows.
+- [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
+  Handed to its own agent in a separate worktree.
+:END:
 [2026-12-21 Mon 17:00]
 
-*** BUGFIX Active timestamp ranges not appearing in agenda
+*** WIP Active timestamp ranges not appearing in day view
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  Cause: the day grid only got clock entries and timed deadlines, and <A>--<B> ranges never got an end time. Added agendaRanges and clockGaps in core: ranges are drawn striped over their time (past midnight and over days) and count as covered in c r. Core tests and headless Chrome, not VS Code. Merged into main; Scott agreed with the choices.
+- [2026-12-22 Tue 09:17] State "WIP" from "BUGFIX" \\
+  Handed to its own agent in a separate worktree.
+:END:
 [2026-12-21 Mon 17:01] See non-work interruptions section of general.org for example.
 
-** FEATURE Git gutter and line numbers in rendered view
- [2026-12-21 Mon 17:00] 
+** WIP Git gutter and line numbers in rendered view
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  A gutter in the rendered page: line numbers (SPC t l: on, relative, off; they skip folds and drawers as in Vim) and git markers against the index (SPC t g), diffed in the page after typing stops. Core tests and headless Chrome on the built page, not VS Code. Merged into main. Scott: both on by default, two keys, page and text view keep separate settings; he'll judge the number alignment on big headings.
+- [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
+  Handed to its own agent in a separate worktree.
+:END:
+ [2026-12-21 Mon 17:00] Also add a keybinding to show/hide them.
  
-** FEATURE When refiling, make sure there's at least one blank line between refiled heading and the one above it
+** WIP When refiling, make sure there's at least one blank line between refiled heading and the one above it
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  Couldn't reproduce: refile already puts a blank line above and below (blankLineBeforeHeading); Scott says the report came from Emacs, which never did. Fixed the source side: the heading after the moved subtree keeps its blank line. Shared gap helpers in core/src/spacing.ts; core tests only. Merged into main.
+- [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
+  Handed to its own agent in a separate worktree.
+:END:
 [2026-12-21 Mon 15:23]
 
-** FEATURE Popup capture window
+** WIP Popup capture window
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  Capture types the heading in VS Code's input box, so it works over the text view, rendered page and agenda; Shift+Enter continues in the old buffer for a body, and "capture": {"window": "buffer"} restores the old behaviour. Core tests and a stand-in for VS Code, not VS Code itself. Merged into main. Scott: "Jump to a headline" is the rendered page's own overlay, not VS Code's box; he'll try the popup, and asked about a bottom-panel capture instead.
+- [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
+  Handed to its own agent in a separate worktree.
+:END:
 [2026-12-21 Mon 16:13] Capture currently opens a full temp buffer. Would be nicer visually if capture triggered a mini overlay window, similar to the "Jump to Headline" feature.
 
-** BUGFIX Promoting/demoting multiple headlines simultaneously
+** WIP Promoting/demoting multiple headlines simultaneously
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  In visual mode Tab fell through to fold cycling or VS Code's indent (the spaces), and S-Tab ran the global cycle. New shiftHeadings shifts each selected heading line, as org does with a region (checked against org 9.8.7), on Tab/S-Tab in Visual and VisualLine in both views, keeping the selection, one undo per press. Core tests and the rendered page in headless Chrome; the text view not tried with VSCodeVim. Merged into main. Scott: visual >/< should do the same; that follows.
+- [2026-12-22 Tue 09:17] State "WIP" from "BUGFIX" \\
+  Handed to its own agent in a separate worktree.
+:END:
 [2026-12-21 Mon 16:01] Expectation: selecting multiple headlines in visual mode and then TAB should demote all headlines simultaneously. Shift+TAB should promote all. Current outcome: on TAB, all headlines just get spaces inserted before *. Shift+TAB does nothing.
 
-** BUGFIX Keybinding to switch between text and rendered note doesn't work
-[2026-12-21 Mon 16:05] Opt-SPC m v just inserts a bookmark in plain text mode. Doesn't seem to do anything in rendered mode.
+** WIP Nicer hover tooltip with an expanded view of the block
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  The plain title tooltip is replaced by one drawn in the page (#tip in webview/agenda.ts): full heading, path, span, length and the day's total for the heading and its subtree. agendaClocks now carries state, tags and ancestors. Headless Chrome and core tests, not VS Code. Merged into main. Scott: the column's day, the subtree total only when it differs, and in day view at the block's right end; that and a tooltip for range blocks follow.
+- [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
+  Handed to its own agent in a separate worktree.
+:END:
+[2026-12-22 Tue 05:56] Show the full name, timestamp (if necessary), clocked time today.
+
+** WIP Add a function to go through existing org file and make sure there's at least one blank line before each headline
+:LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:18] \\
+  New command "Org: Add a Blank Line Before Every Heading" (org.spaceHeadings, palette only, as Scott wants), one undoable edit; every heading after text, a drawer or its parent heading gets one; the first line, existing gaps and stars inside closed #+begin_/#+end_ blocks are left alone. Core tests with made-up text, not VS Code. Merged into main.
+- [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
+  Handed to its own agent in a separate worktree.
+:END:
+[2026-12-22 Tue 09:15]
+
 
 * WIP Typst math support
 [2026-12-20 Sun 20:53] 
