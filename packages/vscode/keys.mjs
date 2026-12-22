@@ -80,6 +80,8 @@ export const commands = [
   ['org.globalCycle', 'Fold or Unfold the Whole File', null, [['shift+tab', "vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"]]],
   ['org.agenda', 'Open the Agenda', 'z'],
   ['org.toggleRendered', 'Switch Between Rendered Notes and Text', 'm v'],
+  ['org.toggleLineNumbers', 'Line Numbers: On, Relative or Off', 't l'],
+  ['org.toggleGitGutter', 'Git Changes in the Gutter of Rendered Notes (On or Off)', 't g'],
   ['org.renderedByDefault', 'Open Org Files Rendered by Default (On or Off)', null],
   ['org.editStylesheet', 'Edit Stylesheet for Rendered Notes', null],
   ['org.showDefaultStylesheet', 'Show the Default Stylesheet for Rendered Notes', null],

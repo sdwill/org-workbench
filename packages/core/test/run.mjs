@@ -326,3 +326,30 @@ test('refile to another file', () => {
   assert.equal(run('* Projects\nnotes\n* Other', d => core.pasteSubtree(d, 0, c.lines)), '* Projects\nnotes\n\n** TODO a\n*** sub\n\n* Other');
   assert.equal(run('', d => core.pasteSubtree(d, -1, c.lines)), '* TODO a\n** sub\n');
 });
+test('changed lines, as the git gutter shows them', () => {
+  const ch = (a, b) => core.lineChanges(a.split(''), b.split('')).map(c => `${c.kind[0]}${c.start}-${c.end}`).join(' ');
+  assert.equal(ch('abc', 'abc'), '');
+  assert.equal(ch('abc', 'abXc'), 'a2-2');
+  assert.equal(ch('abc', 'aXc'), 'm1-1');
+  assert.equal(ch('abc', 'ac'), 'd0-0');
+  assert.equal(ch('abc', 'bc'), 'd-1--1');
+  assert.equal(ch('abc', 'ab'), 'd1-1');
+  assert.equal(ch('', 'ab'), 'a0-1');
+  assert.equal(ch('abcdef', 'XbcYYdf'), 'm0-0 a3-4 d5-5');
+  assert.equal(ch('abcd', 'aXYd'), 'm1-2');
+  // Against a plain longest-common-subsequence count, on random texts: as many lines kept as can be.
+  let seed = 7; const rnd = k => (seed = (seed * 1103515245 + 12345) % 2147483648) % k;
+  for (let t = 0; t < 300; t++) {
+    const a = Array.from({ length: rnd(14) }, () => 'abcd'[rnd(4)]), b = Array.from({ length: rnd(14) }, () => 'abcd'[rnd(4)]);
+    const L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const cs = core.lineChanges(a, b), newLines = cs.filter(c => c.kind !== 'deleted').reduce((s, c) => s + c.end - c.start + 1, 0);
+    assert.equal(newLines, b.length - L[0][0], `${a.join('')} → ${b.join('')}`);
+  }
+  // Thousands of lines, all different: shown as one change, quickly.
+  const big = Array.from({ length: 5000 }, (_, i) => `line ${i}`), t0 = performance.now();
+  assert.equal(core.lineChanges(big, big.map(l => l + '!')).length, 1);
+  const edited = big.slice(); edited[2500] = 'x'; edited.splice(100, 3);
+  assert.equal(core.lineChanges(big, edited).map(c => c.kind).join(), 'deleted,modified');
+  assert.ok(performance.now() - t0 < (process.env.CI ? 2000 : 400));
+});

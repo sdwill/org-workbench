@@ -210,6 +210,7 @@ export const run: Record<string, (arg?: any) => void> = {
   'org.up': () => void nudge((t, ch) => org.nudgeLine(t, ch, true)), 'org.down': () => void nudge((t, ch) => org.nudgeLine(t, ch, false)),
   'org.cycle': () => cycle(), 'org.globalCycle': globalCycle,
   'org.toggleRendered': () => toHost(line => app.post({ type: 'text', line })),
+  'org.toggleLineNumbers': () => vscode('org.toggleLineNumbers'), 'org.toggleGitGutter': () => vscode('org.toggleGitGutter'),
   'org.agenda': () => vscode('org.agenda'), 'org.capture': () => vscode('org.capture'),
   'org.refile': refile('pick'), 'org.refileInFile': refile('file'), 'org.refileToClock': refile('clock'), 'org.refileToLast': refile('last'),
   'org.showKeys': () => ask({ title: 'Org keys', hint: 'Type to search; Enter runs the command', items: commands.filter(([id, , spc, more]) => run[id] && (spc || more)).map(([id, title, spc, more]) => ({ label: title, more: [spc && `space ${spc}`, ...(more ?? []).filter(m => m[2] !== 'mac' || app.settings.mac).map(m => m[0])].filter(x => !!x).map(k => pretty(k as string)).join('   '), id })) }, (i: Item) => run[i.id!]()),
@@ -291,7 +292,7 @@ function onHidden(k: string, now: Now): boolean {
 }
 
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
-const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', 'm r': 'refile', 'm s': 'subtree', f: 'file', b: 'buffer', w: 'window' };
+const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', 'm r': 'refile', 'm s': 'subtree', f: 'file', b: 'buffer', w: 'window', t: 'toggle' };
 const TIP: Record<string, string> = { table: 'Enter opens the text of the table', drawer: 'Tab opens the drawer' };
 /** Bottom right: the keys pressed so far, or what can be done with the piece under the cursor. */
 export function corner() { const p = closedAt(app.view.state, cursorLine()), e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : p && !inInsert() ? TIP[p.kind] : ''; }

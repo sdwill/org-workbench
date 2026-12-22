@@ -27,6 +27,15 @@ unsaved changes, the keys of an unfinished command, and the line, column and how
 colours (`--mode-normal`, `--mode-insert`, `--mode-visual` and `--mode-replace` in the stylesheet), so it changes with the theme;
 `--status-font`, `--status-size` and `--status-height` set its type and height.
 
+On the left is a gutter, as in the text view: line numbers, git's changes, and the fold arrows. The numbers are the file's own, so
+they jump over a folded heading or a closed drawer, as in Vim. `SPC t l` goes from line numbers to relative ones to none
+(`org.rendered.lineNumbers`; until you press it, the page follows `editor.lineNumbers`). Relative numbers count lines on screen, so a
+fold or a drawer is one; a long line that wraps is one too, as in Vim, so they count `j` rather than `gj`. In the text view, `SPC t l`
+goes through `editor.lineNumbers` for org files instead. Lines added, changed or deleted since the file was last staged or committed
+are marked in your theme's gutter colours, compared with git's index as VS Code's own gutter does; a folded heading shows what changed
+under it. `SPC t g` shows or hides them (`org.rendered.gitGutter`). `--c-number`, `--c-number-here`, `--number-font`, `--number-size`,
+`--git-added`, `--git-modified`, `--git-deleted` and `--git-width` in the stylesheet change how they look.
+
 All the keys below work here too, and so do `za`, `zo`, `zc`, `zM`, `zR`, `gx` (open a link; or Cmd+click), `gt`, `gT`, `C-w` with `h` `j` `k` `l` `w` `p` `q` `o` (Ctrl can stay down),
 `:w` and `:q`. The page has its own Vim emulator, because VSCodeVim can't work inside it. It uses your `vim.useSystemClipboard` and
 the key changes in `vim.insertModeKeyBindings` and its siblings that have `before` and `after`. Others are left out, and so are
@@ -257,6 +266,8 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `S-Tab` | Fold or Unfold the Whole File |
 | `SPC z` | Open the Agenda |
 | `SPC m v` | Switch Between Rendered Notes and Text |
+| `SPC t l` | Line Numbers: On, Relative or Off |
+| `SPC t g` | Git Changes in the Gutter of Rendered Notes (On or Off) |
 | `SPC m ?` | Show Keys |
 | `Cmd-r` (Mac) | Jump to a headline in this file |
 | `Cmd-S-R` (Mac) | Jump to a headline in the open folder |
