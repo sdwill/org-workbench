@@ -60,6 +60,8 @@
 
 *** WIP In weekday and week view, h/l should navigate between days, and H/L should navigate between weeks
 :LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:21] \\
+  On Scott's answer the tasks page also goes a day with h/l and a week with H/L, naming the day in a toast. Moving a task's date went from H/L to S-Left/S-Right (org agenda's keys), as nothing else did it. Headless Chrome with made-up data; merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
   h/l on the calendar moved the whole span (a week in weekdays/week view) and H/L only gave an error there. Now h/l go a day and H/L a week in every span, carrying the focus to the block nearest in time or the day's heading; the span follows, and the weekdays skip the weekend. Tested in headless Chrome with made-up clocks, not in VS Code. Merged into main. Scott: single-day H/L by a week (already so), and the tasks page should do the same; that follows.
 - [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
