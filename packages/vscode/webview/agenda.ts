@@ -12,7 +12,7 @@ const host = acquireVsCodeApi(); app.post = m => host.postMessage(m); app.focus 
 type Task = org.AgendaItem & { text: string };
 type Entry = org.AgendaClock & { head: string };
 interface Data {
-  today: string; days: string[]; month: string; files: { path: string; name: string }[]; clocks: Entry[]; fixed: Task[]; report: string[]; problem?: string; undo?: string;
+  today: string; days: string[]; month: string; files: { path: string; name: string }[]; clocks: Entry[]; fixed: Task[]; ranges: org.AgendaRange[]; report: string[]; problem?: string; undo?: string;
   running?: { file: number; line: number; text: string; title: string; start: number }; groups: { name: string; items: Task[] }[]; states: { name: string; key?: string; done: boolean }[][];
   cells: { day: string; sums: number[]; due: { title: string; kind: string; file: number; done: boolean }[] }[];
 }
@@ -65,26 +65,27 @@ function seams(s: number) {
   blocks.forEach((b, c) => { if (b.end === undefined || b.z <= s || b.z >= s + 1440) return; const o = blocks.findIndex(x => x !== b && x.a === b.z && x.z > x.a); if (o >= 0) out.push([c, o]); });
   return out;
 }
-type Shown = Piece & { c?: number; i?: org.AgendaItem; x?: number; gap?: boolean };
+type Shown = Piece & { c?: number; i?: org.AgendaItem; x?: number; r?: number; gap?: boolean };
 /**
  * Clock resolution (c r): the stretches of a day that no entry covers, from the first entry that starts that day to the end of
  * the last one. An entry still running ends now. What runs on from the night before covers time but doesn't start the day.
+ * A range (an interruption) covers its time too, but only clock entries start and end the day.
  */
-function gapsOf(s: number) {
-  const e = s + 1440, first = Math.min(...blocks.filter(b => b.a >= s && b.a < e).map(b => b.a)), out: { from: number; to: number }[] = [];
-  if (first === Infinity) return out;
-  let end = first;
-  for (const [a, z] of blocks.filter(b => b.a < e && b.z > s).map(b => [Math.max(b.a, s), Math.min(b.z, e)]).sort((x, y) => x[0] - y[0])) { if (a > end) out.push({ from: end, to: a }); end = Math.max(end, z); }
-  return out;
-}
+const gapsOf = (s: number) => org.clockGaps(blocks.map(b => ({ start: b.a, end: b.z })), spans.map(r => ({ start: r.a, end: r.z })), s, s + 1440);
 const gapText = (g: { from: number; to: number }) => `Nothing clocked from ${face(g.from)} to ${face(g.to)}, ${hours(g.to - g.from)}`;
 type Block = Entry & { a: number; z: number };
-let blocks: Block[] = [];
+let blocks: Block[] = [], spans: (org.AgendaRange & { a: number; z: number })[] = [];
+/** A range's times: on another day than the one it is drawn on, with that day. */
+const rangeText = (r: { a: number; z: number; title: string }, s: number) => {
+  const end = (m: number) => (m >= s && m <= s + 1440 ? face(m) : `${words(org.dayKey(new Date(moment(m))), { weekday: 'short', day: 'numeric' }).replace(',', '')} ${face(m)}`);
+  return `${r.title}, ${end(r.a)} to ${end(r.z)}, ${hours(r.z - r.a)}`;
+};
 /** For VS Code's menu on a right click (webview/context in the manifest). */
 const menu = (piece: string) => `data-vscode-context="${esc(JSON.stringify({ webviewSection: 'clock', piece, preventDefaultContextMenuItems: true }))}"`;
 function grid() {
   const d = D!, box = $('grid'), now = wall(Date.now());
   blocks = d.clocks.map(c => ({ ...c, a: wall(c.start), z: c.end === undefined ? now : wall(c.end) }));
+  spans = (d.ranges ?? []).map(r => ({ ...r, a: wall(r.start), z: wall(r.end) }));
   const cols = `grid-template-columns:repeat(${d.days.length},minmax(0,1fr))`;
   const head = d.days.map(k => {
     const s = dayStart(k), min = blocks.reduce((n, b) => n + Math.max(0, Math.min(b.z, s + 1440) - Math.max(b.a, s)), 0), gaps = S.resolve ? gapsOf(s) : [];
@@ -95,6 +96,7 @@ function grid() {
     const s = dayStart(k), e = s + 1440, all: Shown[] = [];
     blocks.forEach((b, c) => { if (b.a < e && (b.z > s || b.a >= s)) all.push({ c, from: Math.max(b.a, s), to: Math.max(Math.min(b.z, e), Math.max(b.a, s) + LEAST) }); });
     d.fixed.forEach((i, x) => { if (i.day === k && i.start !== undefined) all.push({ i, x, from: s + i.start, to: s + Math.max(i.end ?? i.start + 30, i.start + LEAST) }); });
+    spans.forEach((r, x) => { if (r.a < e && r.z > s) all.push({ r: x, from: Math.max(r.a, s), to: Math.max(Math.min(r.z, e), Math.max(r.a, s) + LEAST) }); });
     if (S.resolve) for (const g of gapsOf(s)) all.push({ ...g, gap: true });
     const sides = new Map<number, string>();
     return `<div class="day" data-n="${n}">${lay(all).map(p => {
@@ -102,6 +104,7 @@ function grid() {
       // As high as it really is, however short: a minute or two is what there is most to find.
       if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" ${menu(`g:${p.from}`)} data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" title="${gapText(p)}" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
       if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
+      if (p.r !== undefined) { const r = spans[p.r], text = rangeText(r, s), long = p.to - p.from; return `<div class="plan range${long < 40 ? ' thin' : ''}" tabindex="0" role="button" data-r="${p.r}" data-at="r:${r.file}:${r.line}:${r.start}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${long / 60}*var(--hour) - 1px);${colour(r.file)}" title="${esc(text)}" aria-label="${esc(text)}"><b>${esc(r.title)}</b> <small class="num">${r.a >= s ? face(r.a) : '…'} to ${r.z <= e ? face(r.z) : '…'}</small></div>`; }
       const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" ${menu(`c:${p.c}`)} data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
     }).join('')}${seams(s).map(([c, o]) => `<div class="seam" data-seam="${c}" data-o="${o}" style="${sides.get(c) ?? ''}top:calc(${(blocks[c].z - s) / 60}*var(--hour))" title="Drag to move where ${esc(blocks[c].title)} ends and ${esc(blocks[o].title)} starts; with Alt, only the one you grab"></div>`).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
   }).join('');
@@ -117,7 +120,7 @@ function grid() {
 }
 /** An hour above the first clocked entry or deadline in the days shown; with none, 8:00, or now if earlier. */
 function startOf() {
-  const d = D!, s0 = dayStart(d.days[0]), starts = [...blocks.filter(b => b.a >= s0).map(b => b.a % 1440), ...d.fixed.filter(i => i.start !== undefined).map(i => i.start!)];
+  const d = D!, s0 = dayStart(d.days[0]), starts = [...blocks.filter(b => b.a >= s0).map(b => b.a % 1440), ...d.fixed.filter(i => i.start !== undefined).map(i => i.start!), ...spans.filter(r => r.a >= s0).map(r => r.a % 1440)];
   const first = starts.length ? Math.min(...starts) : d.days.includes(d.today) ? Math.min(wall(Date.now()) % 1440, 8 * 60) : 8 * 60;
   return Math.max(0, first - 60);
 }
@@ -228,7 +231,7 @@ function across(by: number) {
   wantGrid = { day: to, time }; S.shown = to.slice(0, 7); get();
 }
 /** The heading of a block or deadline. */
-function placeOf(e: HTMLElement) { if (e.dataset.g !== undefined) throw new org.OrgError('Nothing is clocked here: move the entry before or after it'); if (e.dataset.c !== undefined) { const b = blocks[+e.dataset.c]; return at(b.file, b.heading, b.head); } const i = D!.fixed[+e.dataset.p!]; return at(i.file, i.line, i.text); }
+function placeOf(e: HTMLElement) { if (e.dataset.g !== undefined) throw new org.OrgError('Nothing is clocked here: move the entry before or after it'); if (e.dataset.c !== undefined) { const b = blocks[+e.dataset.c]; return at(b.file, b.heading, b.head); } if (e.dataset.r !== undefined) { const r = spans[+e.dataset.r]; return at(r.file, r.line, r.text); } const i = D!.fixed[+e.dataset.p!]; return at(i.file, i.line, i.text); }
 
 // ---- Moving clock entries ----
 const closeTo = (n: number) => { const s = app.config.agenda.snap; return Math.round(n / s) * s; };
@@ -276,10 +279,11 @@ function nudge(e: HTMLElement, up: boolean, size: boolean) { const b = blocks[+e
 function snap(e: HTMLElement | null | undefined) {
   if (!e) throw new org.OrgError('Pick a clocked entry or a gap with j first');
   let b: Block | undefined;
-  if (e.dataset.g !== undefined) { b = blocks.find(x => x.end !== undefined && x.z === +e.dataset.g!); if (!b) throw new org.OrgError('No finished entry ends where this gap starts'); }
+  if (e.dataset.g !== undefined) { b = blocks.find(x => x.end !== undefined && x.z === +e.dataset.g!); if (!b) { const r = spans.find(x => x.z === +e.dataset.g!); throw new org.OrgError(r ? `The gap starts where ${r.title} ends, and that isn't clocked: move the start of the entry after it instead` : 'No finished entry ends where this gap starts'); } }
   else if (e.dataset.c !== undefined) b = blocks[+e.dataset.c]; else throw new org.OrgError('Only clocked time can be snapped');
   if (b.end === undefined) throw new org.OrgError(`The clock on ${b.title} is still running`);
-  const next = blocks.filter(x => x !== b && x.a > b!.a).sort((x, y) => x.a - y.a)[0];
+  // A range (an interruption) in the way stops it: the entry ends where the range starts.
+  const next = [...blocks.filter(x => x !== b && x.a > b!.a), ...spans.filter(x => x.a >= b!.z)].sort((x, y) => x.a - y.a)[0];
   if (!next || Math.floor(next.a / 1440) !== Math.floor((b.z - 1) / 1440)) throw new org.OrgError(`Nothing is clocked after ${b.title} that day`);
   if (next.a === b.z) throw new org.OrgError(`${b.title} already ends where ${next.title} starts`);
   // The block keeps the focus once drawn again, the gap having gone.

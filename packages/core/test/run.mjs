@@ -129,6 +129,27 @@ test('agenda: clock entries and moving them', () => {
   assert.throws(() => core.moveClocks(f.doc, [{ line: 6, text: c[2].text, start: now, end: now }]), /has changed/);
   assert.throws(() => core.moveClocks(f.doc, [{ line: 2, text: c[1].text, start: now }]), /has changed/);
 });
+test('agenda: active time ranges for the day grid, and clock resolution around them', () => {
+  const text = ['* Phone call <2026-12-21 Mon 10:00>--<2026-12-21 Mon 10:30>', '* Errand', 'Out <2026-12-21 Mon 12:15-13:00> for lunch', '* Late night <2026-12-21 Mon 23:00>--<2026-12-22 Tue 01:00>',
+    '* Night shift <2026-12-21 Mon 22:30-00:30>', '* Away <2026-12-23 Wed 09:00>--<2026-12-25 Fri 17:00>', '* Holiday <2026-12-21 Mon>--<2026-12-22 Tue>', '* Half timed <2026-12-21 Mon 09:00>--<2026-12-22 Tue>',
+    '* Point <2026-12-21 Mon 11:00>', '* Weekly <2026-12-21 Mon 14:00-15:00 +1w>', '* TODO Meeting', 'SCHEDULED: <2026-12-21 Mon 15:00-16:00>', '* Note', '[2026-12-21 Mon 16:00]--[2026-12-21 Mon 17:00]', '* COMMENT Old <2026-12-21 Mon 08:00-09:00>'].join('\n');
+  const f = ag(text), day = (d, h = 0, m = 0) => +new Date(2026, 11, d, h, m), r = (a, b) => core.agendaRanges([f], new Date(2026, 11, a), new Date(2026, 11, b)).map(x => [x.line, x.title, x.start, x.end]);
+  assert.deepEqual(r(21, 22), [[0, 'Phone call', day(21, 10), day(21, 10, 30)], [1, 'Errand', day(21, 12, 15), day(21, 13)], [4, 'Night shift', day(21, 22, 30), day(22, 0, 30)], [3, 'Late night', day(21, 23), day(22, 1)]]);
+  // Past midnight it is on the next day too; over days, on each of them.
+  assert.deepEqual(r(22, 23).map(x => x[1]), ['Night shift', 'Late night']);
+  assert.deepEqual(r(24, 25).map(x => x[1]), ['Away']); assert.deepEqual(r(26, 27), []);
+  assert.equal(core.agendaRanges([f], new Date(2026, 11, 21), new Date(2026, 11, 22))[0].text, text.split('\n')[0]);
+  // Clock resolution: a range covers time, but only clock entries start and end the day.
+  const c = (a, b) => ({ start: a, end: b }), g = (cl, cov) => core.clockGaps(cl, cov, 0, 1440).map(x => [x.from, x.to]);
+  const clocks = [c(540, 600), c(660, 720), c(780, 840)];
+  assert.deepEqual(g(clocks, []), [[600, 660], [720, 780]]);
+  assert.deepEqual(g(clocks, [c(600, 630), c(720, 780)]), [[630, 660]]);
+  assert.deepEqual(g(clocks, [c(420, 480), c(900, 960)]), [[600, 660], [720, 780]]); // before the first entry and after the last: no gap, nor a longer day
+  assert.deepEqual(g(clocks, [c(500, 570), c(820, 900)]), [[600, 660], [720, 780]]);
+  assert.deepEqual(g([c(-60, 30), c(540, 600)], []), []); // the night before doesn't start the day
+  assert.deepEqual(g([c(540, 600), c(1400, 1500)], [c(1300, 1350)]), [[600, 1300], [1350, 1400]]);
+  assert.deepEqual(g([], [c(600, 700)]), []);
+});
 test('agenda: a backdated state change follows the end of its clock entry', () => {
   const text = ['* TODO Standup', 'SCHEDULED: <2026-12-22 Tue 09:00 +1d>', ':PROPERTIES:', ':LAST_REPEAT: [2026-12-21 Mon 09:20]', ':END:', ':LOGBOOK:',
     '- [2026-12-21 Mon 09:20] State "DONE" from "TODO"', '- [2026-12-21 Mon 09:20] Note taken on something else', 'CLOCK: [2026-12-21 Mon 09:00]--[2026-12-21 Mon 09:20] =>  0:20',

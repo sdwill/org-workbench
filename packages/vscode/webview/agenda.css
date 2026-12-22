@@ -76,6 +76,12 @@
 .gap:focus { outline: 2px solid var(--late); outline-offset: 1px; background: color-mix(in srgb, var(--late) 32%, transparent) }
 .dh .gaps { color: var(--late); font-weight: 400; margin-left: .4em }
 .plan.done { color: var(--soft); text-decoration: line-through }
+/* A range written in the notes (an interruption): not clocked, so striped instead of filled */
+.plan.range { border-style: solid; border-width: 0 0 0 3px; color: var(--soft); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, var(--bg)) 0 6px, var(--bg) 6px 12px) }
+.plan.range b { font-weight: 400 }
+.plan.range small { font-size: 1em; white-space: nowrap }
+.plan.range.thin { padding-block: 0; white-space: nowrap; line-height: 1.15 }
+.plan.range:focus { background: color-mix(in srgb, var(--ink) 12%, var(--bg)) }
 .nowl { position: absolute; left: 0; right: 0; border-top: 2px solid var(--accent); z-index: 3; pointer-events: none }
 
 /* Tasks */
