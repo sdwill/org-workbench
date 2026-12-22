@@ -3,7 +3,7 @@ import { Buffer, Edit, OrgError } from './buffer';
 import { OrgConfig } from './config';
 import { allTags } from './clocktable';
 import { Doc, Heading, PLANNING } from './parse';
-import { clockSum, repeaterOf, shift, stamp, TIMESTAMP, Timestamp, timestampsIn } from './time';
+import { clockSum, repeaterOf, shift, stamp, TIMESTAMP, Timestamp, timestampsIn, toDate } from './time';
 
 /** What is on an agenda, worked out from the notes by org's own rules. No dates are stored anywhere else. */
 export interface AgendaFile { path: string; name: string; doc: Doc }
@@ -18,6 +18,8 @@ export interface AgendaItem {
   start?: number; end?: number; repeats: boolean;
 }
 export interface AgendaClock { file: number; line: number; heading: number; title: string; text: string; start: number; end?: number }
+/** A stretch of time written as an active range, such as an interruption: from start to end (ms), with the heading's line. */
+export interface AgendaRange { file: number; line: number; title: string; text: string; start: number; end: number }
 
 const two = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -27,7 +29,7 @@ const number = (t: { year: number; month: number; day: number }) => Math.round(D
 const dayNumber = (key: string) => { const [year, month, day] = key.split('-').map(Number); return number({ year, month, day }); };
 const keyOf = (n: number) => { const d = new Date(n * 864e5); return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`; };
 
-interface Dated { h: Heading; kind: AgendaKind; stamp: Timestamp; at: number; until?: number }
+interface Dated { h: Heading; kind: AgendaKind; stamp: Timestamp; at: number; until?: number; to?: Timestamp }
 const datedOf = new WeakMap<Doc, Dated[]>();
 /** Every date in a file that can put something on an agenda. */
 function dated(doc: Doc): Dated[] {
@@ -45,7 +47,7 @@ function dated(doc: Doc): Dated[] {
     const found = timestampsIn(l).filter(f => f.stamp.active);
     for (let k = 0; k < found.length; k++) {
       const f = found[k], next = found[k + 1], range = next && l.slice(f.end, next.start) === '--';
-      out.push({ h, kind: 'event', stamp: f.stamp, at: number(f.stamp), until: range ? number(next.stamp) : undefined }); if (range) k++;
+      out.push({ h, kind: 'event', stamp: f.stamp, at: number(f.stamp), until: range ? number(next.stamp) : undefined, to: range ? next.stamp : undefined }); if (range) k++;
     }
   }
   datedOf.set(doc, out); return out;
@@ -110,6 +112,41 @@ export function agendaClocks(files: readonly AgendaFile[], from: Date, to: Date,
   const out: AgendaClock[] = [], a = +from, z = +to;
   files.forEach((f, file) => { for (const h of f.doc.headings) for (const c of f.doc.clocks(h)) { const s = +c.start, e = +(c.end ?? now); if (s < z && (e > a || (s >= a && e === s))) out.push({ file, line: c.line, heading: h.line, title: titleOf(h), text: f.doc.lines[c.line], start: s, end: c.end && +c.end }); } });
   return out.sort((x, y) => x.start - y.start);
+}
+
+/**
+ * Active ranges with a time at both ends that touch a stretch of time: <… 10:00>--<… 10:30>, which can run past midnight or over
+ * days, and <… 10:00-10:30> (past midnight when it ends earlier than it starts). Planning lines, dates without a time, single
+ * times and repeating dates (meetings, tasks put on the agenda) are left out.
+ */
+export function agendaRanges(files: readonly AgendaFile[], from: Date, to: Date): AgendaRange[] {
+  const out: AgendaRange[] = [], a = +from, z = +to;
+  files.forEach((f, file) => {
+    for (const x of dated(f.doc)) {
+      const s = x.stamp; if (x.kind !== 'event' || s.hour === undefined || repeaterOf(s) || (x.to && repeaterOf(x.to))) continue;
+      let start = +toDate(s), end: number;
+      if (x.to) { if (x.to.hour === undefined) continue; end = +toDate(x.to); }
+      else if (s.endHour !== undefined) { end = +new Date(s.year, s.month - 1, s.day, s.endHour, s.endMinute ?? 0); if (end < start) end = +new Date(s.year, s.month - 1, s.day + 1, s.endHour, s.endMinute ?? 0); }
+      else continue;
+      if (end <= start || start >= z || end <= a) continue;
+      out.push({ file, line: x.h.line, title: titleOf(x.h), text: f.doc.lines[x.h.line], start, end });
+    }
+  });
+  return out.sort((p, q) => p.start - q.start || p.file - q.file || p.line - q.line);
+}
+
+/**
+ * Clock resolution: what of a day [from, to) is covered by neither a clock entry nor anything else that accounts for the time
+ * (such as an interruption's range). The day runs from the first clock entry that starts in it to the end of the last one; what
+ * runs on from the day before covers time but doesn't start the day, and other cover neither starts nor ends it. Any unit will do.
+ */
+export function clockGaps(clocks: readonly { start: number; end: number }[], covered: readonly { start: number; end: number }[], from: number, to: number): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [], first = Math.min(...clocks.filter(c => c.start >= from && c.start < to).map(c => c.start));
+  if (first === Infinity) return out;
+  const last = Math.max(...clocks.filter(c => c.start < to && c.end > from).map(c => Math.min(c.end, to)));
+  let end = first;
+  for (const [s, e] of [...clocks, ...covered].map(c => [Math.max(c.start, from), Math.min(c.end, last)]).filter(([s, e]) => s < last && e > from).sort((p, q) => p[0] - q[0])) { if (s > end) out.push({ from: end, to: s }); end = Math.max(end, e); }
+  return out;
 }
 
 /** The days to show around a day: the day, its week, or the weekdays of its week (Monday to Friday). */

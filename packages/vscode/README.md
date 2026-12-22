@@ -52,11 +52,15 @@ the month. `v v` or the Tasks/Calendar switch at the top goes from one to the ot
   change when it starts or ends. Where one entry ends as the next starts, a handle over the seam (a bar on hover) moves both, also when the
   next is the running clock; with Alt, only the one whose half you grab. A running clock's top edge moves when it started. With the arrow keys, a
   focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note. Deadlines with a time are
-  drawn with a dashed edge; nothing else that is planned is shown here. The grid opens with the first entry an hour below the top, or as near as a tall grid can scroll.
+  drawn with a dashed edge. Time written as an active range with a time at both ends, such as an interruption
+  (`<2026-12-21 Mon 10:00>--<2026-12-21 Mon 10:30>` or `<2026-12-21 Mon 10:00-10:30>`, in the headline or the text), is drawn striped over its
+  time, past midnight and over days if it runs on; it isn't clocked, so it isn't counted in the day's hours or the month. Nothing else that is
+  planned is shown here: not dates without a time, a single time, repeating dates, or scheduled meetings. The grid opens with the first entry an hour below the top, or as near as a tall grid can scroll.
 - **Clock resolution**, `c r`: each stretch of a day that nothing is clocked to, between the first entry that starts that day and the end of
-  the last one (now, for a running clock), gets a red box, however short, and the day's heading counts them. `j` and `k` stop on them too.
+  the last one (now, for a running clock), gets a red box, however short, and the day's heading counts them. `j` and `k` stop on them too. A range covers its time,
+  so an interruption between two entries isn't a gap, but only clock entries start and end the day.
 - **Snapping**, `c s` on an entry, or **Snap the End to the Next Entry** when you right-click it: the entry ends where the next one that day
-  starts, so a minute or two spent picking the next task is clocked to the one before. On a gap, the entry before it is snapped, which closes it.
+  starts (or a range, if one comes first), so a minute or two spent picking the next task is clocked to the one before. On a gap, the entry before it is snapped, which closes it.
 - **Tasks** in groups: scheduled tasks, deadlines and dates in the text, by org's own rules. Late and coming tasks are listed under today.
 - **A clock report** for the days shown, under the tasks, and **a month** under the day grid, with the hours clocked per day and the
   deadlines. Click a day to go there.

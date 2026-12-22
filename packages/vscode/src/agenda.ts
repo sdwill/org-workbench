@@ -88,6 +88,8 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
     // On the day grid, next to the clocked time: only deadlines with a time.
     const fixed = core.agendaItems(files, days, today, config, true).filter(i => i.kind === 'deadline' && i.start !== undefined).map(i => ({ ...i, text: line(i.file, i.line) }));
     const clocks = core.agendaClocks(files, from, to, now).map(c => ({ ...c, head: line(c.file, c.heading) }));
+    // Time written as an active range with a time at both ends, such as an interruption: a block of its own, not clocked time.
+    const ranges = core.agendaRanges(files, from, to);
     // The month, with its own sums, whatever the days shown above are.
     const cells = core.monthDays(q.month, a.weekStart), mFrom = core.dayOf(cells[0]), mTo = core.dayOf(core.addDays(cells[cells.length - 1], 1));
     const sums = new Map(cells.map(d => [d, files.map(() => 0)]));
@@ -107,7 +109,7 @@ export class Agenda implements vscode.WebviewPanelSerializer, vscode.Disposable 
     } catch (e) { problem ??= `"clockReport" in the settings: ${(e as Error).message}`; }
     const open = files.flatMap((f, file) => f.doc.openClocks().map(o => ({ file, line: o.heading.line, text: f.doc.lines[o.heading.line], title: core.titleOf(o.heading), start: +o.clock.start }))).sort((x, y) => y.start - x.start)[0];
     this.post({
-      type: 'data', today, days, month: q.month, files: files.map(f => ({ path: f.path, name: f.name })), clocks, fixed, report, problem, running: open, undo: this.undo[this.undo.length - 1]?.what,
+      type: 'data', today, days, month: q.month, files: files.map(f => ({ path: f.path, name: f.name })), clocks, fixed, ranges, report, problem, running: open, undo: this.undo[this.undo.length - 1]?.what,
       groups: groups.map(g => ({ name: g.name, items: g.items })), states: files.map(f => [...f.doc.settings.byName.values()].map(k => ({ name: k.name, key: k.key, done: k.done }))),
       cells: cells.map(day => ({ day, sums: sums.get(day), due: due.filter(i => i.day === day).map(i => ({ title: i.title, kind: i.kind, file: i.file, done: i.done })) })),
     });
