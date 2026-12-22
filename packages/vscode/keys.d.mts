@@ -7,3 +7,4 @@ export const agendaKeys: [keys: string, title: string, id: string][];
 export const letters: [key: string, char: string][];
 export const CAPTURE_POPUP: string;
 export const popupKeys: [keys: string, title: string, command: string][];
+export const NO_CHAR: string;

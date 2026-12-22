@@ -5,7 +5,7 @@ import { foldEffect, foldedRanges, unfoldEffect } from '@codemirror/language';
 import { indentLess, indentMore, isolateHistory, redo, undo } from '@codemirror/commands';
 import { getCM, Vim } from '@replit/codemirror-vim';
 import * as org from '../../core/src';
-import { commands, general, letters, pickers, windowKeys } from '../keys.mjs';
+import { commands, general, letters, NO_CHAR, pickers, windowKeys } from '../keys.mjs';
 import { $, app, attempt, esc, name, say } from './app';
 import { ask, askDate, askWhen, closeAsk, Item } from './ask';
 import { order, pretty, strokeOf } from './stroke';
@@ -135,14 +135,20 @@ const byDay = (n: 1 | -1) => () => {
   const { d, line } = here(); setState(line, org.neighbour(d, line, n));
 };
 const shiftBy = (n: 1 | -1, all?: boolean) => () => { const { d, line } = here(); apply(org.shiftSubtree(d, line, n, all ?? hiddenTo(line) !== undefined)); };
-/** Tab and S-Tab in visual mode: every heading the selection touches, as org does with a region; the selection stays. */
-const shiftSelected = (n: 1 | -1) => () => {
+/**
+ * Tab and S-Tab, > and < in visual mode: every heading the selection touches, as org does with a region; the selection stays.
+ * With no heading there, the key does what it does without org. On headings a count is dropped, as evil-org does.
+ */
+const shiftSelected = (n: 1 | -1, otherwise: () => void) => () => {
   const s = app.view.state, r = s.selection.main, from = s.doc.lineAt(r.from).number - 1, end = s.doc.lineAt(r.to), last = end.number - 1 > from && r.to === end.from ? end.number - 2 : end.number - 1;
   const edits = org.shiftHeadings(doc(), from, hiddenTo(last) ?? last, n);
-  if (!edits) { if (n < 0) globalCycle(); else if (facts['org.onFold'](snapshot())) cycle(); return; } // what the key does outside visual mode
+  if (!edits) return otherwise();
+  const st = vimNow()?.inputState; if (st) { st.keyBuffer = []; st.prefixRepeat = []; st.motionRepeat = []; } // the count
   const at = (p: org.Pos) => s.doc.line(p.line + 1).from + p.ch, changes = s.changes(edits.map(e => ({ from: at(e.start), to: at(e.end), insert: e.text })));
   app.view.dispatch({ changes, selection: EditorSelection.range(changes.mapPos(r.anchor, -1), changes.mapPos(r.head, -1)), annotations: isolateHistory.of('full') });
 };
+/** Vim's own > or <, with the count it holds. */
+const vimShift = (key: string) => () => { Vim.handleKey(cm(), key, 'user'); };
 const move = (n: 1 | -1) => () => {
   const { d, line, ch } = here(), h = d.needHeading(line), from = h.line, shut = folded().filter(f => f.start >= from && f.start < h.treeEnd).map(f => f.start - from), r = org.moveSubtree(d, line, n);
   apply(r.edits); cursorTo(r.line + line - from, ch); foldLines(shut.map(x => x + r.line));
@@ -212,7 +218,8 @@ export const run: Record<string, (arg?: any) => void> = {
   'org.timestamp': stampAt(true), 'org.timestampInactive': stampAt(false), 'org.timestampNow': () => insertText(org.stamp(new Date(), false, true)),
   'org.toggleCheckbox': () => { const { d, line } = here(); apply(org.toggleCheckbox(d, line)); },
   'org.spaceHeadings': () => { const r = org.spaceHeadings(doc()); apply(r.edits); say(r.count ? `${r.count === 1 ? '1 blank line' : `${r.count} blank lines`} added before headings` : 'Every heading has a blank line before it already'); },
-  'org.promoteSubtree': shiftBy(-1, true), 'org.demoteSubtree': shiftBy(1, true), 'org.promote': shiftBy(-1, false), 'org.demote': shiftBy(1, false), 'org.shiftRight': shiftBy(1), 'org.shiftLeft': shiftBy(-1), 'org.demoteHeadings': shiftSelected(1), 'org.promoteHeadings': shiftSelected(-1),
+  'org.promoteSubtree': shiftBy(-1, true), 'org.demoteSubtree': shiftBy(1, true), 'org.promote': shiftBy(-1, false), 'org.demote': shiftBy(1, false), 'org.shiftRight': shiftBy(1), 'org.shiftLeft': shiftBy(-1), 'org.demoteHeadings': shiftSelected(1, () => { if (facts['org.onFold'](snapshot())) cycle(); }), 'org.promoteHeadings': shiftSelected(-1, () => globalCycle()),
+  'org.demoteHeadingsOrIndent': shiftSelected(1, vimShift('>')), 'org.promoteHeadingsOrOutdent': shiftSelected(-1, vimShift('<')),
   'org.moveSubtreeDown': move(1), 'org.moveSubtreeUp': move(-1), 'org.insertHeadingBelow': insertNew(false), 'org.insertHeadingAbove': insertNew(true),
   'org.enter': () => { const { d, line } = here(); apply(org.clearItem(d, line)); cursorTo(line); },
   'org.halfPageDown': halfPage(true), 'org.halfPageUp': halfPage(false), 'org.right': byDay(1), 'org.left': byDay(-1),
@@ -249,7 +256,7 @@ export function userKeys() {
 }
 
 // ---- From keys to commands ----
-interface Now { line: number; text: string; ch: number; mode: string; idle: boolean }
+interface Now { line: number; text: string; ch: number; mode: string; idle: boolean; ready: boolean }
 interface Binding { keys: string[]; when: string[]; f: () => void; title: string }
 const NORMAL = "vim.mode == 'Normal' && !(vim.command)", INSERT = "vim.mode == 'Insert'";
 const bindings: Binding[] = [];
@@ -269,19 +276,21 @@ export function bindAll() {
 }
 
 const modeOf = (v: any) => !v ? 'Normal' : v.insertMode ? 'Insert' : v.visualMode ? (v.visualLine ? 'VisualLine' : v.visualBlock ? 'VisualBlock' : 'Visual') : 'Normal';
+/** Not in the middle of a command, though perhaps holding a count. */
+const ready = (v: any) => !v || (v.inputState.keyBuffer.every((k: string) => /^\d$/.test(k)) && !v.inputState.operator && !v.expectLiteralNext); // a count waits in keyBuffer
 const idle = (v: any) => !v || (!v.inputState.keyBuffer.length && !v.inputState.operator && !v.inputState.registerName && !v.inputState.prefixRepeat.length && !v.expectLiteralNext);
 const facts: Record<string, (n: Now) => boolean> = { // the names the key list uses
   'org.onHeading': ({ text }) => /^\*+[ \t]/.test(text), 'org.onFold': ({ text, line }) => /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text) || !!closedAt(app.view.state, line), 'org.onCheckbox': ({ text }) => org.isCheckbox(text),
   'org.onEmptyItem': ({ text }) => org.isEmptyItem(text), 'org.onTimestamp': ({ text, ch }) => org.timestampsIn(text).some(f => ch >= f.start && ch < f.end), suggestWidgetVisible: () => false, inSnippetMode: () => false, 'org.capturing': () => false,
 };
 function holds(term: string, now: Now): boolean {
-  let m; if (/^!\(vim\.command/.test(term)) return now.idle;
+  let m; if (term === NO_CHAR) return now.ready; if (/^!\(vim\.command/.test(term)) return now.idle;
   if ((m = /^\((.*)\)$/.exec(term))) return m[1].split(' || ').some(t => holds(t, now));
   if ((m = /^vim\.mode (==|!=) '(\w+)'$/.exec(term))) return (now.mode === m[2]) === (m[1] === '==');
   if (term[0] === '!') return !holds(term.slice(1), now);
   if (!facts[term]) throw new Error(`Unknown condition ${term}`); return facts[term](now);
 }
-const snapshot = (): Now => { const line = cursorLine(), l = lineAt(line), v = vimNow(); return { line, text: l.text, ch: app.view.state.selection.main.head - l.from, mode: modeOf(v), idle: idle(v) }; };
+const snapshot = (): Now => { const line = cursorLine(), l = lineAt(line), v = vimNow(); return { line, text: l.text, ch: app.view.state.selection.main.head - l.from, mode: modeOf(v), idle: idle(v), ready: ready(v) }; };
 
 /** Vim keys that need to know about hidden text. True when dealt with. */
 function onHidden(k: string, now: Now): boolean {

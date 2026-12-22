@@ -315,16 +315,21 @@ export function activate(context: vscode.ExtensionContext) {
   // S-Tab in visual mode with no heading selected comes here by way of org.promoteHeadings; one that promoted edited the file.
   const globalCycle = async (e: vscode.TextEditor) => { const again = /^org\.(globalCycle|promoteHeadings)$/.test(previous) && cycling; await folding.global(e, again); await new Promise(done => setTimeout(done, 50)); cycling = true; };
   edit('org.globalCycle', globalCycle);
-  // Tab and S-Tab in visual mode: every heading the selection touches, as org does with a region. A folded heading on the
-  // last line takes what it hides along. With no heading there, the keys do what they do outside visual mode.
-  for (const [id, n] of [['org.promoteHeadings', -1], ['org.demoteHeadings', 1]] as const) {
+  // Tab and S-Tab, > and < in visual mode: every heading the selection touches, as org does with a region. A folded heading
+  // on the last line takes what it hides along. With no heading there, the keys do what they do without org: Tab folds or
+  // indents, S-Tab cycles the whole file, and > and < go to Vim, with any count it is holding. On headings a count is
+  // dropped, as evil-org does: one level a press.
+  const tab = (e: vscode.TextEditor) => (FOLD_LINE.test(e.document.lineAt(e.selection.active.line).text) ? folding.cycle(e) : vscode.commands.executeCommand('tab'));
+  const vimKey = (key: string) => () => vscode.commands.executeCommand('vim.remap', { after: [key] });
+  for (const [id, n, otherwise] of [['org.promoteHeadings', -1, globalCycle], ['org.demoteHeadings', 1, tab], ['org.promoteHeadingsOrOutdent', -1, vimKey('<')], ['org.demoteHeadingsOrIndent', 1, vimKey('>')]] as const) {
     edit(id, async (e, doc) => {
       const s = e.selection, from = s.start.line, last = s.end.character === 0 && s.end.line > from ? s.end.line - 1 : s.end.line;
       const edits = core.shiftHeadings(doc, from, (await folding.hiddenTo(e, last)) ?? last, n);
-      if (!edits) return n < 0 ? globalCycle(e) : FOLD_LINE.test(e.document.lineAt(s.active.line).text) ? folding.cycle(e) : vscode.commands.executeCommand('tab');
-      // Vim stays in visual mode with the same lines selected, so the key can be pressed again; Esc first makes it one undo step.
+      if (!edits) return otherwise(e);
+      // Vim stays in visual mode with the same lines selected, so the key can be pressed again. Esc ends the undo step and,
+      // pressed twice, drops a count Vim was holding; gv selects the lines again.
       await apply(e.document, e.document.version, edits, undefined, null);
-      if (await hasVim()) await vscode.commands.executeCommand('vim.remap', { after: ['<Esc>', 'g', 'v'] });
+      if (await hasVim()) await vscode.commands.executeCommand('vim.remap', { after: ['<Esc>', '<Esc>', 'g', 'v'] });
     });
   }
 
