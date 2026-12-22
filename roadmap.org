@@ -2,6 +2,12 @@
 #+TODO: FEATURE (f) WIP (w@) | DONE (d@) NOTDOING (n@)
 #+TODO: BUGFIX (b) WIP (w@) | DONE (d@) NOTDOING (n@)
 
+* FEATURE Nicer hover tooltip with an expanded view of the block
+[2026-12-22 Tue 05:56] Show the full name, timestamp (if necessary), clocked time today.
+
+* FEATURE Literate programming/org-babel
+[2026-12-20 Sun 20:53] . Maybe I can realize an actual literate programming setup in which I hook the Python code cells into =vscode-jupyter= or something and use it like a Jupyter notebook. Have a converter tangle it into an ordinary Python script with comments for committing. That would be absolutely sick.
+
 * FEATURE Global command to open/edit notes
 [2026-12-21 Mon 11:23] So that I can clock in/out, edit notes, etc while working in another workspace and not have to either open a separate VSCode window or add notes folder to current workspace.
 
