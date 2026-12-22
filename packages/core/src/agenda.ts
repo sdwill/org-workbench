@@ -25,7 +25,16 @@ export interface AgendaClock {
   path: string[]; parents: number[];
 }
 /** A stretch of time written as an active range, such as an interruption: from start to end (ms), with the heading's line. */
-export interface AgendaRange { file: number; line: number; title: string; text: string; start: number; end: number }
+export interface AgendaRange {
+  file: number; line: number; title: string; text: string; start: number; end: number;
+  /** As for a clock entry: the heading's state and tags, and the titles of the headings above it. */
+  todo?: string; done?: boolean; priority?: string; tags: string[]; path: string[];
+}
+/** What the day grid's tooltip shows of a heading. */
+function headOf(h: Heading) {
+  const up: Heading[] = []; for (let p = h.parent; p; p = p.parent) up.unshift(p);
+  return { todo: h.todo?.name, done: h.todo?.done, priority: h.priority, tags: h.tags, path: up.map(titleOf), parents: up.map(p => p.line) };
+}
 
 const two = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -117,8 +126,7 @@ export function agendaItems(files: readonly AgendaFile[], days: readonly string[
 export function agendaClocks(files: readonly AgendaFile[], from: Date, to: Date, now: Date): AgendaClock[] {
   const out: AgendaClock[] = [], a = +from, z = +to;
   files.forEach((f, file) => { for (const h of f.doc.headings) for (const c of f.doc.clocks(h)) { const s = +c.start, e = +(c.end ?? now); if (s < z && (e > a || (s >= a && e === s))) {
-    const up: Heading[] = []; for (let p = h.parent; p; p = p.parent) up.unshift(p);
-    out.push({ file, line: c.line, heading: h.line, title: titleOf(h), text: f.doc.lines[c.line], start: s, end: c.end && +c.end, todo: h.todo?.name, done: h.todo?.done, priority: h.priority, tags: h.tags, path: up.map(titleOf), parents: up.map(p => p.line) });
+    out.push({ file, line: c.line, heading: h.line, title: titleOf(h), text: f.doc.lines[c.line], start: s, end: c.end && +c.end, ...headOf(h) });
   } } });
   return out.sort((x, y) => x.start - y.start);
 }
@@ -138,7 +146,7 @@ export function agendaRanges(files: readonly AgendaFile[], from: Date, to: Date)
       else if (s.endHour !== undefined) { end = +new Date(s.year, s.month - 1, s.day, s.endHour, s.endMinute ?? 0); if (end < start) end = +new Date(s.year, s.month - 1, s.day + 1, s.endHour, s.endMinute ?? 0); }
       else continue;
       if (end <= start || start >= z || end <= a) continue;
-      out.push({ file, line: x.h.line, title: titleOf(x.h), text: f.doc.lines[x.h.line], start, end });
+      const { parents: _, ...head } = headOf(x.h); out.push({ file, line: x.h.line, title: titleOf(x.h), text: f.doc.lines[x.h.line], start, end, ...head });
     }
   });
   return out.sort((p, q) => p.start - q.start || p.file - q.file || p.line - q.line);

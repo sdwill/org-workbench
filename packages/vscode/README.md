@@ -68,7 +68,7 @@ the month. `v v` or the Tasks/Calendar switch at the top goes from one to the ot
 - **A tooltip** on each block, when the mouse rests on it or when `j` and `k` focus it: the whole heading with its state, priority and tags,
   the file and the headings above it, when the entry starts and ends (with the date, if that isn't the day of the column) and how long it
   is, and the time clocked to that heading on that day, also with the headings under it when they have time too. A gap shows its span and
-  length, and the entries on either side. It hides while you drag.
+  length, and the entries on either side; a time range its heading and whole span. It hides while you drag.
 - **Clock resolution**, `c r`: each stretch of a day that nothing is clocked to, between the first entry that starts that day and the end of
   the last one (now, for a running clock), gets a red box, however short, and the day's heading counts them. `j` and `k` stop on them too. A range covers its time,
   so an interruption between two entries isn't a gap, but only clock entries start and end the day.

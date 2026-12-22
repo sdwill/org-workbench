@@ -154,6 +154,9 @@ test('agenda: active time ranges for the day grid, and clock resolution around t
   assert.deepEqual(r(22, 23).map(x => x[1]), ['Night shift', 'Late night']);
   assert.deepEqual(r(24, 25).map(x => x[1]), ['Away']); assert.deepEqual(r(26, 27), []);
   assert.equal(core.agendaRanges([f], new Date(2026, 11, 21), new Date(2026, 11, 22))[0].text, text.split('\n')[0]);
+  // For the tooltip: the heading's state and tags, and the headings above it.
+  const t = core.agendaRanges([ag('* Trips\n** TODO [#B] Conference :travel:\n<2026-12-21 Mon 09:00>--<2026-12-23 Wed 17:00>')], new Date(2026, 11, 22), new Date(2026, 11, 23))[0];
+  assert.deepEqual([t.title, t.todo, t.done, t.priority, t.tags, t.path, t.start, t.end], ['Conference', 'TODO', false, 'B', ['travel'], ['Trips'], day(21, 9), day(23, 17)]);
   // Clock resolution: a range covers time, but only clock entries start and end the day.
   const c = (a, b) => ({ start: a, end: b }), g = (cl, cov) => core.clockGaps(cl, cov, 0, 1440).map(x => [x.from, x.to]);
   const clocks = [c(540, 600), c(660, 720), c(780, 840)];
