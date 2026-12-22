@@ -78,6 +78,8 @@
 
 ** WIP Git gutter and line numbers in rendered view
 :LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:20] \\
+  Per Scott: line numbers are on by default in the page, a setting of their own; SPC t l from either view changes only org.rendered.lineNumbers, never editor.lineNumbers. Core tests and headless Chrome; merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
   A gutter in the rendered page: line numbers (SPC t l: on, relative, off; they skip folds and drawers as in Vim) and git markers against the index (SPC t g), diffed in the page after typing stops. Core tests and headless Chrome on the built page, not VS Code. Merged into main. Scott: both on by default, two keys, page and text view keep separate settings; he'll judge the number alignment on big headings.
 - [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
