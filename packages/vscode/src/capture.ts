@@ -13,6 +13,8 @@ interface Target { path: string; line: number; label: string }
 /** A capture in the panel that hasn't been filed, kept so that it survives a reload or a closed window. */
 interface Draft { template: core.CaptureTemplate; start: number; text: string; cursor: Cursor; owner?: string; beat: number }
 const DRAFT = 'org.captureDraft';
+/** How long an unfiled capture is kept for: one last saved longer ago than this is dropped without asking. */
+const DRAFT_KEPT = 24 * 60 * 60e3;
 /**
  * This window, so that a draft another window still has open can be told apart. It changes when the window reloads, so
  * it is also kept in the workspace's own storage: a draft from before a reload of this window is this window's.
@@ -98,7 +100,9 @@ export class Capture implements vscode.Disposable {
     const { templates } = this.settings.config.capture;
     if (!templates.length) throw new core.OrgError('There are no capture templates. Add some under "capture" in the settings file');
     if (this.inPanel && this.panel) { await this.panel.reveal(); throw new core.OrgError('A capture is open already. File it with C-c C-c (ZZ) or drop it with C-c C-k (ZQ) first'); }
-    const draft = this.panel && this.state.get<Draft>(DRAFT);
+    let draft = this.panel && this.state.get<Draft>(DRAFT);
+    // A draft not touched for a day is dropped without asking. One open in a window is saved every 15 s, so it never gets this old.
+    if (draft && Date.now() - draft.beat > DRAFT_KEPT) { await this.state.update(DRAFT, undefined); draft = undefined; }
     if (draft) {
       const title = draft.text.split('\n')[0].replace(/^\*+\s*/, '').replace(/\s+:[^\s:]+(?::[^\s:]+)*:\s*$/, '').trim() || '(no heading yet)';
       const mine = draft.owner === OWNER || draft.owner === this.here.get<string>(OWNED);

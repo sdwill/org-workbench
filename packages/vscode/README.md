@@ -134,7 +134,7 @@ Until it is filed, the entry is kept as a draft (its text, cursor, template and 
 and `:w` don't save it. If the window is reloaded or closed in the middle of a capture, the next `SPC X` offers the draft first: `r` resumes it
 where it was left, `d` drops it and goes on to the templates. A resumed Work (interrupt) capture still clocks from when it began, and isn't
 clocked twice: its clock is only written when the entry is filed. The draft is shared by all VS Code windows; one that another
-window may still have open says so.
+window may still have open says so. A draft not touched for a day is dropped without asking.
 
 The view can be dragged to another place, like any view. Wherever it is, it is focused for a capture, but filing or dropping a capture
 closes the panel at the bottom of the window, wherever the view has been moved to.
