@@ -228,8 +228,11 @@ export const run: Record<string, (arg?: any) => void> = {
 };
 
 // ---- Vim commands that VS Code or org has a say in ----
-vim.defineAction('undo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!undo(app.view)) { if (!i) say('Nothing more to undo'); break; } });
-vim.defineAction('redo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!redo(app.view)) { if (!i) say('Nothing more to redo'); break; } });
+// Undo puts back the selection from before the change, which after a change made in visual mode would start visual mode
+// again. Vim's u ends in normal mode, at the start of what changed.
+const toNormal = () => { const r = app.view.state.selection.main; if (!r.empty) app.view.dispatch({ selection: { anchor: r.from } }); };
+vim.defineAction('undo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!undo(app.view)) { if (!i) say('Nothing more to undo'); break; } toNormal(); });
+vim.defineAction('redo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!redo(app.view)) { if (!i) say('Nothing more to redo'); break; } toNormal(); });
 const act = (keys: string, id: string, f: () => void) => { vim.defineAction(id, () => { attempt(f); }); vim.mapCommand(keys, 'action', id, {}, { context: 'normal' }); };
 act('za', 'orgFold', () => cycle()); act('zo', 'orgOpen', () => cycle('open')); act('zc', 'orgClose', () => cycle('close')); act('zR', 'orgOpenAll', () => showAs('showall')); act('zM', 'orgCloseAll', () => showAs('overview'));
 act('gx', 'orgLink', () => { const { line, ch } = here(); openLink(linkAt(lineAt(line).text, ch)); });
