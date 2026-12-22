@@ -17,7 +17,13 @@ export interface AgendaItem {
   /** Minutes after midnight. */
   start?: number; end?: number; repeats: boolean;
 }
-export interface AgendaClock { file: number; line: number; heading: number; title: string; text: string; start: number; end?: number }
+export interface AgendaClock {
+  file: number; line: number; heading: number; title: string; text: string; start: number; end?: number;
+  /** The heading's TODO state and its own tags, for the day grid's tooltip. */
+  todo?: string; done?: boolean; priority?: string; tags: string[];
+  /** The headings above it, outermost first: their titles, and their lines (to add up a subtree's time). */
+  path: string[]; parents: number[];
+}
 /** A stretch of time written as an active range, such as an interruption: from start to end (ms), with the heading's line. */
 export interface AgendaRange { file: number; line: number; title: string; text: string; start: number; end: number }
 
@@ -110,7 +116,10 @@ export function agendaItems(files: readonly AgendaFile[], days: readonly string[
 /** Clock entries that touch a stretch of time. */
 export function agendaClocks(files: readonly AgendaFile[], from: Date, to: Date, now: Date): AgendaClock[] {
   const out: AgendaClock[] = [], a = +from, z = +to;
-  files.forEach((f, file) => { for (const h of f.doc.headings) for (const c of f.doc.clocks(h)) { const s = +c.start, e = +(c.end ?? now); if (s < z && (e > a || (s >= a && e === s))) out.push({ file, line: c.line, heading: h.line, title: titleOf(h), text: f.doc.lines[c.line], start: s, end: c.end && +c.end }); } });
+  files.forEach((f, file) => { for (const h of f.doc.headings) for (const c of f.doc.clocks(h)) { const s = +c.start, e = +(c.end ?? now); if (s < z && (e > a || (s >= a && e === s))) {
+    const up: Heading[] = []; for (let p = h.parent; p; p = p.parent) up.unshift(p);
+    out.push({ file, line: c.line, heading: h.line, title: titleOf(h), text: f.doc.lines[c.line], start: s, end: c.end && +c.end, todo: h.todo?.name, done: h.todo?.done, priority: h.priority, tags: h.tags, path: up.map(titleOf), parents: up.map(p => p.line) });
+  } } });
   return out.sort((x, y) => x.start - y.start);
 }
 

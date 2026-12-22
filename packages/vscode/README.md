@@ -56,6 +56,10 @@ the month. `v v` or the Tasks/Calendar switch at the top goes from one to the ot
   (`<2026-12-21 Mon 10:00>--<2026-12-21 Mon 10:30>` or `<2026-12-21 Mon 10:00-10:30>`, in the headline or the text), is drawn striped over its
   time, past midnight and over days if it runs on; it isn't clocked, so it isn't counted in the day's hours or the month. Nothing else that is
   planned is shown here: not dates without a time, a single time, repeating dates, or scheduled meetings. The grid opens with the first entry an hour below the top, or as near as a tall grid can scroll.
+- **A tooltip** on each block, when the mouse rests on it or when `j` and `k` focus it: the whole heading with its state, priority and tags,
+  the file and the headings above it, when the entry starts and ends (with the date, if that isn't the day of the column) and how long it
+  is, and the time clocked to that heading on that day, also with the headings under it when they have time too. A gap shows its span and
+  length, and the entries on either side. It hides while you drag.
 - **Clock resolution**, `c r`: each stretch of a day that nothing is clocked to, between the first entry that starts that day and the end of
   the last one (now, for a running clock), gets a red box, however short, and the day's heading counts them. `j` and `k` stop on them too. A range covers its time,
   so an interruption between two entries isn't a gap, but only clock entries start and end the day.

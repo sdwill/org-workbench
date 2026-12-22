@@ -134,6 +134,9 @@ test('agenda: groups', () => {
 test('agenda: clock entries and moving them', () => {
   const text = '* A\n:LOGBOOK:\nCLOCK: [2026-12-20 Sun 09:00]--[2026-12-20 Sun 10:00] =>  1:00\nCLOCK: [2026-12-19 Sat 23:30]--[2026-12-20 Sun 00:30] =>  1:00\n:END:\n* B\nCLOCK: [2026-12-20 Sun 10:00]', f = ag(text), now = new Date(2026, 11, 20, 10, 15);
   const c = core.agendaClocks([f], new Date(2026, 11, 20), new Date(2026, 11, 21), now); assert.deepEqual(c.map(x => [x.line, x.title, !!x.end]), [[3, 'A', true], [2, 'A', true], [6, 'B', false]]);
+  // What the day grid's tooltip shows: the state, and the headings above, outermost first.
+  const t = core.agendaClocks([ag('* Project\n** TODO [#A] Write it :work:\nCLOCK: [2026-12-20 Sun 09:00]--[2026-12-20 Sun 10:00] =>  1:00')], new Date(2026, 11, 20), new Date(2026, 11, 21), now)[0];
+  assert.deepEqual([t.title, t.todo, t.done, t.priority, t.tags, t.path, t.parents, t.heading], ['Write it', 'TODO', false, 'A', ['work'], ['Project'], [0], 1]);
   const e = core.moveClocks(f.doc, [{ line: 2, text: c[1].text, start: new Date(2026, 11, 20, 9, 5), end: new Date(2026, 11, 20, 10, 30) }]); assert.equal(core.applyEdits(f.doc.lines, e)[2], 'CLOCK: [2026-12-20 Sun 09:05]--[2026-12-20 Sun 10:30] =>  1:25');
   assert.throws(() => core.moveClocks(f.doc, [{ line: 2, text: 'CLOCK: x', start: now, end: now }]), /has changed/);
   // A running clock: its start moves, and it stays running. Given an end, or one that has stopped since, it is refused.

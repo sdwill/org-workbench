@@ -83,6 +83,12 @@
 .plan.range.thin { padding-block: 0; white-space: nowrap; line-height: 1.15 }
 .plan.range:focus { background: color-mix(in srgb, var(--ink) 12%, var(--bg)) }
 .nowl { position: absolute; left: 0; right: 0; border-top: 2px solid var(--accent); z-index: 3; pointer-events: none }
+/* The tooltip of a block, deadline or gap: VS Code's own hover colours. It lets the pointer through, so it never gets in the way of a drag. */
+#tip { position: fixed; z-index: 20; pointer-events: none; box-sizing: border-box; max-width: min(30em, calc(100vw - 12px)); padding: 3px 8px 4px; border-radius: 4px; font-size: .93em; line-height: 1.35;
+  background: var(--vscode-editorHoverWidget-background, var(--pale)); color: var(--vscode-editorHoverWidget-foreground, var(--ink)); border: 1px solid var(--vscode-editorHoverWidget-border, var(--line)); box-shadow: 0 2px 8px var(--vscode-widget-shadow, transparent) }
+#tip .tt-h { font-weight: 600; border-left: 3px solid var(--c); padding-left: 6px; margin-left: -2px }
+#tip .tt-gap { border-color: var(--late); color: var(--late) }
+#tip .o-tag { margin-left: .6em }
 
 /* Tasks */
 #list { flex: 1; min-height: 0; overflow: auto; padding: 4px 12px 12px }
