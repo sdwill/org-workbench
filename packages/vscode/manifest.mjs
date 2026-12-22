@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { commands, folded, general, INSERT, letters, NORMAL, ORG, pickers } from './keys.mjs';
+import { CAPTURE_POPUP, commands, folded, general, INSERT, letters, NORMAL, ORG, pickers, popupKeys } from './keys.mjs';
 
 const spaces = [
   ...commands.filter(c => c[2]).map(([command, , keys]) => ({ key: `space ${keys}`, command, when: NORMAL })),
@@ -68,14 +68,16 @@ const manifest = {
     customEditors: [{ viewType: 'org.rendered', displayName: 'Rendered Org Notes', priority: 'option', selector: [{ filenamePattern: '*.org' }, { filenamePattern: '*.org_archive' }] }],
     commands: [...commands.map(([command, title]) => ({ command, title, category: 'Org' })),
       { command: 'org.openRendered', title: 'Show Rendered Notes', category: 'Org', icon: '$(open-preview)' }, { command: 'org.openText', title: 'Show Org Text', category: 'Org', icon: '$(file-code)' },
-      { command: 'org.agendaSnap', title: 'Snap the End to the Next Entry', category: 'Org' }],
+      { command: 'org.agendaSnap', title: 'Snap the End to the Next Entry', category: 'Org' },
+      { command: 'org.captureInBuffer', title: 'Write More in a Capture Buffer', category: 'Org' }, { command: 'org.captureRefile', title: 'File the Capture Under a Heading…', category: 'Org' }],
     menus: {
       commandPalette: [...commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys|diagnostics|renderedByDefault|editStylesheet|showDefaultStylesheet|agenda|capture)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: `editorLangId == org || ${PAGE}` })),
-        ...['org.captureFinish', 'org.captureAbort'].map(command => ({ command, when: 'org.capturing' })), ...['org.openRendered', 'org.openText', 'org.agendaSnap'].map(command => ({ command, when: 'false' }))],
+        ...['org.captureFinish', 'org.captureAbort'].map(command => ({ command, when: 'org.capturing' })), ...['org.openRendered', 'org.openText', 'org.agendaSnap', 'org.captureInBuffer', 'org.captureRefile'].map(command => ({ command, when: 'false' }))],
       'webview/context': [{ command: 'org.agendaSnap', when: "webviewId == 'org.agenda' && webviewSection == 'clock'" }],
       'editor/title': [{ command: 'org.openRendered', when: `editorLangId == org && !isInDiffEditor && !${PAGE}`, group: 'navigation@3' }, { command: 'org.openText', when: PAGE, group: 'navigation@3' }],
     },
-    keybindings: [...spaces, ...pickers.map(([key, , command]) => ({ key, command, when: `${ORG} && isMac` })), ...folded, ...direct],
+    keybindings: [...spaces, ...pickers.map(([key, , command]) => ({ key, command, when: `${ORG} && isMac` })), ...folded, ...direct,
+      ...popupKeys.map(([key, , command]) => ({ key, command, when: CAPTURE_POPUP }))],
   },
 };
 fs.writeFileSync(new URL('package.json', import.meta.url), JSON.stringify(manifest, null, 2) + '\n');

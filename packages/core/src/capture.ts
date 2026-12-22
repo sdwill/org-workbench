@@ -89,6 +89,15 @@ export function expandTemplate(template: string, now: Date): { text: string; cur
   return { text: out, cursor: { line: before.length - 1, ch: before[before.length - 1].length } };
 }
 
+/** A template filled in with one line of text typed at %?, as the capture popup writes it. */
+export function fillTemplate(template: string, now: Date, typed: string): string[] {
+  const { text, cursor } = expandTemplate(template, now);
+  const lines = text.split('\n');
+  const at = lines[cursor.line];
+  lines[cursor.line] = at.slice(0, cursor.ch) + typed.replace(/[\r\n]+/g, ' ') + at.slice(cursor.ch);
+  return lines;
+}
+
 const blank = (s: string) => !s.trim();
 
 /** Change the level of every heading in some org lines by `by`. */

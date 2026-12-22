@@ -299,7 +299,7 @@ const FROM: Record<string, string> = { 'org.clockIn': 'clockIn', 'org.todo': 'to
 const bindings: { keys: string[]; title: string; f: () => void }[] = [];
 const bind = (keys: string, title: string, f: () => void) => bindings.push({ keys: keys.split(' ').map(order), title, f });
 for (const [k, title, id] of agendaKeys) bind(k, title, () => run[id]());
-for (const [id, title, spc] of commands) if (spc) { if (FROM[id]) bind(`space ${spc}`, title, () => run[FROM[id]]()); else if (/^org\.clock(?!Table)/.test(id)) bind(`space ${spc}`, title, () => vscode(id)); }
+for (const [id, title, spc] of commands) if (spc) { if (FROM[id]) bind(`space ${spc}`, title, () => run[FROM[id]]()); else if (/^org\.(clock(?!Table)|capture$)/.test(id)) bind(`space ${spc}`, title, () => vscode(id)); }
 for (const [key, char] of letters) bind(`space m t ${key}`, char, () => { const i = need(); if (char === ' ') return setState(i); const k = D!.states[i.file].find(k => k.key === char); if (!k) throw new org.OrgError(`No TODO state uses the key "${char}"`); setState(i, k.name); });
 for (const [k, title, id, args] of general) if (id !== 'vim.remap' && id !== 'workbench.action.files.save') { bind(`space ${k}`, title, () => vscode(id, args)); }
 for (const [k, title, id, args] of windowKeys) bind(`ctrl+w ${k}`, title, () => vscode(id, args));

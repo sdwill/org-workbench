@@ -15,6 +15,6 @@ export type { Fold } from './structure';
 export * from './agenda';
 export { allTags } from './clocktable';
 export * from './run';
-export { atLevel, expandTemplate, findHeadline, formatTime, placeEntry, templateProblem } from './capture';
+export { atLevel, expandTemplate, fillTemplate, findHeadline, formatTime, placeEntry, templateProblem } from './capture';
 export type { CaptureTemplate } from './capture';
 export * from './refile';

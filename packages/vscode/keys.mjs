@@ -89,6 +89,15 @@ export const commands = [
   ['org.setUpVim', 'Set Up VSCodeVim for Org', null],
 ];
 
+/** Keys in the capture popup, VS Code's input box, where VSCodeVim isn't: [keys, title, command] */
+export const CAPTURE_POPUP = 'org.capturePopup && inQuickOpen';
+export const popupKeys = [
+  ['shift+enter', 'Write more in a capture buffer', 'org.captureInBuffer'],
+  ['ctrl+c ctrl+c', 'File the capture', 'org.captureFinish'],
+  ['ctrl+c ctrl+k', 'Drop the capture', 'org.captureAbort'],
+  ['ctrl+c ctrl+w', 'File the capture under a heading…', 'org.captureRefile'],
+];
+
 /** VS Code's own pickers, which list headlines in org files. */
 export const pickers = [
   ['cmd+r', 'Jump to a headline in this file', 'workbench.action.gotoSymbol'],

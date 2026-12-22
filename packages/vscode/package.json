@@ -767,6 +767,16 @@
         "command": "org.agendaSnap",
         "title": "Snap the End to the Next Entry",
         "category": "Org"
+      },
+      {
+        "command": "org.captureInBuffer",
+        "title": "Write More in a Capture Buffer",
+        "category": "Org"
+      },
+      {
+        "command": "org.captureRefile",
+        "title": "File the Capture Under a Heading…",
+        "category": "Org"
       }
     ],
     "menus": {
@@ -957,6 +967,14 @@
         },
         {
           "command": "org.agendaSnap",
+          "when": "false"
+        },
+        {
+          "command": "org.captureInBuffer",
+          "when": "false"
+        },
+        {
+          "command": "org.captureRefile",
           "when": "false"
         }
       ],
@@ -4619,6 +4637,26 @@
         "key": "shift+tab",
         "command": "org.globalCycle",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode != 'Insert' && !suggestWidgetVisible && !inSnippetMode"
+      },
+      {
+        "key": "shift+enter",
+        "command": "org.captureInBuffer",
+        "when": "org.capturePopup && inQuickOpen"
+      },
+      {
+        "key": "ctrl+c ctrl+c",
+        "command": "org.captureFinish",
+        "when": "org.capturePopup && inQuickOpen"
+      },
+      {
+        "key": "ctrl+c ctrl+k",
+        "command": "org.captureAbort",
+        "when": "org.capturePopup && inQuickOpen"
+      },
+      {
+        "key": "ctrl+c ctrl+w",
+        "command": "org.captureRefile",
+        "when": "org.capturePopup && inQuickOpen"
       }
     ]
   }
