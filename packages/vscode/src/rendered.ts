@@ -4,10 +4,25 @@ import { randomBytes } from 'node:crypto';
 import { OrgError } from '../../core/src';
 import { say } from './clock';
 import { Files, isOrg } from './files';
+import { watchBase } from './git';
 import { expand, Settings } from './settings';
 import { Styles } from './styles';
 
 export const VIEW = 'org.rendered';
+type Numbers = 'on' | 'relative' | 'off';
+const NEXT: Record<Numbers, Numbers> = { on: 'relative', relative: 'off', off: 'on' };
+/** Line numbers in the page: its own setting, or else as the text editor has them (interval counts as on). */
+function lineNumbers(d?: vscode.TextDocument): Numbers {
+  const own = vscode.workspace.getConfiguration('org', d).get<string>('rendered.lineNumbers'), editor = vscode.workspace.getConfiguration('editor', d).get<string>('lineNumbers');
+  const v = own && own !== 'editor' ? own : editor === 'interval' ? 'on' : editor;
+  return v === 'relative' || v === 'off' ? v : 'on';
+}
+/** SPC t l in the text view: the editor's own line numbers for org files, in the same order. */
+export async function cycleEditorLineNumbers() {
+  const c = vscode.workspace.getConfiguration('editor', { languageId: 'org' }), now = c.get<string>('lineNumbers'), next = NEXT[now === 'relative' || now === 'off' ? now : 'on'];
+  await c.update('lineNumbers', next, vscode.ConfigurationTarget.Global, true);
+  say(`Line numbers: ${next}`);
+}
 interface At { line: number; ch: number }
 interface Change { start: At; end: At; text: string }
 const unix = (s: string) => s.replace(/\r\n?/g, '\n');
@@ -41,7 +56,14 @@ class View {
       panel.onDidChangeViewState(() => { if (panel.active) { this.owner.prefer = true; void this.owner.clipboard(this); } }),
     ];
   }
-  dispose() { this.live = false; this.subs.forEach(s => s.dispose()); this.flushes.forEach(f => f()); }
+  dispose() { this.live = false; this.subs.forEach(s => s.dispose()); this.flushes.forEach(f => f()); this.git?.dispose(); }
+  private git?: vscode.Disposable;
+  /** Follow the file in git while the page shows its changes. */
+  syncGit() {
+    const want = this.live && this.owner.look(this.document).gitGutter;
+    if (want && !this.git) this.git = watchBase(this.document.uri, text => this.post({ type: 'base', text: text ?? null }));
+    else if (!want && this.git) { this.git.dispose(); this.git = undefined; }
+  }
   post(m: unknown) { void this.panel.webview.postMessage(m); }
   private dirty?: boolean;
   /** For the status line: [+] while the file has changes that aren't saved. */
@@ -60,7 +82,7 @@ class View {
         // A page opened to show a line (from the agenda, a link, the clock) takes the keys once it can: VS Code's own
         // focus can arrive before the page has loaded, and is then lost.
         if (this.line !== undefined && this.panel.visible) this.panel.reveal(this.panel.viewColumn, false);
-        this.line = undefined; await this.owner.clipboard(this); return;
+        this.line = undefined; this.git?.dispose(); this.git = undefined; this.syncGit(); await this.owner.clipboard(this); return;
       case 'edit': this.queue = this.queue.then(() => this.edit(m.seq, m.changes)); return;
       case 'flushed': this.flushes.get(m.id)?.(); return;
       case 'focus': await this.owner.clipboard(this); return;
@@ -135,11 +157,11 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
   private readonly subs: vscode.Disposable[];
 
   constructor(private readonly context: vscode.ExtensionContext, readonly files: Files, readonly settings: Settings, readonly styles: Styles, readonly actions: Actions) {
-    const again = () => { for (const v of this.views) v.post({ type: 'settings', config: settings.config, settings: this.look(v.document) }); };
+    const again = () => { for (const v of this.views) { v.post({ type: 'settings', config: settings.config, settings: this.look(v.document) }); v.syncGit(); } };
     this.subs = [
       vscode.window.registerCustomEditorProvider(VIEW, this, { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }),
       settings.onDidChange(again), styles.onDidChange(() => { for (const v of this.views) void v.style(); }),
-      vscode.workspace.onDidChangeConfiguration(e => { if (['org', 'vim', 'editor.fontFamily', 'editor.fontSize', 'editor.lineHeight'].some(k => e.affectsConfiguration(k))) again(); }),
+      vscode.workspace.onDidChangeConfiguration(e => { if (['org', 'vim', 'editor.fontFamily', 'editor.fontSize', 'editor.lineHeight', 'editor.lineNumbers'].some(k => e.affectsConfiguration(k))) again(); }),
       vscode.window.onDidChangeActiveTextEditor(e => { if (isOrg(e?.document)) this.prefer = false; }),
       vscode.window.onDidChangeWindowState(w => { if (w.focused && this.active) void this.clipboard(this.active); }),
       vscode.workspace.onWillSaveTextDocument(e => { if ([...this.views].some(v => v.document === e.document)) e.waitUntil(this.flush(e.document).then(() => [])); }),
@@ -163,6 +185,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
       leader: org.get<boolean>('leaderKeys') !== false, systemClipboard: !!vim.get('useSystemClipboard'), mac: process.platform === 'darwin',
       vimKeys: (['insert', 'normal', 'visual'] as const).flatMap(m => [...list(m, true), ...list(m, false)]),
       fontFamily: org.get<string>('rendered.fontFamily') ?? '', fontSize, lineHeight, width: org.get<number>('rendered.width') || 860,
+      lineNumbers: lineNumbers(d), gitGutter: org.get<boolean>('rendered.gitGutter') !== false,
     };
   }
 
@@ -176,6 +199,20 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
 <link rel="stylesheet" href="${at('webview.css')}"><style id="s-size"></style><style id="s-theme"></style><style id="s-user"></style></head><body><div id="ed"></div><div id="hint" hidden></div><span id="keys" aria-live="polite"></span><div id="toast" role="status" hidden></div>
 <div id="ask" role="dialog" aria-labelledby="ask-title" hidden><label id="ask-title" for="ask-in"></label><input id="ask-in" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="ask-list"><div id="ask-note"></div><div id="ask-list" role="listbox"></div></div>
 <script nonce="${nonce}" src="${at('webview.js')}"></script></body></html>`;
+  }
+
+  /** SPC t l: line numbers, relative numbers, none, as Doom cycles them. Kept in the settings. */
+  async cycleLineNumbers() {
+    const v = this.active, next = NEXT[lineNumbers(v?.document)];
+    await vscode.workspace.getConfiguration('org').update('rendered.lineNumbers', next, vscode.ConfigurationTarget.Global);
+    v?.post({ type: 'say', text: `Line numbers: ${next}` });
+  }
+  /** SPC t g: git's changes in the gutter, shown or hidden. */
+  async toggleGit() {
+    const c = vscode.workspace.getConfiguration('org'), on = c.get<boolean>('rendered.gitGutter') === false;
+    await c.update('rendered.gitGutter', on, vscode.ConfigurationTarget.Global);
+    const text = `Git changes in rendered notes: ${on ? 'shown' : 'hidden'}`;
+    if (this.active) this.active.post({ type: 'say', text }); else say(text);
   }
 
   // ---- Moving between this view and the text ----

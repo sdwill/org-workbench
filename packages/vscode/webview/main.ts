@@ -10,6 +10,7 @@ import * as keys from './keys';
 import { forget, receive } from './code';
 import { Sync, Wire } from './sync';
 import { setFile, status } from './status';
+import { gitState, gutterFor, room, setBase } from './gutter';
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): unknown; setState(s: unknown): void };
 const host = acquireVsCodeApi();
@@ -26,6 +27,7 @@ const sheet = (id: string, css: string) => { const e = document.getElementById(i
 function look(s: HostSettings) {
   app.settings = s; sheet('s-size', `:root{${s.fontFamily ? `--text:${s.fontFamily.replace(/[;{}<]/g, '')};` : ''}--size:${s.fontSize}px;--lh:${s.lineHeight};--wide:${s.width}px}`);
   keys.bindAll();
+  app.view?.dispatch({ effects: room.reconfigure(gutterFor(s)) });
 }
 
 /** Vim places the cursor between the parts of one command, as after the deletion in cw. Only moves made by the person split an undo step. */
@@ -36,7 +38,7 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
   const joined = { newGroupDelay: 1e10, joinToEvent: () => keys.inInsert() }; // u takes back one command or one stretch of typing, as in Vim
   if (app.view) { keys.setPending([]); app.view.destroy(); }
   app.view = new EditorView({ parent: $('ed'), state: EditorState.create({ doc: text, extensions: [
-    rendered, keys.orgKeys, keys.skipFolds, status, vim(), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
+    room.of(gutterFor(m.settings)), gitState, rendered, keys.orgKeys, keys.skipFolds, status, vim(), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
     keymap.of([...searchKeymap, ...defaultKeymap]),
     EditorView.contentAttributes.of({ 'aria-label': 'Org notes', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
     EditorView.updateListener.of(u => {
@@ -74,6 +76,7 @@ window.addEventListener('message', ({ data: m }) => {
     case 'clipboard': keys.clipboard(m.text); break;
     case 'code': receive(m.id, m.tokens); break;
     case 'say': say(m.text); break;
+    case 'base': setBase(m.text); break;
     case 'dirty': setFile({ dirty: m.dirty }); break;
     case 'flush': keys.toHost(() => app.post({ type: 'flushed', id: m.id })); break;
   }

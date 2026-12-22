@@ -19,3 +19,5 @@ export { atLevel, expandTemplate, fillTemplate, findHeadline, formatTime, placeE
 export type { CaptureTemplate } from './capture';
 export * from './refile';
 export { spaceHeadings } from './spacing';
+export { lineChanges } from './diff';
+export type { LineChange } from './diff';

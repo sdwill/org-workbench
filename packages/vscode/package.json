@@ -280,6 +280,16 @@
       "keys": "SPC m v"
     },
     {
+      "command": "org.toggleLineNumbers",
+      "title": "Line Numbers: On, Relative or Off",
+      "keys": "SPC t l"
+    },
+    {
+      "command": "org.toggleGitGutter",
+      "title": "Git Changes in the Gutter of Rendered Notes (On or Off)",
+      "keys": "SPC t g"
+    },
+    {
       "command": "org.showKeys",
       "title": "Show Keys",
       "keys": "SPC m ?"
@@ -418,6 +428,28 @@
           "default": 860,
           "minimum": 300,
           "description": "Widest that lines get in rendered notes, in pixels."
+        },
+        "org.rendered.lineNumbers": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "on",
+            "relative",
+            "off"
+          ],
+          "default": "editor",
+          "enumDescriptions": [
+            "As `editor.lineNumbers` has them for org files",
+            "Line numbers",
+            "Distance from the cursor line, counted in lines on screen (a fold is one line)",
+            "No line numbers"
+          ],
+          "markdownDescription": "Line numbers in the gutter of rendered notes. `SPC t l` goes through on, relative and off."
+        },
+        "org.rendered.gitGutter": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Mark lines added, changed or deleted since git last saw the file (its index, as VS Code's own gutter does), in the gutter of rendered notes. `SPC t g` switches it."
         },
         "org.prettyBullets": {
           "type": "boolean",
@@ -742,6 +774,16 @@
         "category": "Org"
       },
       {
+        "command": "org.toggleLineNumbers",
+        "title": "Line Numbers: On, Relative or Off",
+        "category": "Org"
+      },
+      {
+        "command": "org.toggleGitGutter",
+        "title": "Git Changes in the Gutter of Rendered Notes (On or Off)",
+        "category": "Org"
+      },
+      {
         "command": "org.renderedByDefault",
         "title": "Open Org Files Rendered by Default (On or Off)",
         "category": "Org"
@@ -987,6 +1029,14 @@
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
+          "command": "org.toggleLineNumbers",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.toggleGitGutter",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
           "command": "org.captureFinish",
           "when": "org.capturing"
         },
@@ -1163,6 +1213,16 @@
       {
         "key": "space m v",
         "command": "org.toggleRendered",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space t l",
+        "command": "org.toggleLineNumbers",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space t g",
+        "command": "org.toggleGitGutter",
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
@@ -1751,6 +1811,22 @@
       {
         "key": "alt+space m v",
         "command": "org.toggleRendered",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space t l",
+        "command": "org.toggleLineNumbers",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space t g",
+        "command": "org.toggleGitGutter",
         "args": {
           "insert": true
         },

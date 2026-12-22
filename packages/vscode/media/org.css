@@ -41,6 +41,16 @@
   /* --status-b: color-mix(in srgb, var(--ink) 16%, var(--bg)); */  /* behind the file name and "org | 48%" */
   /* --status-c: color-mix(in srgb, var(--ink) 8%, var(--bg)); */   /* the middle */
 
+  /* ---- Gutter: line numbers (SPC t l) and git's changes (SPC t g) ---- */
+  /* --number-font: var(--mono); */
+  /* --number-size: var(--size); */
+  /* --c-number: var(--vscode-editorLineNumber-foreground); */
+  /* --c-number-here: var(--vscode-editorLineNumber-activeForeground); */  /* the cursor's line */
+  /* --git-added: var(--vscode-editorGutter-addedBackground); */
+  /* --git-modified: var(--vscode-editorGutter-modifiedBackground); */
+  /* --git-deleted: var(--vscode-editorGutter-deletedBackground); */
+  /* --git-width: 3px; */
+
   /* Also: --c-link, --c-link-text, --c-bold, --c-italic, --c-code, --c-quote, --c-bullet, --c-tag */
 }
 

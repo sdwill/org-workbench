@@ -6,7 +6,7 @@ import { Clocks, say } from './clock';
 import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
 import { Bullets, Tokens } from './looks';
-import { Rendered } from './rendered';
+import { cycleEditorLineNumbers, Rendered } from './rendered';
 import { Runner } from './run';
 import { Settings } from './settings';
 import { Headlines } from './symbols';
@@ -106,6 +106,8 @@ export function activate(context: vscode.ExtensionContext) {
   command('org.openRendered', () => rendered.toggle());
   command('org.openText', () => rendered.toggle());
   command('org.renderedByDefault', () => rendered.toggleDefault());
+  command('org.toggleLineNumbers', () => rendered.active ? rendered.cycleLineNumbers() : cycleEditorLineNumbers());
+  command('org.toggleGitGutter', () => rendered.toggleGit());
 
   edit('org.updateTables', async e => { const n = await refreshAll(e.document); say(n === 1 ? '1 clock table updated' : `${n} clock tables updated`); });
 
