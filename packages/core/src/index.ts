@@ -10,7 +10,7 @@ export * from './backdate';
 export { alignTable, isTable, formatTable, readRow, displayWidth } from './table';
 export { blockRange, clockTable, dynamicBlockAt, matcher, newClockTable, readParams, sumClocks, updateBlock } from './clocktable';
 export type { TableContext, TableSource, Range } from './clocktable';
-export { clearItem, layoutAt, insertItem, isEmptyItem, folds, insertHeading, isCheckbox, moveSubtree, setTags, shiftSubtree, toggleCheckbox } from './structure';
+export { clearItem, layoutAt, insertItem, isEmptyItem, folds, insertHeading, isCheckbox, moveSubtree, setTags, shiftHeadings, shiftSubtree, toggleCheckbox } from './structure';
 export type { Fold } from './structure';
 export * from './agenda';
 export { allTags } from './clocktable';

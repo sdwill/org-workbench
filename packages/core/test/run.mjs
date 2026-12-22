@@ -63,6 +63,18 @@ test('an empty bullet can be taken away', () => {
   assert.deepEqual(['- ', '- [ ] ', '  1. ', '- x', '-', '* ', '- [ ] x'].map(core.isEmptyItem), [true, true, true, false, false, false, false]);
 });
 
+test('headings in a selection are promoted or demoted together, each on its own', () => {
+  const text = '* A\nbody\n** B\n*** C\ntext *not* a heading\n** D\n* E';
+  const shift = (from, to, by) => { const e = core.shiftHeadings(doc(text), from, to, by); return e && core.applyEdits(text.split('\n'), e).join('\n'); };
+  assert.equal(shift(0, 6, 1), '** A\nbody\n*** B\n**** C\ntext *not* a heading\n*** D\n** E');
+  assert.equal(shift(2, 5, -1), '* A\nbody\n* B\n** C\ntext *not* a heading\n* D\n* E');
+  assert.equal(shift(3, 3, 1), '* A\nbody\n** B\n**** C\ntext *not* a heading\n** D\n* E'); // C alone, not B's subtree
+  assert.equal(shift(1, 1, 1), undefined); // no heading there: the key does what it did before
+  assert.throws(() => core.shiftHeadings(doc(text), 0, 3, -1), /"A" is already a top-level heading/);
+  assert.equal(shift(4, 4, -1), undefined);
+  assert.equal(core.shiftHeadings(doc(text), 2, 5, -1).length, 3); // three edits, one undo step in either view
+});
+
 test('layout on screen', () => {
   const at = (t, l) => { const x = core.layoutAt(doc(t), l); return [x.shift, x.hang, x.at]; };
   const t = 'top\n* A\nbody\n** B\n- item\n  10. [ ] x\n* C\n  * star\n#+begin_src sh\n- a\n#+end_src\n-no\n';

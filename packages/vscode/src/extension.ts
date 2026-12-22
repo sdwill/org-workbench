@@ -14,6 +14,9 @@ import { Styles } from './styles';
 import { newTable, tableLines, updateTable } from './tables';
 import { Colours } from './theme';
 
+/** A line that can fold: a heading, a drawer, a block. */
+const FOLD_LINE = /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i;
+
 export function activate(context: vscode.ExtensionContext) {
   const settings = new Settings(context.asAbsolutePath('media/orgmode.jsonc'));
   const files = new Files(settings);
@@ -307,7 +310,21 @@ export function activate(context: vscode.ExtensionContext) {
   // S-Tab goes on from where it was only when nothing came between: no other org command, no cursor move, no edit.
   let cycling = false;
   context.subscriptions.push(vscode.window.onDidChangeTextEditorSelection(() => { cycling = false; }), vscode.workspace.onDidChangeTextDocument(e => { if (e.contentChanges.length) cycling = false; }));
-  edit('org.globalCycle', async e => { const again = previous === 'org.globalCycle' && cycling; await folding.global(e, again); await new Promise(done => setTimeout(done, 50)); cycling = true; });
+  // S-Tab in visual mode with no heading selected comes here by way of org.promoteHeadings; one that promoted edited the file.
+  const globalCycle = async (e: vscode.TextEditor) => { const again = /^org\.(globalCycle|promoteHeadings)$/.test(previous) && cycling; await folding.global(e, again); await new Promise(done => setTimeout(done, 50)); cycling = true; };
+  edit('org.globalCycle', globalCycle);
+  // Tab and S-Tab in visual mode: every heading the selection touches, as org does with a region. A folded heading on the
+  // last line takes what it hides along. With no heading there, the keys do what they do outside visual mode.
+  for (const [id, n] of [['org.promoteHeadings', -1], ['org.demoteHeadings', 1]] as const) {
+    edit(id, async (e, doc) => {
+      const s = e.selection, from = s.start.line, last = s.end.character === 0 && s.end.line > from ? s.end.line - 1 : s.end.line;
+      const edits = core.shiftHeadings(doc, from, (await folding.hiddenTo(e, last)) ?? last, n);
+      if (!edits) return n < 0 ? globalCycle(e) : FOLD_LINE.test(e.document.lineAt(s.active.line).text) ? folding.cycle(e) : vscode.commands.executeCommand('tab');
+      // Vim stays in visual mode with the same lines selected, so the key can be pressed again; Esc first makes it one undo step.
+      await apply(e.document, e.document.version, edits, undefined, null);
+      if (await hasVim()) await vscode.commands.executeCommand('vim.remap', { after: ['<Esc>', 'g', 'v'] });
+    });
+  }
 
   // ---- Setup -----------------------------------------------------------
   command('org.openSettings', () => settings.open());
@@ -347,8 +364,8 @@ export function activate(context: vscode.ExtensionContext) {
     const { line, character } = e.selection.active;
     const text = e.document.lineAt(line).text;
     set('org.onHeading', /^\*+[ \t]/.test(text));
-    set('org.onFold', /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text));
-    set('org.onClosed', /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text) && folding.maybeClosed(e, line));
+    set('org.onFold', FOLD_LINE.test(text));
+    set('org.onClosed', FOLD_LINE.test(text) && folding.maybeClosed(e, line));
     set('org.onCheckbox', core.isCheckbox(text));
     set('org.onEmptyItem', core.isEmptyItem(text));
     set('org.onTimestamp', core.timestampsIn(text).some(f => character >= f.start && character < f.end));

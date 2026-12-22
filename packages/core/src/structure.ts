@@ -16,6 +16,21 @@ export function shiftSubtree(doc: Doc, line: number, by: 1 | -1, withChildren = 
   return b.edits();
 }
 
+/**
+ * Add or remove a star on every heading from line `from` to line `to`, as org does with a region (org-do-demote,
+ * org-do-promote): each heading line on its own, whatever its level, and the text between left alone. Undefined when
+ * there is no heading there. Org stops at a top-level heading when promoting; this refuses before changing anything.
+ */
+export function shiftHeadings(doc: Doc, from: number, to: number, by: 1 | -1): Edit[] | undefined {
+  const hs = doc.headings.filter(h => h.line >= from && h.line <= to);
+  if (!hs.length) return undefined;
+  const top = by < 0 && hs.find(h => h.level === 1);
+  if (top) throw new OrgError(hs.length === 1 ? 'This is already a top-level heading' : `"${top.title}" is already a top-level heading`);
+  const b = new Buffer(doc.lines);
+  for (const h of hs) b.set(h.line, by > 0 ? '*' + doc.lines[h.line] : doc.lines[h.line].slice(1));
+  return b.edits();
+}
+
 /** Swap a subtree with the sibling before or after it. Returns its new first line. */
 export function moveSubtree(doc: Doc, line: number, by: 1 | -1): { edits: Edit[]; line: number } {
   const h = doc.needHeading(line);

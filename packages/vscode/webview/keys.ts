@@ -135,6 +135,14 @@ const byDay = (n: 1 | -1) => () => {
   const { d, line } = here(); setState(line, org.neighbour(d, line, n));
 };
 const shiftBy = (n: 1 | -1, all?: boolean) => () => { const { d, line } = here(); apply(org.shiftSubtree(d, line, n, all ?? hiddenTo(line) !== undefined)); };
+/** Tab and S-Tab in visual mode: every heading the selection touches, as org does with a region; the selection stays. */
+const shiftSelected = (n: 1 | -1) => () => {
+  const s = app.view.state, r = s.selection.main, from = s.doc.lineAt(r.from).number - 1, end = s.doc.lineAt(r.to), last = end.number - 1 > from && r.to === end.from ? end.number - 2 : end.number - 1;
+  const edits = org.shiftHeadings(doc(), from, hiddenTo(last) ?? last, n);
+  if (!edits) { if (n < 0) globalCycle(); else if (facts['org.onFold'](snapshot())) cycle(); return; } // what the key does outside visual mode
+  const at = (p: org.Pos) => s.doc.line(p.line + 1).from + p.ch, changes = s.changes(edits.map(e => ({ from: at(e.start), to: at(e.end), insert: e.text })));
+  app.view.dispatch({ changes, selection: EditorSelection.range(changes.mapPos(r.anchor, -1), changes.mapPos(r.head, -1)), annotations: isolateHistory.of('full') });
+};
 const move = (n: 1 | -1) => () => {
   const { d, line, ch } = here(), h = d.needHeading(line), from = h.line, shut = folded().filter(f => f.start >= from && f.start < h.treeEnd).map(f => f.start - from), r = org.moveSubtree(d, line, n);
   apply(r.edits); cursorTo(r.line + line - from, ch); foldLines(shut.map(x => x + r.line));
@@ -204,7 +212,7 @@ export const run: Record<string, (arg?: any) => void> = {
   'org.timestamp': stampAt(true), 'org.timestampInactive': stampAt(false), 'org.timestampNow': () => insertText(org.stamp(new Date(), false, true)),
   'org.toggleCheckbox': () => { const { d, line } = here(); apply(org.toggleCheckbox(d, line)); },
   'org.spaceHeadings': () => { const r = org.spaceHeadings(doc()); apply(r.edits); say(r.count ? `${r.count === 1 ? '1 blank line' : `${r.count} blank lines`} added before headings` : 'Every heading has a blank line before it already'); },
-  'org.promoteSubtree': shiftBy(-1, true), 'org.demoteSubtree': shiftBy(1, true), 'org.promote': shiftBy(-1, false), 'org.demote': shiftBy(1, false), 'org.shiftRight': shiftBy(1), 'org.shiftLeft': shiftBy(-1),
+  'org.promoteSubtree': shiftBy(-1, true), 'org.demoteSubtree': shiftBy(1, true), 'org.promote': shiftBy(-1, false), 'org.demote': shiftBy(1, false), 'org.shiftRight': shiftBy(1), 'org.shiftLeft': shiftBy(-1), 'org.demoteHeadings': shiftSelected(1), 'org.promoteHeadings': shiftSelected(-1),
   'org.moveSubtreeDown': move(1), 'org.moveSubtreeUp': move(-1), 'org.insertHeadingBelow': insertNew(false), 'org.insertHeadingAbove': insertNew(true),
   'org.enter': () => { const { d, line } = here(); apply(org.clearItem(d, line)); cursorTo(line); },
   'org.halfPageDown': halfPage(true), 'org.halfPageUp': halfPage(false), 'org.right': byDay(1), 'org.left': byDay(-1),
@@ -221,8 +229,11 @@ export const run: Record<string, (arg?: any) => void> = {
 };
 
 // ---- Vim commands that VS Code or org has a say in ----
-vim.defineAction('undo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!undo(app.view)) { if (!i) say('Nothing more to undo'); break; } });
-vim.defineAction('redo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!redo(app.view)) { if (!i) say('Nothing more to redo'); break; } });
+// Undo puts back the selection from before the change, which after a change made in visual mode would start visual mode
+// again. Vim's u ends in normal mode, at the start of what changed.
+const toNormal = () => { const r = app.view.state.selection.main; if (!r.empty) app.view.dispatch({ selection: { anchor: r.from } }); };
+vim.defineAction('undo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!undo(app.view)) { if (!i) say('Nothing more to undo'); break; } toNormal(); });
+vim.defineAction('redo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?? 1); i++) if (!redo(app.view)) { if (!i) say('Nothing more to redo'); break; } toNormal(); });
 const act = (keys: string, id: string, f: () => void) => { vim.defineAction(id, () => { attempt(f); }); vim.mapCommand(keys, 'action', id, {}, { context: 'normal' }); };
 act('za', 'orgFold', () => cycle()); act('zo', 'orgOpen', () => cycle('open')); act('zc', 'orgClose', () => cycle('close')); act('zR', 'orgOpenAll', () => showAs('showall')); act('zM', 'orgCloseAll', () => showAs('overview'));
 act('gx', 'orgLink', () => { const { line, ch } = here(); openLink(linkAt(lineAt(line).text, ch)); });
