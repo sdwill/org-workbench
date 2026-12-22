@@ -109,6 +109,8 @@
 
 ** WIP Promoting/demoting multiple headlines simultaneously
 :LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:26] \\
+  On Scott's answer visual >/< shift the selected headings too, as evil-org does in Doom (checked in evil-org.el and Doom's org config: headings only, count ignored, selection kept); with no heading they indent as in Vim. Headless Chrome on the rendered page; the text view not tried with VSCodeVim. Merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
   In visual mode Tab fell through to fold cycling or VS Code's indent (the spaces), and S-Tab ran the global cycle. New shiftHeadings shifts each selected heading line, as org does with a region (checked against org 9.8.7), on Tab/S-Tab in Visual and VisualLine in both views, keeping the selection, one undo per press. Core tests and the rendered page in headless Chrome; the text view not tried with VSCodeVim. Merged into main. Scott: visual >/< should do the same; that follows.
 - [2026-12-22 Tue 09:17] State "WIP" from "BUGFIX" \\
