@@ -18,3 +18,4 @@ export * from './run';
 export { atLevel, expandTemplate, findHeadline, formatTime, placeEntry, templateProblem } from './capture';
 export type { CaptureTemplate } from './capture';
 export * from './refile';
+export { spaceHeadings } from './spacing';

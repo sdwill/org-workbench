@@ -652,6 +652,11 @@
         "category": "Org"
       },
       {
+        "command": "org.spaceHeadings",
+        "title": "Add a Blank Line Before Every Heading",
+        "category": "Org"
+      },
+      {
         "command": "org.insertHeadingBelow",
         "title": "Insert List Item or Heading Below",
         "category": "Org"
@@ -889,6 +894,10 @@
         },
         {
           "command": "org.moveSubtreeUp",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.spaceHeadings",
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {

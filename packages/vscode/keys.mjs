@@ -67,6 +67,7 @@ export const commands = [
   ['org.shiftLeft', 'Promote Heading, With Its Subtree if Folded', null, [['shift+, shift+,', `org.onHeading && ${IDLE}`], ['shift+tab', TYPING]]],
   ['org.moveSubtreeDown', 'Move Subtree Down', 'm s j', [['alt+j', 'org.onHeading']]],
   ['org.moveSubtreeUp', 'Move Subtree Up', 'm s k', [['alt+k', 'org.onHeading']]],
+  ['org.spaceHeadings', 'Add a Blank Line Before Every Heading', null],
   ['org.insertHeadingBelow', 'Insert List Item or Heading Below', null, [['ctrl+enter'], ['cmd+enter', null, 'mac']]],
   ['org.insertHeadingAbove', 'Insert List Item or Heading Above', null, [['ctrl+shift+enter'], ['cmd+shift+enter', null, 'mac']]],
   ['org.enter', 'Remove an Empty Bullet', null, [['enter', "org.onEmptyItem && vim.mode == 'Insert' && !suggestWidgetVisible"]]],

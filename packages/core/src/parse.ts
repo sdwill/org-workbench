@@ -22,7 +22,7 @@ export interface Clock { line: number; start: Date; end?: Date; stamp: Timestamp
 export interface Block { start: number; end: number; name: string }
 export interface Drawer { start: number; end: number; name: string }
 
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TAGS = String.raw`[ \t]+(:[\p{L}\p{N}_@#%:]+:)`;
 
 export const PLANNING = /^[ \t]*(?:CLOSED|DEADLINE|SCHEDULED):/;

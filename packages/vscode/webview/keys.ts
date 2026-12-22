@@ -203,6 +203,7 @@ export const run: Record<string, (arg?: any) => void> = {
   'org.tags': () => setTags(cursorLine()), 'org.schedule': plan('SCHEDULED', 'Schedule'), 'org.deadline': plan('DEADLINE', 'Deadline'),
   'org.timestamp': stampAt(true), 'org.timestampInactive': stampAt(false), 'org.timestampNow': () => insertText(org.stamp(new Date(), false, true)),
   'org.toggleCheckbox': () => { const { d, line } = here(); apply(org.toggleCheckbox(d, line)); },
+  'org.spaceHeadings': () => { const r = org.spaceHeadings(doc()); apply(r.edits); say(r.count ? `${r.count === 1 ? '1 blank line' : `${r.count} blank lines`} added before headings` : 'Every heading has a blank line before it already'); },
   'org.promoteSubtree': shiftBy(-1, true), 'org.demoteSubtree': shiftBy(1, true), 'org.promote': shiftBy(-1, false), 'org.demote': shiftBy(1, false), 'org.shiftRight': shiftBy(1), 'org.shiftLeft': shiftBy(-1),
   'org.moveSubtreeDown': move(1), 'org.moveSubtreeUp': move(-1), 'org.insertHeadingBelow': insertNew(false), 'org.insertHeadingAbove': insertNew(true),
   'org.enter': () => { const { d, line } = here(); apply(org.clearItem(d, line)); cursorTo(line); },

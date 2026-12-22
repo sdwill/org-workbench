@@ -134,6 +134,12 @@ entry is filed, so dropping a capture leaves the old clock running.
 and the agenda files, down to `refile.maxLevel` (3). A file's name alone puts it at the top level. The subtree's levels follow its new parent.
 `SPC m r .` picks from this file only, `SPC m r c` refiles under the running clock, and `SPC m r l` to the last place again.
 In another file, `u` puts the subtree back here, but the copy there stays.
+With `blankLineBeforeHeading` on (the default), a refiled subtree gets a blank line above it and before the heading after it,
+unless one is there already, and the heading that followed it where it was taken from keeps the blank line it had.
+
+**Org: Add a Blank Line Before Every Heading** (from the command palette) does the same for a whole file, in one change that `u` takes back:
+every heading that comes straight after text, a drawer or its parent heading gets a blank line above it. The first line of the file
+and lines starting with `*` inside `#+begin_…`/`#+end_…` blocks are left alone, and blank lines already there stay as they are.
 
 ## Code blocks
 
