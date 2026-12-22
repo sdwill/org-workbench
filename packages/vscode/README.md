@@ -109,13 +109,21 @@ Conditions: `date`, `deadline` and `scheduled` (`past`, `today`, `future`, `any`
 
 ## Capture and refile
 
-`SPC X` lists the capture templates; press a template's key. The entry opens in a capture buffer of its own, with the cursor where
-the template has `%?`, in insert mode. `C-c C-c` (or `ZZ`) files it and closes the buffer; `C-c C-k` (or `ZQ`) drops it, and nothing is written.
-`C-c C-w` in the buffer files it under a heading you pick instead. The target file is saved unless it already had unsaved changes.
+`SPC X` lists the capture templates; press a template's key. A small box opens at the top of the window, where the template picker and
+**Jump to a headline** (`Cmd+R`) are, for the heading: what you type goes where the template has `%?`, and the line under the box shows the
+entry as it will be filed. `Enter` (or `C-c C-c`) files it; `Esc` (or `C-c C-k`) drops it, and nothing is written. `C-c C-w` files it under a
+heading you pick instead, and `Shift+Enter` carries on in a capture buffer, with the heading filled in and the cursor on a new line under the entry,
+to write a body (the two buttons in the box do the same). The box works the same over the text view, the rendered page and the agenda
+(`SPC X` works in all three), and it stays open if you click elsewhere. It is VS Code's input box, so it has one line, and Vim keys don't work in it.
+
+With `"window": "buffer"` under `"capture"`, the entry opens in a capture buffer straight away, as in Emacs. In the buffer the cursor is where
+the template has `%?`, in insert mode. `C-c C-c` (or `ZZ`) files it and closes the buffer; `C-c C-k` (or `ZQ`) drops it. `C-c C-w` in the buffer
+files it under a heading you pick instead. Either way, the target file is saved unless it already had unsaved changes.
 
 ```jsonc
 "capture": {
   "file": "~/Documents/notes/inbox.org",
+  "window": "popup",
   "templates": [
     { "key": "t", "name": "Todo", "template": "* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U", "emptyLines": 1 },
     { "key": "W", "name": "Work (interrupt)", "template": "* %<%m%d> %?\n%U", "emptyLines": 1,
@@ -127,7 +135,7 @@ the template has `%?`, in insert mode. `C-c C-c` (or `ZZ`) files it and closes t
 These two are the defaults. A template takes `file` (otherwise `capture.file`), `headline` (file+headline), `emptyLines`, `clockIn`, `clockKeep`
 and `jumpToCaptured`, as org's `:empty-lines`, `:clock-in`, `:clock-keep` and `:jump-to-captured`. In the template, `%?` is the cursor,
 `%U`/`%u` an inactive timestamp with/without the time, `%T`/`%t` active ones, `%<…>` a date in `format-time-string` codes and `%%` a percent sign.
-With `clockIn`, the entry's clock starts when the capture began, and the clock that was running stops at that moment. That happens when the
+With `clockIn`, the entry's clock starts when the capture began (when the template was picked), and the clock that was running stops at that moment. That happens when the
 entry is filed, so dropping a capture leaves the old clock running.
 
 `SPC m s r` (`C-c C-w`) moves the subtree at the cursor under a heading you pick, by its path (`todo.org/Projects/Site`), from this file

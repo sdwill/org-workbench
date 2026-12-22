@@ -296,6 +296,15 @@ test('capture templates fill in dates as Emacs would', () => {
   assert.deepEqual(core.expandTemplate('* note\nbody', at).cursor, { line: 0, ch: 6 });
   assert.equal(core.formatTime('%A %B %e, %I:%M:%S %p, day %j', at), 'Sunday December 20, 03:07:09 PM, day 354');
 });
+test('the capture popup puts what was typed where %? is', () => {
+  assert.deepEqual(core.fillTemplate('* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U', at, 'Call Ann'), ['* TODO Call Ann', '<2026-12-20 Sun +1d>', '[2026-12-20 Sun 15:07]']);
+  assert.deepEqual(core.fillTemplate('* %<%m%d> %?\n%U', at, 'printer'), ['* 1220 printer', '[2026-12-20 Sun 15:07]']);
+  assert.deepEqual(core.fillTemplate('* TODO %? :work:', at, 'a\nb'), ['* TODO a b :work:']);
+  assert.deepEqual(core.fillTemplate('* note\nbody', at, 'x'), ['* notex', 'body']);
+  assert.equal(core.readConfig('{ "capture": { "window": "buffer" } }').config.capture.window, 'buffer');
+  assert.equal(core.defaultConfig.capture.window, 'popup');
+  assert.equal(core.readConfig('{ "capture": { "window": "float" } }').problems.length, 1);
+});
 test('capture templates are checked when the settings are read', () => {
   const read = t => core.readConfig(JSON.stringify({ capture: { templates: t } })).problems;
   assert.deepEqual(read([{ key: 'b', name: 'Book', template: '* %?', file: '~/books.org', headline: 'Inbox' }]), []);

@@ -157,11 +157,16 @@
         "capture": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Capture (SPC X): write an entry in a buffer of its own, then file it with C-c C-c, or drop it with C-c C-k.",
+          "description": "Capture (SPC X): type the heading in a popup at the top of the window and press Enter, or write the entry in a buffer of its own, then file it with C-c C-c, or drop it with C-c C-k.",
           "properties": {
             "file": {
               "type": "string",
               "description": "Where entries go when a template names no file, like +org-capture-todo-file. Made if it isn't there."
+            },
+            "window": {
+              "enum": ["popup", "buffer"],
+              "default": "popup",
+              "description": "\"popup\": one line for the heading in a box at the top of the window, where the pickers are; Enter files it, Shift+Enter carries on in a capture buffer for a body. \"buffer\": open the entry in a capture buffer straight away, as org-capture does."
             },
             "templates": {
               "type": "array",
