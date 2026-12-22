@@ -86,7 +86,7 @@ export const commands = [
   ['org.promoteHeadings', 'Promote Every Heading in the Selection', null, [['shift+tab', SELECTING]]],
   ['org.agenda', 'Open the Agenda', 'z'],
   ['org.toggleRendered', 'Switch Between Rendered Notes and Text', 'm v'],
-  ['org.toggleLineNumbers', 'Line Numbers: On, Relative or Off', 't l'],
+  ['org.toggleLineNumbers', 'Line Numbers in Rendered Notes: On, Relative or Off', 't l'],
   ['org.toggleGitGutter', 'Git Changes in the Gutter of Rendered Notes (On or Off)', 't g'],
   ['org.renderedByDefault', 'Open Org Files Rendered by Default (On or Off)', null],
   ['org.editStylesheet', 'Edit Stylesheet for Rendered Notes', null],

@@ -281,7 +281,7 @@
     },
     {
       "command": "org.toggleLineNumbers",
-      "title": "Line Numbers: On, Relative or Off",
+      "title": "Line Numbers in Rendered Notes: On, Relative or Off",
       "keys": "SPC t l"
     },
     {
@@ -437,14 +437,14 @@
             "relative",
             "off"
           ],
-          "default": "editor",
+          "default": "on",
           "enumDescriptions": [
             "As `editor.lineNumbers` has them for org files",
             "Line numbers",
             "Distance from the cursor line, counted in lines on screen (a fold is one line)",
             "No line numbers"
           ],
-          "markdownDescription": "Line numbers in the gutter of rendered notes. `SPC t l` goes through on, relative and off."
+          "markdownDescription": "Line numbers in the gutter of rendered notes. `SPC t l` goes through on, relative and off. The text view keeps `editor.lineNumbers`."
         },
         "org.rendered.gitGutter": {
           "type": "boolean",
@@ -775,7 +775,7 @@
       },
       {
         "command": "org.toggleLineNumbers",
-        "title": "Line Numbers: On, Relative or Off",
+        "title": "Line Numbers in Rendered Notes: On, Relative or Off",
         "category": "Org"
       },
       {

@@ -17,12 +17,6 @@ function lineNumbers(d?: vscode.TextDocument): Numbers {
   const v = own && own !== 'editor' ? own : editor === 'interval' ? 'on' : editor;
   return v === 'relative' || v === 'off' ? v : 'on';
 }
-/** SPC t l in the text view: the editor's own line numbers for org files, in the same order. */
-export async function cycleEditorLineNumbers() {
-  const c = vscode.workspace.getConfiguration('editor', { languageId: 'org' }), now = c.get<string>('lineNumbers'), next = NEXT[now === 'relative' || now === 'off' ? now : 'on'];
-  await c.update('lineNumbers', next, vscode.ConfigurationTarget.Global, true);
-  say(`Line numbers: ${next}`);
-}
 interface At { line: number; ch: number }
 interface Change { start: At; end: At; text: string }
 const unix = (s: string) => s.replace(/\r\n?/g, '\n');
@@ -201,11 +195,12 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
 <script nonce="${nonce}" src="${at('webview.js')}"></script></body></html>`;
   }
 
-  /** SPC t l: line numbers, relative numbers, none, as Doom cycles them. Kept in the settings. */
+  /** SPC t l: line numbers, relative numbers, none, as Doom cycles them. Kept in the settings. Only the page's: the text
+   *  view keeps editor.lineNumbers, which the key never changes. */
   async cycleLineNumbers() {
-    const v = this.active, next = NEXT[lineNumbers(v?.document)];
+    const v = this.active, d = v?.document ?? vscode.window.activeTextEditor?.document, next = NEXT[lineNumbers(d)];
     await vscode.workspace.getConfiguration('org').update('rendered.lineNumbers', next, vscode.ConfigurationTarget.Global);
-    v?.post({ type: 'say', text: `Line numbers: ${next}` });
+    if (v) v.post({ type: 'say', text: `Line numbers: ${next}` }); else say(`Line numbers in rendered notes: ${next}`);
   }
   /** SPC t g: git's changes in the gutter, shown or hidden. */
   async toggleGit() {

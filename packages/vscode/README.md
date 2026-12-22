@@ -29,9 +29,9 @@ colours (`--mode-normal`, `--mode-insert`, `--mode-visual` and `--mode-replace` 
 
 On the left is a gutter, as in the text view: line numbers, git's changes, and the fold arrows. The numbers are the file's own, so
 they jump over a folded heading or a closed drawer, as in Vim. `SPC t l` goes from line numbers to relative ones to none
-(`org.rendered.lineNumbers`; until you press it, the page follows `editor.lineNumbers`). Relative numbers count lines on screen, so a
-fold or a drawer is one; a long line that wraps is one too, as in Vim, so they count `j` rather than `gj`. In the text view, `SPC t l`
-goes through `editor.lineNumbers` for org files instead. Lines added, changed or deleted since the file was last staged or committed
+(`org.rendered.lineNumbers`; set it to `editor` to follow `editor.lineNumbers`). Relative numbers count lines on screen, so a
+fold or a drawer is one; a long line that wraps is one too, as in Vim, so they count `j` rather than `gj`. The page's numbers are its
+own: the text view keeps `editor.lineNumbers`, and `SPC t l` pressed there changes the page's setting, not the text view's. Lines added, changed or deleted since the file was last staged or committed
 are marked in your theme's gutter colours, compared with git's index as VS Code's own gutter does; a folded heading shows what changed
 under it. `SPC t g` shows or hides them (`org.rendered.gitGutter`). `--c-number`, `--c-number-here`, `--number-font`, `--number-size`,
 `--git-added`, `--git-modified`, `--git-deleted` and `--git-width` in the stylesheet change how they look.
@@ -298,7 +298,7 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `S-Tab` | Promote Every Heading in the Selection |
 | `SPC z` | Open the Agenda |
 | `SPC m v` | Switch Between Rendered Notes and Text |
-| `SPC t l` | Line Numbers: On, Relative or Off |
+| `SPC t l` | Line Numbers in Rendered Notes: On, Relative or Off |
 | `SPC t g` | Git Changes in the Gutter of Rendered Notes (On or Off) |
 | `SPC m ?` | Show Keys |
 | `Cmd-r` (Mac) | Jump to a headline in this file |
