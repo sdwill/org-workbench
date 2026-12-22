@@ -100,8 +100,8 @@ function grid() {
     return `<div class="day" data-n="${n}">${lay(all).map(p => {
       const side = `left:calc(${(p.lane! / p.lanes!) * 100}% + 1px);width:calc(${100 / p.lanes!}% - 3px);`; if (p.c !== undefined) sides.set(p.c, side);
       // As high as it really is, however short: a minute or two is what there is most to find.
-      if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" ${menu(`g:${p.from}`)} data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" title="${gapText(p)}" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
-      if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" title="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
+      if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" ${menu(`g:${p.from}`)} data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
+      if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" aria-label="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
       const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" ${menu(`c:${p.c}`)} data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
     }).join('')}${seams(s).map(([c, o]) => `<div class="seam" data-seam="${c}" data-o="${o}" style="${sides.get(c) ?? ''}top:calc(${(blocks[c].z - s) / 60}*var(--hour))" title="Drag to move where ${esc(blocks[c].title)} ends and ${esc(blocks[o].title)} starts; with Alt, only the one you grab"></div>`).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
   }).join('');
@@ -128,7 +128,7 @@ function place(e: HTMLElement) {
   const b = blocks[+e.dataset.c!], s = dayStart(D!.days[+(e.parentElement as HTMLElement).dataset.n!]), from = Math.max(b.a, s), to = Math.min(Math.max(b.z, from), s + 1440), long = to - from;
   e.style.top = `calc(${(from - s) / 60}*var(--hour))`; e.style.height = `calc(${Math.max(long, LEAST) / 60}*var(--hour) - 1px)`; e.hidden = b.a >= s + 1440 || (b.z <= s && b.a < s);
   const when = b.end === undefined ? `since ${face(b.a)}` : `${face(b.a)} to ${face(b.z)}`, text = `${b.title}, ${when}, ${hours(Math.max(0, b.z - b.a))}`;
-  e.querySelector('.in')!.innerHTML = `<b>${esc(b.title)}</b> <small class="num">${when}</small>`; e.title = text; e.setAttribute('aria-label', text); e.classList.toggle('thin', long < 40); e.classList.toggle('tiny', long < 21);
+  e.querySelector('.in')!.innerHTML = `<b>${esc(b.title)}</b> <small class="num">${when}</small>`; e.setAttribute('aria-label', text); e.classList.toggle('thin', long < 40); e.classList.toggle('tiny', long < 21);
 }
 
 let flat: Task[] = [];
@@ -140,11 +140,12 @@ function when(i: Task): string {
   if (i.kind === 'closed') return `finished ${day}${t && ` at ${t}`}`;
   return `${i.kind === 'scheduled' ? 'scheduled ' : ''}${day}${t && ` at ${t}${i.end !== undefined ? ` to ${face(i.end)}` : ''}`}`;
 }
+const states = (i: { todo?: string }) => /^(NEXT|ACTIVE|STRT|STARTED|DOING|PROG\w*|READING)$/i.test(i.todo!) ? ' next' : /^(A?WAIT\w*|HOLD|BLOCKED|PAUSED|IDEA)$/i.test(i.todo!) ? ' wait' : '';
 function list() {
   const d = D!, old = flat[S.sel], seen: Task[] = [], groups = d.groups.map(g => ({ name: g.name, items: g.items.filter(i => { if (seen.some(x => same(x, i))) return false; seen.push(i); return true; }) })).filter(g => g.items.length);
   const use = S.by === 'group' ? groups : d.files.map((f, n) => ({ name: f.name, items: seen.filter(i => i.file === n) })).filter(g => g.items.length);
   flat = use.flatMap(g => g.items); if (old) { const k = flat.findIndex(i => same(i, old)); S.sel = k >= 0 ? k : Math.min(S.sel, flat.length - 1); }
-  let n = 0; const states = (i: Task) => /^(NEXT|ACTIVE|STRT|STARTED|DOING|PROG\w*|READING)$/i.test(i.todo!) ? ' next' : /^(A?WAIT\w*|HOLD|BLOCKED|PAUSED|IDEA)$/i.test(i.todo!) ? ' wait' : '';
+  let n = 0;
   $('list').innerHTML = `${d.problem ? `<p class="problem">${esc(d.problem)} <button data-settings>Open settings</button></p>` : ''}${use.map(g => `<h2>${esc(g.name)} <span class="soft num">${g.items.length}</span></h2>${g.items.map(i => { const k = n++; return `<div class="it${k === S.sel ? ' here' : ''}${i.done ? ' done' : ''}" data-i="${k}" style="${colour(i.file)}"><i title="${esc(d.files[i.file].name)}"></i>${i.todo ? `<button class="o-kw${i.done ? ' done' : states(i)}" data-todo tabindex="-1" aria-label="Change state: ${esc(i.todo)}">${esc(i.todo)}</button>` : ''}<button class="t" data-open tabindex="-1">${i.priority ? `<b class="pri">${esc(i.priority)}</b> ` : ''}${esc(i.title)}</button>${i.tags.map(t => `<span class="o-tag">${esc(t)}</span>`).join('')}<span class="w${i.date < d.today && !i.done && i.kind === 'deadline' ? ' late' : ''}">${esc(when(i))}</span></div>`; }).join('')}`).join('') || (d.problem ? '' : '<p class="soft">Nothing is due or scheduled.</p>')}${S.report && d.report.length ? `<h2>Clock report</h2>${clockHtml(d.report)}` : ''}`;
 }
 function month() {
@@ -159,7 +160,7 @@ function month() {
 /** Show one page or the other. */
 function page() { const p = $('page'); p.classList.toggle('tasks', S.view === 'tasks'); p.classList.toggle('calendar', S.view === 'calendar'); $('grid').hidden = S.view !== 'calendar'; $('list').hidden = S.view !== 'tasks'; }
 function draw() {
-  if (!D) return; page();
+  if (!D) return; page(); const was = tipOn ? tipBy : undefined;
   // What had the focus gets it back once drawn again: a block, a deadline or a date in the month.
   const f = document.activeElement as HTMLElement | null, b = f?.dataset.c !== undefined ? blocks[+f.dataset.c] : undefined, plan = f?.dataset.at, gap = f?.dataset.g, day = f?.closest('#month') ? f.dataset.day : undefined;
   top(); grid(); list(); month();
@@ -168,6 +169,7 @@ function draw() {
   else if (gap) $('grid').querySelector<HTMLElement>(`.gap[data-g="${gap}"]`)?.focus({ preventScroll: true });
   else if (wantDay) { into(cell(wantDay)); wantDay = ''; } else if (day) cell(day)?.focus({ preventScroll: true });
   if (document.hasFocus() && $('ask').hidden && (!document.activeElement || document.activeElement === document.body)) app.focus();
+  tipAgain(was);
 }
 
 // ---- Moving around the calendar with h j k l ----
@@ -226,7 +228,7 @@ $('grid').addEventListener('pointerdown', p => {
   let moved = false, x = p.clientX, y = p.clientY, scroll = 0;
   const show = () => {
     const by = ((y + box.scrollTop - y0) / hour) * 60; if (!moved && Math.abs(y - p.clientY) < 4 && Math.abs(x - p.clientX) < 8) return;
-    if (!moved) { moved = dragging = true; e.classList.add('drag'); $('grid').classList.add('dragging'); }
+    if (!moved) { moved = dragging = true; e.classList.add('drag'); $('grid').classList.add('dragging'); hideTip(); }
     if (part === 'both') {
       const col = document.elementsFromPoint(x, y).find(n => n.classList.contains('day')) as HTMLElement | undefined; if (col && col !== e.parentElement) col.append(e);
       const n = +(e.parentElement as HTMLElement).dataset.n!, s = dayStart(D!.days[n]), want = a0 + closeTo(by) + (dayStart(D!.days[n]) - dayStart(D!.days[n0]));
@@ -243,7 +245,7 @@ $('grid').addEventListener('pointerdown', p => {
 });
 let typed: ReturnType<typeof setTimeout> | undefined;
 /** Arrow keys on a block: move it, or with Shift change when it ends. */
-function nudge(e: HTMLElement, up: boolean, size: boolean) { const b = blocks[+e.dataset.c!], by = app.config.agenda.snap * (up ? -1 : 1); if (b.end === undefined) return; if (!size) b.a += by; b.z = Math.max(b.a + app.config.agenda.snap, b.z + by); for (const o of $('grid').querySelectorAll<HTMLElement>(`[data-c="${e.dataset.c}"]`)) place(o); clearTimeout(typed); dragging = true; typed = setTimeout(() => { dragging = false; if (late) { D = late; late = undefined; } save([b]); }, 600); }
+function nudge(e: HTMLElement, up: boolean, size: boolean) { const b = blocks[+e.dataset.c!], by = app.config.agenda.snap * (up ? -1 : 1); if (b.end === undefined) return; if (!size) b.a += by; b.z = Math.max(b.a + app.config.agenda.snap, b.z + by); for (const o of $('grid').querySelectorAll<HTMLElement>(`[data-c="${e.dataset.c}"]`)) place(o); retip(); clearTimeout(typed); dragging = true; typed = setTimeout(() => { dragging = false; if (late) { D = late; late = undefined; } save([b]); }, 600); }
 /** c s: an entry ends where the next one that day starts, so a minute or two between tasks is clocked to the first. On a gap, the entry before it. */
 function snap(e: HTMLElement | null | undefined) {
   if (!e) throw new org.OrgError('Pick a clocked entry or a gap with j first');
@@ -261,6 +263,101 @@ function snap(e: HTMLElement | null | undefined) {
 const openClock = (e: HTMLElement, beside = false) => app.post({ type: 'open', at: placeOf(e), beside });
 // The grid holds the pointer while a block is pressed, so ask what is under it.
 $('grid').addEventListener('dblclick', p => { const e = document.elementsFromPoint(p.clientX, p.clientY).find(x => x.classList.contains('ev') || x.classList.contains('plan')) as HTMLElement | undefined; if (e) openClock(e); });
+
+// ---- The tooltip: a block, deadline or gap in full, under the mouse or beside the piece that j and k focused ----
+const tip = document.createElement('div'); tip.id = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.append(tip);
+/** What the tooltip is for, and whether it follows the mouse or sits beside a focused piece. The last of the two used wins. */
+let tipOn: HTMLElement | undefined, tipBy: 'mouse' | 'focus' = 'mouse', tipWait: ReturnType<typeof setTimeout> | undefined, pressed = false;
+/** Whether the keyboard was used last: a block focused by a click or a drag gets no tooltip of its own once the mouse leaves. */
+let byKeys = false;
+const mouse = { x: -1, y: -1 };
+const columnOf = (e: HTMLElement) => dayStart(D!.days[+(e.closest('.day') as HTMLElement).dataset.n!]);
+/** A minute as a time, with the date when it isn't on the day of the column. An end at midnight is still that day's. */
+const timeOn = (m: number, s: number, end = false) => (m < s || (end ? m > s + 1440 : m >= s + 1440) ? `${short(org.dayKey(new Date(moment(m))))} ` : '') + face(m);
+const headOf = (h: { todo?: string; done?: boolean; priority?: string; title: string; tags: string[] }) =>
+  `${h.todo ? `<span class="o-kw${h.done ? ' done' : states(h)}">${esc(h.todo)}</span> ` : ''}${h.priority ? `<b class="pri">${esc(h.priority)}</b> ` : ''}${esc(h.title)}${h.tags.map(t => `<span class="o-tag">${esc(t)}</span>`).join('')}`;
+const whereOf = (file: number, path: string[] = []) => `<div class="soft">${[D!.files[file].name, ...path].map(esc).join(' › ')}</div>`;
+/** The time clocked to a heading on a day: its own entries, and with those of the headings under it. */
+function dayTotal(b: Block, s: number) {
+  let own = 0, all = 0, n = 0;
+  for (const o of blocks) {
+    if (o.file !== b.file) continue;
+    const m = Math.max(0, Math.min(o.z, s + 1440) - Math.max(o.a, s)), mine = o.heading === b.heading;
+    if (mine && (m || o.a >= s && o.a < s + 1440)) { own += m; n++; }
+    if (mine || o.parents.includes(b.heading)) all += m;
+  }
+  return { own, all, n };
+}
+function tipHtml(e: HTMLElement): string {
+  const s = columnOf(e);
+  if (e.dataset.c !== undefined) {
+    const b = blocks[+e.dataset.c], t = dayTotal(b, s), day = s === dayStart(D!.today) ? 'today' : `on ${short(org.dayKey(new Date(moment(s))))}`;
+    const span = b.end === undefined ? `since ${timeOn(b.a, s)}, ${hours(Math.max(0, b.z - b.a))} so far` : `${timeOn(b.a, s)} to ${timeOn(b.z, s, true)}, ${hours(Math.max(0, b.z - b.a))}`;
+    return `<div class="tt-h" style="${colour(b.file)}">${headOf(b)}</div>${whereOf(b.file, b.path)}<div class="num">${span}</div>
+      <div class="num">Clocked ${day}: ${hours(t.own)}${t.n > 1 ? ` in ${t.n} entries` : ''}${t.all > t.own ? `; ${hours(t.all)} with the headings under it` : ''}</div>`;
+  }
+  if (e.dataset.p !== undefined) {
+    const i = D!.fixed[+e.dataset.p];
+    return `<div class="tt-h" style="${colour(i.file)}">${headOf(i)}</div>${whereOf(i.file)}<div class="num">Due at ${face(i.start!)}${i.end !== undefined ? ` to ${face(i.end)}` : ''}</div>`;
+  }
+  const from = +e.dataset.g!, to = +e.dataset.to!, before = blocks.find(b => b.z === from && b.end !== undefined), after = blocks.find(b => b.a === to);
+  return `<div class="tt-h tt-gap">Nothing clocked</div><div class="num">${timeOn(from, s)} to ${timeOn(to, s, true)}, ${hours(to - from)}</div>
+    ${before || after ? `<div class="soft">${esc([before && `After ${before.title}`, after && `${before ? 'before' : 'Before'} ${after.title}`].filter(x => x).join(', '))}</div>` : ''}${before ? '<div class="soft">c s clocks it to the entry before</div>' : ''}`;
+}
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(n, hi));
+/** Near the mouse, below and to the right of it unless that runs off the window; beside a focused piece, or else above or below it. */
+function placeTip() {
+  tip.style.left = tip.style.top = '0'; tip.hidden = false;
+  const e = tipOn!, M = 6, W = innerWidth, H = innerHeight, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x: number, y: number;
+  if (tipBy === 'mouse') {
+    x = mouse.x + 14; if (x + w > W - M) x = mouse.x - 14 - w;
+    y = mouse.y + 18; if (y + h > H - M) y = mouse.y - 10 - h;
+  } else {
+    // Only the part of the piece that the grid shows.
+    const r = e.getBoundingClientRect(), v = $('grid').querySelector('.hours')!.getBoundingClientRect(), top = Math.max(r.top, v.top), bottom = Math.min(r.bottom, v.bottom);
+    if (bottom <= top) { tip.hidden = true; return; }
+    y = clamp(top, M, H - h - M);
+    if (r.right + 8 + w <= W - M) x = r.right + 8; else if (r.left - 8 - w >= M) x = r.left - 8 - w;
+    else { x = r.left; y = bottom + 6 + h <= H - M ? bottom + 6 : top - 6 - h >= M ? top - 6 - h : bottom - h - 4; }
+  }
+  tip.style.left = `${clamp(x, M, W - w - M)}px`; tip.style.top = `${clamp(y, M, H - h - M)}px`;
+}
+function showTip(e: HTMLElement, by: 'mouse' | 'focus') {
+  clearTimeout(tipWait); if (pressed || S.view !== 'calendar' || !e.isConnected || e.hidden) return hideTip();
+  tipOn = e; tipBy = by; tip.innerHTML = tipHtml(e); placeTip();
+}
+function hideTip() { clearTimeout(tipWait); tip.hidden = true; tipOn = undefined; }
+/** The tooltip again, for the same piece, after a nudge has changed its times. */
+function retip() { if (tipOn) showTip(tipOn, tipBy); }
+const pieceAt = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('#grid .ev, #grid .plan, #grid .gap') ?? undefined;
+const focusTip = () => { const f = onPiece(); if (f && byKeys) showTip(f, 'focus'); else hideTip(); };
+/** After a redraw the pieces are new: the tooltip goes to what is now under the mouse or focused. */
+function tipAgain(was: typeof tipBy | undefined) {
+  if (!was) return;
+  if (was === 'mouse') { const e = pieceAt(document.elementFromPoint(mouse.x, mouse.y)); if (e) return showTip(e, 'mouse'); }
+  focusTip();
+}
+$('grid').addEventListener('pointermove', p => {
+  if (p.pointerType !== 'mouse') return;
+  mouse.x = p.clientX; mouse.y = p.clientY; const e = pieceAt(p.target);
+  if (!e) { if (tipBy === 'mouse') { clearTimeout(tipWait); if (tipOn) focusTip(); } return; }
+  if (e === tipOn && tipBy === 'mouse') return placeTip();
+  // As a tooltip is, after a moment; at once when one is already up.
+  clearTimeout(tipWait); if (tipOn && tipBy === 'mouse') showTip(e, 'mouse'); else tipWait = setTimeout(() => showTip(e, 'mouse'), 400);
+});
+$('grid').addEventListener('pointerleave', () => { if (tipBy === 'mouse') { clearTimeout(tipWait); focusTip(); } });
+// Pressed, a block is being dragged or about to be: no tooltip until the button is let go.
+$('grid').addEventListener('pointerdown', () => { pressed = true; byKeys = false; hideTip(); }, true);
+window.addEventListener('keydown', () => { byKeys = true; }, true);
+const unpress = () => { pressed = false; };
+window.addEventListener('pointerup', unpress, true); window.addEventListener('pointercancel', unpress, true);
+document.addEventListener('focusin', () => { if (byKeys && onPiece()) focusTip(); });
+document.addEventListener('focusout', p => { if (tipBy === 'focus' && !pieceAt(p.relatedTarget)) hideTip(); });
+// Scrolling moves the pieces: one beside a focused piece goes with it; one under the mouse waits for the mouse to move.
+document.addEventListener('scroll', () => { if (!tipOn) return; if (tipBy === 'focus') placeTip(); else hideTip(); }, true);
+window.addEventListener('resize', () => { if (tipOn) placeTip(); });
+window.addEventListener('blur', hideTip);
 
 // ---- Commands ----
 const need = () => { if (S.view !== 'tasks') throw new org.OrgError('Pick a block with j first, or go to the tasks with v v'); const i = flat[S.sel]; if (!i) throw new org.OrgError(flat.length ? 'Pick a task first, with j and k' : 'There is no task here'); return i; };

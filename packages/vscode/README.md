@@ -53,6 +53,10 @@ the month. `v v` or the Tasks/Calendar switch at the top goes from one to the ot
   next is the running clock; with Alt, only the one whose half you grab. A running clock's top edge moves when it started. With the arrow keys, a
   focused entry moves in steps of `snap` minutes, and with Shift its end does. Double-click opens the note. Deadlines with a time are
   drawn with a dashed edge; nothing else that is planned is shown here. The grid opens with the first entry an hour below the top, or as near as a tall grid can scroll.
+- **A tooltip** on each block, when the mouse rests on it or when `j` and `k` focus it: the whole heading with its state, priority and tags,
+  the file and the headings above it, when the entry starts and ends (with the date, if that isn't the day of the column) and how long it
+  is, and the time clocked to that heading on that day, also with the headings under it when they have time too. A gap shows its span and
+  length, and the entries on either side. It hides while you drag.
 - **Clock resolution**, `c r`: each stretch of a day that nothing is clocked to, between the first entry that starts that day and the end of
   the last one (now, for a running clock), gets a red box, however short, and the day's heading counts them. `j` and `k` stop on them too.
 - **Snapping**, `c s` on an entry, or **Snap the End to the Next Entry** when you right-click it: the entry ends where the next one that day
