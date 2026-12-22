@@ -223,12 +223,14 @@ function land(day: string, time?: number) {
   if (time !== undefined) { const near = pieces().filter(e => (e.parentElement as HTMLElement).dataset.n === String(n)).sort((a, b) => Math.abs(startIn(a) - time) - Math.abs(startIn(b) - time))[0]; if (near) return into(near); }
   headTime = time; return into($('grid').querySelector<HTMLElement>(`.dh [data-day="${day}"]`));
 }
-/** h l (a day) and H L (a week) on the calendar: the focus goes along to the same time on that day; the days shown follow it. The weekdays skip the weekend. */
+/** h l (a day) and H L (a week), on both pages. On the calendar the focus goes along to the same time on that day; the days shown follow it. The weekdays skip the weekend. */
 function across(by: number) {
   const e = onPiece(), head = onHead(), from = e ? D!.days[+(e.parentElement as HTMLElement).dataset.n!] : head ? head.dataset.day! : S.day, time = e ? startIn(e) : head ? headTime : undefined;
   let to = org.addDays(from, by);
   while (S.span === 'weekdays' && org.dayOf(to).getDay() % 6 === 0) to = org.addDays(to, Math.sign(by));
   S.day = to; lastDay = to;
+  // On the tasks page a day inside the days shown changes nothing to see, so the day is named.
+  if (S.view === 'tasks') { say(words(to, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')); if (!D!.days.includes(to)) go(to); return; }
   if (D!.days.includes(to)) { if (!land(to, time)) { app.focus(); corner(); } return; }
   wantGrid = { day: to, time }; S.shown = to.slice(0, 7); get();
 }
@@ -412,8 +414,8 @@ const run: Record<string, () => void> = {
   next: () => S.view === 'calendar' ? vertical(true) : select(S.sel + 1), previous: () => S.view === 'calendar' ? vertical(false) : select(S.sel < 0 ? 0 : S.sel - 1), first: () => select(0), last: () => select(flat.length - 1),
   open: () => { const e = onPiece(); if (e) openClock(e); else open(false); }, beside: () => { const e = onPiece(); if (e) openClock(e, true); else open(true); },
   toMonth: () => { if (S.view === 'calendar' && !onCell()) toMonth(); }, toDay: () => { if (S.view === 'calendar') toDay(); },
-  left: () => S.view !== 'calendar' ? step(-1) : onCell() ? inMonth(-1) : across(-1), right: () => S.view !== 'calendar' ? step(1) : onCell() ? inMonth(1) : across(1),
-  todo, earlier: () => S.view !== 'calendar' ? shiftDay(-1)() : onCell() ? undefined : across(-7), later: () => S.view !== 'calendar' ? shiftDay(1)() : onCell() ? undefined : across(7), schedule: plan('SCHEDULED', 'Schedule'), deadline: plan('DEADLINE', 'Deadline'),
+  left: () => onCell() ? inMonth(-1) : across(-1), right: () => onCell() ? inMonth(1) : across(1),
+  todo, earlier: shiftDay(-1), later: shiftDay(1), weekBack: () => { if (!onCell()) across(-7); }, weekOn: () => { if (!onCell()) across(7); }, schedule: plan('SCHEDULED', 'Schedule'), deadline: plan('DEADLINE', 'Deadline'),
   clockIn: () => { const e = onPiece(); if (e) return app.post({ type: 'clockIn', at: placeOf(e) }); const i = need(); app.post({ type: 'clockIn', at: at(i.file, i.line, i.text) }); }, clockOut: () => vscode('org.clockOut'), clockGoto: () => vscode('org.clockGoto'), clockCancel: () => vscode('org.clockCancel'), clockToggle: () => vscode('org.clockToggleLast'),
   resolve, snap: () => snap(onPiece()), undo: () => app.post({ type: 'undo' }), today: () => { topAt = undefined; go(D!.today); }, back: () => step(-1), forward: () => step(1),
   date: () => askDate('Go to a date', org.fromDate(org.dayOf(S.day), true, false), false, t => { if (t) go(org.dayKey(org.toDate(t))); }),

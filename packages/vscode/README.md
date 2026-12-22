@@ -85,19 +85,19 @@ log, `CLOSED` and `LAST_REPEAT` in the same heading that show the same minute. E
 | --- | --- |
 | `j` `k` `g g` `G` | Pick a task |
 | `j` `k`, on the calendar | Go through the blocks of the day grid; from a day's heading, into that day |
-| `h` `l`, on the calendar | The day before or after: the focus goes to the block that day nearest in time, or to the day's heading if it has none. Past the days shown, they follow; the weekdays skip the weekend |
-| `H` `L`, on the calendar | The same, a week earlier or later |
+| `h` `l` | The day before or after; past the days shown, they follow, and the weekdays skip the weekend. On the calendar the focus goes to the block that day nearest in time, or to the day's heading if it has none; on the tasks, the day is named at the foot |
+| `H` `L` | The same, a week earlier or later |
 | `J` `K`, on the calendar | Down to the month (the date last picked there, or the day shown), back up to the day grid |
 | `h` `j` `k` `l`, in the month | Move by day and week, into the next or last month at the edge; `RET` shows that day, `Esc` leaves |
 | `RET` `Tab` `I` `O`, on a block | Open its heading, or open it beside; clock in to it, clock out |
 | `RET`, `Tab` | Open it, or open it beside the agenda |
 | `t`, `SPC m t` + key | Set its state |
-| `H` `L`, on the tasks | Move its date a day earlier or later |
+| `S-Left` `S-Right` | Move its date a day earlier or later (`H` and `L` in evil-org) |
 | `C-c C-s`, `C-c C-d` | Schedule, set a deadline |
 | `I` `O`, `c g` `c c` `c l` | Clock in, clock out; go to the clock, cancel it, back into the last task |
 | `c r` | Clock resolution: the gaps in the clocked time, shown or hidden |
 | `c s`, on a block or a gap | Snap: the entry ends where the next one starts |
-| `h` `l`, `.`, `g d` | Earlier, later (on the tasks, a day or a week, as shown), today, another date |
+| `[[` `]]`, `.`, `g d` | Earlier, later (a day or a week, as shown), today, another date |
 | `v v` | Tasks or calendar |
 | `v d` `v e` `v w` | One day, the weekdays, a week |
 | `v m` `v r` `v f` | Month and report shown or hidden, by group or by file |
