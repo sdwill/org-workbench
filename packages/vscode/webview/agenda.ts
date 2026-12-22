@@ -104,7 +104,7 @@ function grid() {
       // As high as it really is, however short: a minute or two is what there is most to find.
       if (p.gap) return `<div class="gap${p.to - p.from < 21 ? ' thin' : ''}" tabindex="0" role="button" data-g="${p.from}" ${menu(`g:${p.from}`)} data-to="${p.to}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour))" aria-label="${gapText(p)}">${p.to - p.from >= 21 ? `<span class="num">${hours(p.to - p.from)} not clocked</span>` : ''}</div>`;
       if (p.i) return `<div class="plan${p.i.done ? ' done' : ''}" tabindex="0" role="button" data-p="${p.x}" data-at="${p.i.file}:${p.i.line}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${(p.to - p.from) / 60}*var(--hour) - 1px);${colour(p.i.file)}" aria-label="${esc(p.i.title)}"><b>${face(p.i.start!)}</b> ${esc(p.i.title)}</div>`;
-      if (p.r !== undefined) { const r = spans[p.r], text = rangeText(r, s), long = p.to - p.from; return `<div class="plan range${long < 40 ? ' thin' : ''}" tabindex="0" role="button" data-r="${p.r}" data-at="r:${r.file}:${r.line}:${r.start}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${long / 60}*var(--hour) - 1px);${colour(r.file)}" title="${esc(text)}" aria-label="${esc(text)}"><b>${esc(r.title)}</b> <small class="num">${r.a >= s ? face(r.a) : '…'} to ${r.z <= e ? face(r.z) : '…'}</small></div>`; }
+      if (p.r !== undefined) { const r = spans[p.r], text = rangeText(r, s), long = p.to - p.from; return `<div class="plan range${long < 40 ? ' thin' : ''}" tabindex="0" role="button" data-r="${p.r}" data-at="r:${r.file}:${r.line}:${r.start}" style="${side}top:calc(${(p.from - s) / 60}*var(--hour));height:calc(${long / 60}*var(--hour) - 1px);${colour(r.file)}" aria-label="${esc(text)}"><b>${esc(r.title)}</b> <small class="num">${r.a >= s ? face(r.a) : '…'} to ${r.z <= e ? face(r.z) : '…'}</small></div>`; }
       const b = blocks[p.c!]; return `<div class="ev${b.end === undefined ? ' run' : ''}" tabindex="0" role="button" data-c="${p.c}" ${menu(`c:${p.c}`)} data-n="${n}" style="${side}${colour(b.file)}"><u></u><span class="in"></span><u></u></div>`;
     }).join('')}${seams(s).map(([c, o]) => `<div class="seam" data-seam="${c}" data-o="${o}" style="${sides.get(c) ?? ''}top:calc(${(blocks[c].z - s) / 60}*var(--hour))" title="Drag to move where ${esc(blocks[c].title)} ends and ${esc(blocks[o].title)} starts; with Alt, only the one you grab"></div>`).join('')}${k === d.today ? `<div class="nowl" style="top:calc(${(now - s) / 60}*var(--hour))"></div>` : ''}</div>`;
   }).join('');
@@ -330,16 +330,20 @@ function tipHtml(e: HTMLElement): string {
     return `<div class="tt-h" style="${colour(b.file)}">${headOf(b)}</div>${whereOf(b.file, b.path)}<div class="num">${span}</div>
       <div class="num">Clocked ${day}: ${hours(t.own)}${t.n > 1 ? ` in ${t.n} entries` : ''}${t.all > t.own ? `; ${hours(t.all)} with the headings under it` : ''}</div>`;
   }
+  if (e.dataset.r !== undefined) {
+    const r = spans[+e.dataset.r];
+    return `<div class="tt-h" style="${colour(r.file)}">${headOf(r)}</div>${whereOf(r.file, r.path)}<div class="num">${timeOn(r.a, s)} to ${timeOn(r.z, s, true)}, ${hours(r.z - r.a)}</div><div class="soft">A time range in the note, not clocked time</div>`;
+  }
   if (e.dataset.p !== undefined) {
     const i = D!.fixed[+e.dataset.p];
     return `<div class="tt-h" style="${colour(i.file)}">${headOf(i)}</div>${whereOf(i.file)}<div class="num">Due at ${face(i.start!)}${i.end !== undefined ? ` to ${face(i.end)}` : ''}</div>`;
   }
-  const from = +e.dataset.g!, to = +e.dataset.to!, before = blocks.find(b => b.z === from && b.end !== undefined), after = blocks.find(b => b.a === to);
+  const from = +e.dataset.g!, to = +e.dataset.to!, clocked = blocks.find(b => b.z === from && b.end !== undefined), before = clocked ?? spans.find(r => r.z === from), after = blocks.find(b => b.a === to) ?? spans.find(r => r.a === to);
   return `<div class="tt-h tt-gap">Nothing clocked</div><div class="num">${timeOn(from, s)} to ${timeOn(to, s, true)}, ${hours(to - from)}</div>
-    ${before || after ? `<div class="soft">${esc([before && `After ${before.title}`, after && `${before ? 'before' : 'Before'} ${after.title}`].filter(x => x).join(', '))}</div>` : ''}${before ? '<div class="soft">c s clocks it to the entry before</div>' : ''}`;
+    ${before || after ? `<div class="soft">${esc([before && `After ${before.title}`, after && `${before ? 'before' : 'Before'} ${after.title}`].filter(x => x).join(', '))}</div>` : ''}${clocked ? '<div class="soft">c s clocks it to the entry before</div>' : ''}`;
 }
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(n, hi));
-/** Near the mouse, below and to the right of it unless that runs off the window; beside a focused piece, or else above or below it. */
+/** Near the mouse, below and to the right of it unless that runs off the window; beside a focused piece, or else over its right end (a block as wide as the day). */
 function placeTip() {
   tip.style.left = tip.style.top = '0'; tip.hidden = false;
   const e = tipOn!, M = 6, W = innerWidth, H = innerHeight, w = tip.offsetWidth, h = tip.offsetHeight;
@@ -353,7 +357,7 @@ function placeTip() {
     if (bottom <= top) { tip.hidden = true; return; }
     y = clamp(top, M, H - h - M);
     if (r.right + 8 + w <= W - M) x = r.right + 8; else if (r.left - 8 - w >= M) x = r.left - 8 - w;
-    else { x = r.left; y = bottom + 6 + h <= H - M ? bottom + 6 : top - 6 - h >= M ? top - 6 - h : bottom - h - 4; }
+    else { x = r.right - w - 8; y = clamp(top + 2, M, H - h - M); }
   }
   tip.style.left = `${clamp(x, M, W - w - M)}px`; tip.style.top = `${clamp(y, M, H - h - M)}px`;
 }
