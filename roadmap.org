@@ -118,6 +118,8 @@
 
 ** WIP Nicer hover tooltip with an expanded view of the block
 :LOGBOOK:
+- Note taken on [2026-12-22 Tue 10:21] \\
+  Following Scott's answers the tooltip covers time ranges too and sits at a wide block's right end in day view; AgendaRange carries the heading's state, tags and path. Headless Chrome and core tests; merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
   The plain title tooltip is replaced by one drawn in the page (#tip in webview/agenda.ts): full heading, path, span, length and the day's total for the heading and its subtree. agendaClocks now carries state, tags and ancestors. Headless Chrome and core tests, not VS Code. Merged into main. Scott: the column's day, the subtree total only when it differs, and in day view at the block's right end; that and a tooltip for range blocks follow.
 - [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
