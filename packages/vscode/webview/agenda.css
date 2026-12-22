@@ -69,6 +69,7 @@
 .ev:focus { outline: none; background: color-mix(in srgb, var(--c) 30%, color-mix(in srgb, var(--ink) 18%, var(--bg))); box-shadow: inset -2px 0 var(--accent) }
 .plan:focus { outline: none; border-style: solid; background: color-mix(in srgb, var(--ink) 12%, var(--bg)); box-shadow: inset 2px 0 var(--accent) }
 .cal button:focus { outline: none; background-color: color-mix(in srgb, var(--ink) 18%, var(--bg)); box-shadow: inset 2px 0 var(--accent) }
+.dh button:focus { outline: none; background-color: color-mix(in srgb, var(--ink) 18%, var(--bg)); box-shadow: inset 2px 0 var(--accent) }
 /* Clock resolution (c r): time not clocked between the first entry of a day and the last. Even a minute shows. */
 .gap { position: absolute; z-index: 2; min-height: 2px; box-sizing: border-box; border: 1px solid var(--late); border-radius: 2px; background: color-mix(in srgb, var(--late) 16%, transparent); color: var(--late); font-size: .86em; line-height: 1.2; padding: 0 5px; overflow: hidden; white-space: nowrap; cursor: default }
 .gap.thin { border-width: 2px 1px; border-radius: 1px }

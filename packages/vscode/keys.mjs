@@ -126,10 +126,10 @@ export const windowKeys = [
 export const agendaKeys = [
   ['j', 'Next task, or next on the calendar', 'next'], ['k', 'Previous task, or back on the calendar', 'previous'], ['shift+j', 'Down to the month (calendar)', 'toMonth'], ['shift+k', 'Up to the day grid (calendar)', 'toDay'], ['g g', 'First task', 'first'], ['shift+g', 'Last task', 'last'],
   ['enter', 'Go to the task', 'open'], ['tab', 'Open the task beside the agenda', 'beside'],
-  ['t', 'Set state…', 'todo'], ['shift+h', 'One day earlier', 'earlier'], ['shift+l', 'One day later', 'later'], ['ctrl+c ctrl+s', 'Schedule…', 'schedule'], ['ctrl+c ctrl+d', 'Set deadline…', 'deadline'],
+  ['t', 'Set state…', 'todo'], ['shift+h', 'One day earlier, or a week earlier on the calendar', 'earlier'], ['shift+l', 'One day later, or a week later on the calendar', 'later'], ['ctrl+c ctrl+s', 'Schedule…', 'schedule'], ['ctrl+c ctrl+d', 'Set deadline…', 'deadline'],
   ['shift+i', 'Clock in', 'clockIn'], ['shift+o', 'Clock out', 'clockOut'], ['c g', 'Go to the running clock', 'clockGoto'], ['c c', 'Cancel the clock', 'clockCancel'], ['c l', 'Clock out, or back into the last task', 'clockToggle'], ['c r', 'Clock resolution: gaps in the clocked time, shown or hidden', 'resolve'], ['c s', 'Snap: the entry ends where the next one starts', 'snap'],
   ['u', 'Take back the last change made here', 'undo'],
-  ['.', 'Today', 'today'], ['[ [', 'Earlier', 'back'], ['] ]', 'Later', 'forward'], ['h', 'Earlier, or the date before in the month', 'left'], ['l', 'Later, or the date after in the month', 'right'], ['g d', 'Go to a date…', 'date'],
+  ['.', 'Today', 'today'], ['[ [', 'Earlier', 'back'], ['] ]', 'Later', 'forward'], ['h', 'Earlier; the day before on the calendar, or the date before in the month', 'left'], ['l', 'Later; the day after on the calendar, or the date after in the month', 'right'], ['g d', 'Go to a date…', 'date'],
   ['v v', 'Tasks or calendar', 'view'], ['v d', 'One day', 'day'], ['v e', 'Weekdays, Monday to Friday', 'weekdays'], ['v w', 'Week', 'week'], ['v m', 'Month calendar, shown or hidden', 'month'], ['v r', 'Clock report, shown or hidden', 'report'], ['v f', 'By group or by file', 'by'],
   ['g r', 'Read the files again', 'refresh'], ['q', 'Close the agenda', 'quit'], ['shift+/', 'Show keys', 'keys'],
 ];
