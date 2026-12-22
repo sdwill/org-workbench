@@ -1,6 +1,7 @@
 import { Buffer, Edit, OrgError } from './buffer';
 import { Doc, indentOf, Drawer } from './parse';
 import { reparse } from './log';
+import { gapBefore } from './spacing';
 import { cookieText, countChildren } from './todo';
 
 /** Add or remove stars on a heading and everything under it. */
@@ -45,7 +46,7 @@ export function insertHeading(doc: Doc, line: number, above: boolean): { edits: 
   }
   const state = h?.todo ? (h.todo.done ? doc.settings.keywords.find(k => k.sequence === h.todo!.sequence)!.name : h.todo.name) : '';
   const text = `${'*'.repeat(level)} ${state ? state + ' ' : ''}`;
-  const before = gap && at > 0 && doc.lines[at - 1].trim() ? [''] : [];
+  const before = gap ? gapBefore(b, at) : [];
   const after = gap && above ? [''] : [];
   b.insert(at, ...before, text, ...after);
   return { edits: b.edits(), line: at + before.length, ch: text.length };

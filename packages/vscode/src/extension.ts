@@ -249,6 +249,8 @@ export function activate(context: vscode.ExtensionContext) {
 
   // ---- Outline ---------------------------------------------------------
   edit('org.toggleCheckbox', (e, doc, line) => put(e, core.toggleCheckbox(doc, line)));
+  const spaced = (n: number) => (n ? `${n === 1 ? '1 blank line' : `${n} blank lines`} added before headings` : 'Every heading has a blank line before it already');
+  edit('org.spaceHeadings', async (e, doc) => { const r = core.spaceHeadings(doc); await put(e, r.edits); say(spaced(r.count)); });
   for (const [id, n, all] of [['org.promoteSubtree', -1, true], ['org.demoteSubtree', 1, true], ['org.promote', -1, false], ['org.demote', 1, false]] as const) {
     edit(id, (e, doc, line) => put(e, core.shiftSubtree(doc, line, n, all)));
   }

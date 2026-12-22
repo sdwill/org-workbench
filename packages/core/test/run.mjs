@@ -311,18 +311,53 @@ test('refile targets: outline paths down to a level', () => {
 test('refile within a file', () => {
   const refile = (text, line, target) => run(text, d => core.refileWithin(d, line, target));
   const text = '* Inbox\n** TODO a\nbody\n\n** TODO b\n\n* Projects\n** p\n\n* Other\n';
-  assert.equal(refile(text, 1, 6), '* Inbox\n** TODO b\n\n* Projects\n** p\n\n** TODO a\nbody\n\n* Other\n');
+  assert.equal(refile(text, 1, 6), '* Inbox\n\n** TODO b\n\n* Projects\n** p\n\n** TODO a\nbody\n\n* Other\n');
   assert.equal(refile(text, 4, 7), '* Inbox\n** TODO a\nbody\n\n* Projects\n** p\n\n*** TODO b\n\n* Other\n');
-  assert.equal(refile(text, 1, -1), '* Inbox\n** TODO b\n\n* Projects\n** p\n\n* Other\n\n* TODO a\nbody\n');
+  assert.equal(refile(text, 1, -1), '* Inbox\n\n** TODO b\n\n* Projects\n** p\n\n* Other\n\n* TODO a\nbody\n');
   assert.equal(refile('* Other\n\n* Inbox\n** TODO a\n', 3, 0), '* Other\n\n** TODO a\n\n* Inbox\n');
-  assert.equal(core.refileWithin(doc(text), 1, 6).line, 6);
+  assert.equal(core.refileWithin(doc(text), 1, 6).line, 7);
   assert.throws(() => refile(text, 0, 1), /under itself/);
 });
 test('refile to another file', () => {
   const from = doc('* Inbox\n** TODO a\n*** sub\n\n** TODO b\n');
   const c = core.cutSubtree(from, 1);
   assert.deepEqual(c.lines, ['** TODO a', '*** sub']);
-  assert.equal(core.applyEdits(from.lines, c.edits).join('\n'), '* Inbox\n** TODO b\n');
+  assert.equal(core.applyEdits(from.lines, c.edits).join('\n'), '* Inbox\n\n** TODO b\n');
   assert.equal(run('* Projects\nnotes\n* Other', d => core.pasteSubtree(d, 0, c.lines)), '* Projects\nnotes\n\n** TODO a\n*** sub\n\n* Other');
   assert.equal(run('', d => core.pasteSubtree(d, -1, c.lines)), '* TODO a\n** sub\n');
+});
+test('refile keeps a blank line above and below what it moves, and leaves no doubled gap behind', () => {
+  const refile = (text, line, target) => run(text, d => core.refileWithin(d, line, target));
+  // Straight after a sibling, its body, a drawer or the parent heading: one blank line above, and one before what follows.
+  assert.equal(refile('* Inbox\n** a\n* Projects\n** p\n* Other\n', 1, 2), '* Inbox\n* Projects\n** p\n\n** a\n\n* Other\n');
+  assert.equal(refile('* Inbox\n** a\n* P\n:PROPERTIES:\n:ID: x\n:END:\n', 1, 2), '* Inbox\n* P\n:PROPERTIES:\n:ID: x\n:END:\n\n** a\n');
+  assert.equal(refile('* P\n* Inbox\n** a\nbody\n', 2, 0), '* P\n\n** a\nbody\n\n* Inbox\n');
+  // A gap that is already there isn't added to.
+  assert.equal(refile('* Inbox\n\n** a\n\n* P\n** p\n\n\n* Other\n', 2, 4), '* Inbox\n\n* P\n** p\n\n** a\n\n\n* Other\n');
+  // Nothing goes above the first line of a file.
+  assert.equal(run('', d => core.pasteSubtree(d, -1, ['** a', 'body'])), '* a\nbody\n');
+  assert.equal(run('#+TITLE: t', d => core.pasteSubtree(d, -1, ['** a'])), '#+TITLE: t\n\n* a');
+  // The hole: the gaps either side of it become one, and the heading after it keeps the blank line it had.
+  assert.equal(refile('* A\ntext\n\n** x\nbody\n\n** y\n* B\n', 3, 7), '* A\ntext\n\n** y\n* B\n\n** x\nbody\n');
+  assert.equal(refile('* A\ntext\n** x\nbody\n\n** y\n* B\n', 2, 6), '* A\ntext\n\n** y\n* B\n\n** x\nbody\n');
+  assert.equal(refile('* A\ntext\n** x\n** y\n* B\n', 2, 4), '* A\ntext\n** y\n* B\n\n** x\n');
+  assert.equal(refile('* A\ntext\n\n** x\n', 3, -1), '* A\ntext\n\n* x\n');
+  assert.equal(refile('* x\n\n* A\n', 0, 2), '* A\n\n** x\n');
+  assert.equal(core.refileWithin(doc('* A\ntext\n** x\nbody\n\n** y\n* B\n'), 2, 6).line, 6);
+});
+test('a blank line before every heading', () => {
+  const space = text => run(text, d => core.spaceHeadings(d));
+  assert.equal(space('* a\ntext\n** b\n:LOGBOOK:\nCLOCK: x\n:END:\n** c\n\n** d\n* e'), '* a\ntext\n\n** b\n:LOGBOOK:\nCLOCK: x\n:END:\n\n** c\n\n** d\n\n* e');
+  // A heading straight under its parent gets one too; the first line of the file doesn't.
+  assert.equal(space('* a\n** b\n*** c\n'), '* a\n\n** b\n\n*** c\n');
+  assert.equal(space('#+TITLE: t\n* a\n'), '#+TITLE: t\n\n* a\n');
+  // Existing gaps, also of spaces or of several lines, stay as they are.
+  assert.equal(space('* a\n  \n* b\n\n\n* c\n'), '* a\n  \n* b\n\n\n* c\n');
+  // Stars in a closed block are its text; in one that is never closed, org's heading wins.
+  assert.equal(space('* a\n#+begin_src sh\necho\n* not a heading\n#+END_SRC\n* b\n'), '* a\n#+begin_src sh\necho\n* not a heading\n#+END_SRC\n\n* b\n');
+  assert.equal(space('* a\n#+begin_example\n* b\n'), '* a\n#+begin_example\n\n* b\n');
+  // One edit per gap, made from the original text, and a count for the message.
+  const r = core.spaceHeadings(doc('* a\n* b\n* c\n'));
+  assert.equal(r.count, 2);
+  assert.equal(core.spaceHeadings(doc('* a\n\n* b\n')).edits.length, 0);
 });

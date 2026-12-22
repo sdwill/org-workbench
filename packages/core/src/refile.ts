@@ -2,6 +2,7 @@ import { Buffer, Edit, OrgError } from './buffer';
 import { atLevel } from './capture';
 import { reparse } from './log';
 import { Doc, Heading, plainTitle } from './parse';
+import { gapAfter, gapBefore } from './spacing';
 
 /** A place a subtree can go: a heading, or the top of the file (line -1). */
 export interface RefileTarget { line: number; path: string[] }
@@ -30,10 +31,14 @@ export function subtreeAt(doc: Doc, line: number): { heading: Heading; from: num
   return { heading: h, from: h.line, to, lines: doc.lines.slice(h.line, to) };
 }
 
-/** Take a subtree out, with the blank lines after it, so that what was around it keeps its spacing. */
+/**
+ * Take a subtree out, with the blank lines after it, so that what was around it keeps its spacing. When it had no
+ * blank line above it but the heading after it had one, one is left, so that heading doesn't lose its gap.
+ */
 function cut(b: Buffer, doc: Doc, h: Heading): number {
   let from = h.line, to = h.treeEnd;
   if (to >= doc.end) while (from > 0 && !doc.lines[from - 1].trim()) from--; // the last one: take the gap before it instead
+  else if (from > 0 && doc.lines[from - 1].trim() && !doc.lines[to - 1].trim()) to--;
   b.remove(from, to - from);
   return to - from;
 }
@@ -46,8 +51,8 @@ function paste(b: Buffer, doc: Doc, target: number, lines: readonly string[]): n
   let at = parent ? parent.treeEnd : doc.end;
   while (at > (parent ? parent.line + 1 : 0) && !b.line(at - 1).trim()) at--;
   const gap = doc.config.blankLineBeforeHeading;
-  const before = gap && at > 0 && b.line(at - 1).trim() ? [''] : [];
-  const after = gap && at < doc.end && b.line(at).trim() ? [''] : [];
+  const before = gap ? gapBefore(b, at) : [];
+  const after = gap ? gapAfter(b, at) : [];
   // A file that doesn't end with a newline gets one before the text that now ends it.
   b.insert(at, ...before, ...text, ...after);
   return at + before.length;
