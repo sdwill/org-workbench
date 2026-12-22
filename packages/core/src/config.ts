@@ -59,8 +59,8 @@ export interface OrgConfig {
   capture: {
     /** Where entries go when a template names no file. */
     file: string;
-    /** "popup": type the heading in a small box at the top of the window, as VS Code's pickers are; "buffer": write the entry in an editor of its own. */
-    window: 'popup' | 'buffer';
+    /** "panel": write the entry in the capture view in VS Code's panel, a rendered page with every org key; "popup": type the heading in a small box at the top of the window, as VS Code's pickers are; "buffer": write the entry in an editor of its own. */
+    window: 'panel' | 'popup' | 'buffer';
     templates: CaptureTemplate[];
   };
   /** Refile (SPC m s r): headings down to this level in this file and the agenda files are offered. */
@@ -94,7 +94,7 @@ export const defaultConfig: OrgConfig = {
   agenda: { groups: [], span: 'day', weekStart: 'monday', warningDays: 14, skipDone: true, clockReport: ':maxlevel 3 :fileskip0 t', snap: 5 },
   capture: {
     file: '~/Documents/notes/inbox.org',
-    window: 'popup',
+    window: 'panel',
     templates: [
       { key: 't', name: 'Todo', template: '* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U', emptyLines: 1 },
       { key: 'W', name: 'Work (interrupt)', template: '* %<%m%d> %?\n%U', emptyLines: 1, clockIn: true, clockKeep: true, jumpToCaptured: true },
@@ -157,7 +157,7 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
       : k === 'logDone' ? v === false || v === 'time' || v === 'note'
       : k === 'tab' ? v === 'toggle' || v === 'cycle'
       : path === 'agenda.' && k === 'span' ? ['day', 'weekdays', '3days', 'week'].includes(v as string)
-      : path === 'capture.' && k === 'window' ? v === 'popup' || v === 'buffer'
+      : path === 'capture.' && k === 'window' ? v === 'panel' || v === 'popup' || v === 'buffer'
       : path === 'agenda.' && k === 'weekStart' ? v === 'monday' || v === 'sunday'
       : k === 'snap' || k === 'warningDays' || k === 'timeout' || k === 'maxLevel' ? typeof v === 'number' && v >= (k === 'snap' || k === 'maxLevel' ? 1 : 0)
       : k === 'startupFolded' ? ['overview', 'content', 'showall'].includes(v as string)

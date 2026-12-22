@@ -5,6 +5,8 @@ import * as core from '../../core/src';
 import { Clocks, say } from './clock';
 import { apply, Files, hasVim } from './files';
 import { expand, Settings } from './settings';
+import type { CapturePanel } from './capturePanel';
+import { Scratch } from './scratch';
 
 interface Session { template: core.CaptureTemplate; start: Date }
 interface Target { path: string; line: number; label: string }
@@ -51,6 +53,9 @@ export class Capture implements vscode.Disposable {
   private readonly sessions = new Map<string, Session>();
   /** The capture popup, while it shows. */
   private shown?: Popup;
+  /** The capture view in VS Code's panel, set once it exists, and the document being captured there. */
+  panel?: CapturePanel;
+  private inPanel?: Scratch;
   private readonly item = vscode.window.createStatusBarItem('org.capture', vscode.StatusBarAlignment.Left, 49);
   private readonly subs: vscode.Disposable[];
 
@@ -60,26 +65,47 @@ export class Capture implements vscode.Disposable {
     this.item.command = 'org.captureFinish';
     this.subs = [this.item,
       vscode.window.onDidChangeActiveTextEditor(e => this.context(e)),
-      vscode.workspace.onDidCloseTextDocument(d => { this.sessions.delete(d.uri.toString()); this.context(vscode.window.activeTextEditor); })];
+      vscode.workspace.onDidCloseTextDocument(d => {
+        this.sessions.delete(d.uri.toString());
+        this.context(vscode.window.activeTextEditor);
+      })];
   }
   dispose() { this.subs.forEach(s => s.dispose()); }
 
-  private session(d: vscode.TextDocument | undefined) { return d && this.sessions.get(d.uri.toString()); }
-  /** The capture buffer being worked in, if any. */
-  get active(): vscode.TextDocument | undefined { const d = vscode.window.activeTextEditor?.document; return this.session(d) ? d : undefined; }
+  private session(d: vscode.TextDocument | Scratch | undefined) { return d && this.sessions.get(d.uri.toString()); }
+  /** The capture being worked in, if any: the capture buffer in the active editor, or else the one in the panel. */
+  get active(): vscode.TextDocument | Scratch | undefined { const d = vscode.window.activeTextEditor?.document; return this.session(d) ? d : this.inPanel; }
   private context(e: vscode.TextEditor | undefined) {
     const on = !!this.session(e?.document);
     void vscode.commands.executeCommand('setContext', 'org.capturing', on);
-    if (on) this.item.show(); else this.item.hide();
+    void vscode.commands.executeCommand('setContext', 'org.capturePanel', !!this.inPanel);
+    if (on || this.inPanel) this.item.show(); else this.item.hide();
   }
 
   async start(): Promise<void> {
     const { templates } = this.settings.config.capture;
     if (!templates.length) throw new core.OrgError('There are no capture templates. Add some under "capture" in the settings file');
+    if (this.inPanel && this.panel) { await this.panel.reveal(); throw new core.OrgError('A capture is open already. File it with C-c C-c (ZZ) or drop it with C-c C-k (ZQ) first'); }
     const t = await pickByKey('Capture', 'Press a template\'s key', templates.map(t => ({ label: `[${t.key}]  ${t.name}`, description: path.basename(t.file ?? this.settings.config.capture.file) + (t.headline ? ` › ${t.headline}` : ''), key: t.key, template: t })));
     if (!t) return;
-    if (this.settings.config.capture.window === 'buffer') await this.open(t.template);
+    const how = this.settings.config.capture.window;
+    if (how === 'buffer' || (how === 'panel' && !this.panel)) await this.open(t.template);
+    else if (how === 'panel') await this.inThePanel(t.template);
     else this.popup(t.template, new Date(), '');
+  }
+
+  /**
+   * The capture view in VS Code's panel: the rendered page's editor, with its Vim and all the org keys. The text is kept
+   * here, not in a VS Code document (see Scratch). C-c C-c (ZZ) files it, C-c C-k (ZQ) drops it, C-c C-w files it under a heading.
+   */
+  private async inThePanel(template: core.CaptureTemplate): Promise<void> {
+    const start = new Date();
+    const { text, cursor } = core.expandTemplate(template.template, start);
+    const d = new Scratch(text);
+    this.sessions.set(d.uri.toString(), { template, start });
+    this.inPanel = d; this.context(vscode.window.activeTextEditor);
+    const where = path.basename(template.file ?? this.settings.config.capture.file) + (template.headline ? ` › ${template.headline}` : '');
+    await this.panel!.show(d, { name: `Capture: ${template.name} → ${where}`, at: cursor });
   }
 
   /**
@@ -203,8 +229,13 @@ export class Capture implements vscode.Disposable {
     say('Capture dropped');
   }
 
-  private async close(d: vscode.TextDocument) {
+  private async close(d: vscode.TextDocument | Scratch) {
     this.sessions.delete(d.uri.toString());
+    if (d instanceof Scratch) {
+      if (d === this.inPanel) { this.inPanel = undefined; this.context(vscode.window.activeTextEditor); }
+      await this.panel?.done();
+      return;
+    }
     await vscode.window.showTextDocument(d);
     await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
     this.context(vscode.window.activeTextEditor);

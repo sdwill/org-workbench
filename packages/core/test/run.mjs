@@ -320,7 +320,8 @@ test('the capture popup puts what was typed where %? is', () => {
   assert.deepEqual(core.fillTemplate('* TODO %? :work:', at, 'a\nb'), ['* TODO a b :work:']);
   assert.deepEqual(core.fillTemplate('* note\nbody', at, 'x'), ['* notex', 'body']);
   assert.equal(core.readConfig('{ "capture": { "window": "buffer" } }').config.capture.window, 'buffer');
-  assert.equal(core.defaultConfig.capture.window, 'popup');
+  assert.equal(core.defaultConfig.capture.window, 'panel');
+  assert.equal(core.readConfig('{ "capture": { "window": "popup" } }').problems.length, 0);
   assert.equal(core.readConfig('{ "capture": { "window": "float" } }').problems.length, 1);
 });
 test('capture templates are checked when the settings are read', () => {

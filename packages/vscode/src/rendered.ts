@@ -6,6 +6,7 @@ import { say } from './clock';
 import { Files, isOrg } from './files';
 import { watchBase } from './git';
 import { expand, Settings } from './settings';
+import { At, Change, Scratch } from './scratch';
 import { Styles } from './styles';
 
 export const VIEW = 'org.rendered';
@@ -17,8 +18,6 @@ function lineNumbers(d?: vscode.TextDocument): Numbers {
   const v = own && own !== 'editor' ? own : editor === 'interval' ? 'on' : editor;
   return v === 'relative' || v === 'off' ? v : 'on';
 }
-interface At { line: number; ch: number }
-interface Change { start: At; end: At; text: string }
 const unix = (s: string) => s.replace(/\r\n?/g, '\n');
 /** VS Code may list the same changes in another order. */
 const key = (c: readonly Change[]) => JSON.stringify(c.map(x => [x.start.line, x.start.ch, x.end.line, x.end.ch, x.text]).sort((a, b) => (a[0] as number) - (b[0] as number) || (a[1] as number) - (b[1] as number)));
@@ -32,8 +31,28 @@ export interface Actions {
   refile(how: 'pick' | 'file' | 'clock' | 'last', d: vscode.TextDocument, line: number): Promise<void>;
 }
 
+/** Where a page is shown: an editor tab, or the capture view in VS Code's panel. */
+export interface Surface {
+  readonly webview: vscode.Webview;
+  /** It has the keys (an editor tab that is the active one). */
+  readonly active: boolean;
+  readonly visible: boolean;
+  /** Show it and give it the keys. */
+  reveal(): void;
+  readonly onDidChangeViewState: vscode.Event<unknown>;
+}
+const tab = (panel: vscode.WebviewPanel): Surface => ({
+  webview: panel.webview, get active() { return panel.active; }, get visible() { return panel.visible; },
+  reveal: () => panel.reveal(panel.viewColumn, false), onDidChangeViewState: panel.onDidChangeViewState,
+});
+type Page = vscode.TextDocument | Scratch;
+const real = (d: Page) => (d instanceof Scratch ? undefined : d);
+
+/** A capture being written in the page: the status line's name for it, and where the cursor starts, in insert mode. */
+export interface Capturing { name: string; at: At }
+
 /** One rendered view of a file. The document in VS Code is the real one; the page has a copy and sends its edits here. */
-class View {
+export class View {
   private queue: Promise<void> = Promise.resolve();
   private expected?: string;
   private readonly flushes = new Map<number, () => void>();
@@ -42,7 +61,7 @@ class View {
   private refused = 0;
   private readonly subs: vscode.Disposable[];
 
-  constructor(readonly document: vscode.TextDocument, readonly panel: vscode.WebviewPanel, private readonly owner: Rendered, private line?: number) {
+  constructor(readonly document: Page, readonly panel: Surface, private readonly owner: Rendered, private line?: number, private readonly capture?: Capturing) {
     this.subs = [
       panel.webview.onDidReceiveMessage(m => void this.receive(m).catch(e => { if (!(e instanceof OrgError)) console.error(e); this.post({ type: 'say', text: (e as Error).message }); })),
       vscode.workspace.onDidChangeTextDocument(e => { if (e.document === document) { this.changed(e); this.tellDirty(); } }),
@@ -54,29 +73,28 @@ class View {
   private git?: vscode.Disposable;
   /** Follow the file in git while the page shows its changes. */
   syncGit() {
-    const want = this.live && this.owner.look(this.document).gitGutter;
+    const want = this.live && !this.capture && this.owner.look(real(this.document)).gitGutter;
     if (want && !this.git) this.git = watchBase(this.document.uri, text => this.post({ type: 'base', text: text ?? null }));
     else if (!want && this.git) { this.git.dispose(); this.git = undefined; }
   }
   post(m: unknown) { void this.panel.webview.postMessage(m); }
   private dirty?: boolean;
   /** For the status line: [+] while the file has changes that aren't saved. */
-  private tellDirty() { const now = this.document.isDirty; if (!this.live || now === this.dirty) return; this.dirty = now; this.post({ type: 'dirty', dirty: now }); }
+  private tellDirty() { if (this.capture) return; const now = this.document.isDirty; if (!this.live || now === this.dirty) return; this.dirty = now; this.post({ type: 'dirty', dirty: now }); }
 
   private styling = 0;
   async style() { const n = ++this.styling, s = await this.owner.styles.get(); if (n !== this.styling) return; /* a newer one is on its way */ this.post({ type: 'style', theme: s.theme, user: s.user }); if (s.problem) this.post({ type: 'say', text: s.problem }); }
 
   private async receive(m: any) {
-    const d = this.document;
+    if (this.document instanceof Scratch) {
+      if (['clock', 'table', 'block', 'text'].includes(m.type)) throw new OrgError("That can't be done in a capture. File it first");
+      // C-c C-w: Refile finds the capture by its document, and reads only its text.
+      if (m.type === 'refile') { await this.owner.actions.refile(m.how, this.document as unknown as vscode.TextDocument, m.line); return; }
+    }
+    const d = this.document as vscode.TextDocument;
     switch (m.type) {
       case 'theme': this.owner.styles.colours.report(m.id, m.look); return;
-      case 'ready':
-        this.live = true; this.expected = undefined; this.dirty = d.isDirty; void this.style();
-        this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(d), line: this.line, session: vscode.env.sessionId, name: path.basename(d.uri.fsPath), dirty: d.isDirty, readonly: vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false });
-        // A page opened to show a line (from the agenda, a link, the clock) takes the keys once it can: VS Code's own
-        // focus can arrive before the page has loaded, and is then lost.
-        if (this.line !== undefined && this.panel.visible) this.panel.reveal(this.panel.viewColumn, false);
-        this.line = undefined; this.git?.dispose(); this.git = undefined; this.syncGit(); await this.owner.clipboard(this); return;
+      case 'ready': await this.opened(); return;
       case 'edit': this.queue = this.queue.then(() => this.edit(m.seq, m.changes)); return;
       case 'flushed': this.flushes.get(m.id)?.(); return;
       case 'focus': await this.owner.clipboard(this); return;
@@ -98,8 +116,20 @@ class View {
     }
   }
 
+  /** The page has loaded (or is reused for another capture): send it the text. */
+  async opened() {
+    const d = this.document, c = this.capture;
+    this.live = true; this.expected = undefined; this.dirty = d.isDirty; void this.style();
+    this.post({ type: 'open', text: d.getText(), seq: d.version, config: this.owner.settings.config, settings: this.owner.look(real(d)), line: this.line, session: vscode.env.sessionId, name: c?.name ?? path.basename(d.uri.fsPath), dirty: !c && d.isDirty, readonly: !c && !(d instanceof Scratch) && vscode.workspace.fs.isWritableFileSystem(d.uri.scheme) === false, capture: c && { at: c.at } });
+    // A page opened to show a line (from the agenda, a link, the clock) takes the keys once it can: VS Code's own
+    // focus can arrive before the page has loaded, and is then lost.
+    if ((this.line !== undefined || c) && this.panel.visible) this.panel.reveal();
+    this.line = undefined; this.git?.dispose(); this.git = undefined; this.syncGit(); await this.owner.clipboard(this);
+  }
+
   private async edit(seq: number, changes: Change[]) {
     const d = this.document;
+    if (d instanceof Scratch) { if (this.live && seq === d.version) { d.apply(changes); this.post({ type: 'ack', seq: d.version }); } return; }
     // Made on an older version: the page has been sent what changed since, and sends its edit again to fit.
     if (!this.live || seq !== d.version) return;
     this.expected = key(changes);
@@ -151,7 +181,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
   private readonly subs: vscode.Disposable[];
 
   constructor(private readonly context: vscode.ExtensionContext, readonly files: Files, readonly settings: Settings, readonly styles: Styles, readonly actions: Actions) {
-    const again = () => { for (const v of this.views) { v.post({ type: 'settings', config: settings.config, settings: this.look(v.document) }); v.syncGit(); } };
+    const again = () => { for (const v of this.views) { v.post({ type: 'settings', config: settings.config, settings: this.look(real(v.document)) }); v.syncGit(); } };
     this.subs = [
       vscode.window.registerCustomEditorProvider(VIEW, this, { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }),
       settings.onDidChange(again), styles.onDidChange(() => { for (const v of this.views) void v.style(); }),
@@ -185,12 +215,24 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
     const uri = document.uri.toString(), line = this.next.get(uri); this.next.delete(uri);
-    const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist'), web = panel.webview, at = (f: string) => web.asWebviewUri(vscode.Uri.joinPath(dist, f)), nonce = randomBytes(16).toString('hex');
-    const view = new View(document, panel, this, line);
-    this.views.add(view); this.prefer = true; panel.onDidDispose(() => { this.views.delete(view); view.dispose(); this.styles.colours.report(); });
+    const view = this.attach(document, tab(panel), line);
+    this.prefer = true; panel.onDidDispose(() => this.detach(view));
+    this.page(panel.webview);
+  }
+
+  /** A page for a document, in a tab or the capture view. */
+  attach(document: Page, surface: Surface, line?: number, capture?: Capturing): View {
+    const view = new View(document, surface, this, line, capture);
+    this.views.add(view); return view;
+  }
+  detach(view: View) { if (!this.views.delete(view)) return; view.dispose(); this.styles.colours.report(); }
+
+  /** The page's HTML. `idle` is shown in the capture view while nothing is being captured. */
+  page(web: vscode.Webview, idle?: string) {
+    const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist'), at = (f: string) => web.asWebviewUri(vscode.Uri.joinPath(dist, f)), nonce = randomBytes(16).toString('hex');
     web.options = { enableScripts: true, localResourceRoots: [dist] };
     web.html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${web.cspSource} 'unsafe-inline'; font-src ${web.cspSource}; script-src 'nonce-${nonce}'">
-<link rel="stylesheet" href="${at('webview.css')}"><style id="s-size"></style><style id="s-theme"></style><style id="s-user"></style></head><body><div id="ed"></div><div id="hint" hidden></div><span id="keys" aria-live="polite"></span><div id="toast" role="status" hidden></div>
+<link rel="stylesheet" href="${at('webview.css')}"><style id="s-size"></style><style id="s-theme"></style><style id="s-user"></style></head><body>${idle ? `<div id="idle">${idle}</div>` : ''}<div id="ed"></div><div id="hint" hidden></div><span id="keys" aria-live="polite"></span><div id="toast" role="status" hidden></div>
 <div id="ask" role="dialog" aria-labelledby="ask-title" hidden><label id="ask-title" for="ask-in"></label><input id="ask-in" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="ask-list"><div id="ask-note"></div><div id="ask-list" role="listbox"></div></div>
 <script nonce="${nonce}" src="${at('webview.js')}"></script></body></html>`;
   }
@@ -198,7 +240,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
   /** SPC t l: line numbers, relative numbers, none, as Doom cycles them. Kept in the settings. Only the page's: the text
    *  view keeps editor.lineNumbers, which the key never changes. */
   async cycleLineNumbers() {
-    const v = this.active, d = v?.document ?? vscode.window.activeTextEditor?.document, next = NEXT[lineNumbers(d)];
+    const v = this.active, d = (v && real(v.document)) ?? vscode.window.activeTextEditor?.document, next = NEXT[lineNumbers(d)];
     await vscode.workspace.getConfiguration('org').update('rendered.lineNumbers', next, vscode.ConfigurationTarget.Global);
     if (v) v.post({ type: 'say', text: `Line numbers: ${next}` }); else say(`Line numbers in rendered notes: ${next}`);
   }
@@ -217,7 +259,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
     const open = [...this.views].filter(v => v.document.uri.fsPath === file), v = open.find(v => v.panel.active) ?? open.find(v => v.panel.visible) ?? open[0];
     // Always reveal, without keeping the focus where it was: after a move to another editor group the panel can already
     // count as active while the keys still go to the group, not into the page.
-    if (v) { v.panel.reveal(v.panel.viewColumn, false); v.post({ type: 'reveal', line }); return true; }
+    if (v) { v.panel.reveal(); v.post({ type: 'reveal', line }); return true; }
     if (!this.active && !this.byDefault && !this.prefer) return false;
     const uri = vscode.Uri.file(file); this.next.set(uri.toString(), line);
     await vscode.commands.executeCommand('vscode.openWith', uri, VIEW); return true;

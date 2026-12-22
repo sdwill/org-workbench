@@ -67,6 +67,9 @@ const manifest = {
     configurationDefaults: { '[org]': {
       'editor.semanticHighlighting.enabled': true, 'editor.wordWrap': 'on', 'editor.wrappingIndent': 'same', 'editor.scrollbar.verticalScrollbarSize': 80, 'editor.scrollbar.verticalSliderSize': 14, 'editor.occurrencesHighlight': 'off', 'editor.selectionHighlight': false, 'editor.stickyScroll.enabled': false, 'editor.overviewRulerBorder': false, 'editor.hideCursorInOverviewRuler': true, 'editor.experimentalGpuAcceleration': 'off', 'editor.minimap.enabled': false, 'editor.guides.indentation': false, 'editor.foldingMaximumRegions': 50000, 'editor.quickSuggestions': { other: 'off', comments: 'off', strings: 'off' },
       'editor.wordBasedSuggestions': 'off', 'editor.bracketPairColorization.enabled': false, 'editor.autoClosingBrackets': 'never', 'editor.insertSpaces': true, 'editor.tabSize': 2, 'editor.detectIndentation': false } },
+    // The capture view (capture.window "panel"): a tab of its own in the panel, next to the terminal.
+    viewsContainers: { panel: [{ id: 'orgCapture', title: 'Org Capture', icon: 'media/capture.svg' }] },
+    views: { orgCapture: [{ type: 'webview', id: 'org.captureView', name: 'Capture' }] },
     customEditors: [{ viewType: 'org.rendered', displayName: 'Rendered Org Notes', priority: 'option', selector: [{ filenamePattern: '*.org' }, { filenamePattern: '*.org_archive' }] }],
     commands: [...commands.map(([command, title]) => ({ command, title, category: 'Org' })),
       { command: 'org.openRendered', title: 'Show Rendered Notes', category: 'Org', icon: '$(open-preview)' }, { command: 'org.openText', title: 'Show Org Text', category: 'Org', icon: '$(file-code)' },
@@ -74,7 +77,7 @@ const manifest = {
       { command: 'org.captureInBuffer', title: 'Write More in a Capture Buffer', category: 'Org' }, { command: 'org.captureRefile', title: 'File the Capture Under a Heading…', category: 'Org' }],
     menus: {
       commandPalette: [...commands.filter(c => !/^org\.(clock|openSettings|setUpVim|showKeys|diagnostics|renderedByDefault|editStylesheet|showDefaultStylesheet|agenda|capture)/.test(c[0]) || c[0] === 'org.clockTable' || c[0] === 'org.clockIn').map(([command]) => ({ command, when: `editorLangId == org || ${PAGE}` })),
-        ...['org.captureFinish', 'org.captureAbort'].map(command => ({ command, when: 'org.capturing' })), ...['org.openRendered', 'org.openText', 'org.agendaSnap', 'org.captureInBuffer', 'org.captureRefile'].map(command => ({ command, when: 'false' }))],
+        ...['org.captureFinish', 'org.captureAbort'].map(command => ({ command, when: 'org.capturing || org.capturePanel' })), ...['org.openRendered', 'org.openText', 'org.agendaSnap', 'org.captureInBuffer', 'org.captureRefile'].map(command => ({ command, when: 'false' }))],
       'webview/context': [{ command: 'org.agendaSnap', when: "webviewId == 'org.agenda' && webviewSection == 'clock'" }],
       'editor/title': [{ command: 'org.openRendered', when: `editorLangId == org && !isInDiffEditor && !${PAGE}`, group: 'navigation@3' }, { command: 'org.openText', when: PAGE, group: 'navigation@3' }],
     },

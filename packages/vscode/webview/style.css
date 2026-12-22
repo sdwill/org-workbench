@@ -188,6 +188,11 @@ button.o-chip { font: inherit; background: none; cursor: pointer; border: 0; pad
 #ask input:focus { outline: 1px solid var(--vscode-focusBorder, var(--accent)); outline-offset: -1px }
 #ask-note:not(:empty) { font-family: var(--mono); padding-top: 6px; white-space: pre-wrap }
 #ask-list { max-height: min(46vh, 380px); overflow: auto; margin-top: 6px }
+/* In a short panel (the capture view) the box and the key hints keep inside the page. */
+#ask { max-height: calc(100% - 16px); overflow: auto; box-sizing: border-box }
+#hint { max-height: calc(100% - var(--status-height) - 1px); overflow: auto; box-sizing: border-box }
+#idle { margin: auto; padding: 16px; color: var(--soft); text-align: center; font-size: 13px }
+#idle kbd { font-family: var(--mono) }
 #ask-list div { display: flex; justify-content: space-between; gap: 16px; padding: 2px 8px; border-radius: 4px; cursor: pointer }
 #ask-list span:last-child { text-align: right }
 #ask-list [aria-selected=true] { background: var(--vscode-quickInputList-focusBackground, var(--ink)); color: var(--vscode-quickInputList-focusForeground, var(--bg)) }

@@ -228,12 +228,13 @@ export const run: Record<string, (arg?: any) => void> = {
   'org.toggleRendered': () => toHost(line => app.post({ type: 'text', line })),
   'org.toggleLineNumbers': () => vscode('org.toggleLineNumbers'), 'org.toggleGitGutter': () => vscode('org.toggleGitGutter'),
   'org.agenda': () => vscode('org.agenda'), 'org.capture': () => vscode('org.capture'),
+  'org.captureFinish': () => vscode('org.captureFinish'), 'org.captureAbort': () => vscode('org.captureAbort'),
   'org.refile': refile('pick'), 'org.refileInFile': refile('file'), 'org.refileToClock': refile('clock'), 'org.refileToLast': refile('last'),
   'org.showKeys': () => ask({ title: 'Org keys', hint: 'Type to search; Enter runs the command', items: commands.filter(([id, , spc, more]) => run[id] && (spc || more)).map(([id, title, spc, more]) => ({ label: title, more: [spc && `space ${spc}`, ...(more ?? []).filter(m => m[2] !== 'mac' || app.settings.mac).map(m => m[0])].filter(x => !!x).map(k => pretty(k as string)).join('   '), id })) }, (i: Item) => run[i.id!]()),
   'workbench.action.gotoSymbol': () => ask({ title: 'Jump to a headline', items: doc().headings.map(h => ({ label: name(h), more: h.todo?.name ?? '', deep: h.level - 1, line: h.line })) }, (i: Item) => reveal(i.line!)),
   'workbench.action.showAllSymbols': () => toHost(() => app.post({ type: 'headlines' })),
   'vim.remap': () => vim.handleEx(cm(), 'nohlsearch'),
-  'workbench.action.files.save': () => vscode('workbench.action.files.save'),
+  'workbench.action.files.save': () => { if (app.capture) say('C-c C-c or ZZ files the capture; C-c C-k or ZQ drops it'); else vscode('workbench.action.files.save'); },
 };
 
 // ---- Vim commands that VS Code or org has a say in ----
@@ -247,9 +248,11 @@ act('za', 'orgFold', () => cycle()); act('zo', 'orgOpen', () => cycle('open')); 
 act('gx', 'orgLink', () => { const { line, ch } = here(); openLink(linkAt(lineAt(line).text, ch)); });
 act('gt', 'nextTab', () => vscode('workbench.action.nextEditorInGroup')); act('gT', 'previousTab', () => vscode('workbench.action.previousEditorInGroup'));
 const SAVE = 'workbench.action.files.save', CLOSE = 'workbench.action.closeActiveEditor';
-vim.defineEx('write', 'w', () => vscode(SAVE)); vim.defineEx('quit', 'q', () => vscode(CLOSE)); vim.defineEx('wq', 'wq', () => { vscode(SAVE); vscode(CLOSE); }); vim.defineEx('xit', 'x', () => { vscode(SAVE); vscode(CLOSE); });
+// In the capture view, :wq and :x file the capture and :q drops it, as ZZ and ZQ do.
+const saveClose = () => { if (app.capture) return run['org.captureFinish'](); vscode(SAVE); vscode(CLOSE); };
+vim.defineEx('write', 'w', () => run[SAVE]()); vim.defineEx('quit', 'q', () => (app.capture ? run['org.captureAbort']() : vscode(CLOSE))); vim.defineEx('wq', 'wq', saveClose); vim.defineEx('xit', 'x', saveClose);
 vim.defineEx('edit', 'e', () => vscode('workbench.action.quickOpen')); vim.defineEx('vsplit', 'vs', () => vscode('workbench.action.splitEditorRight')); vim.defineEx('split', 'sp', () => vscode('workbench.action.splitEditorDown'));
-act('ZZ', 'saveClose', () => { vscode(SAVE); vscode(CLOSE); });
+act('ZZ', 'saveClose', saveClose);
 /** The person's own key changes from the VSCodeVim settings. */
 export function userKeys() {
   for (const k of app.settings.vimKeys) try { (k.recursive ? vim.map : vim.noremap).call(vim, k.before.join(''), k.after.join(''), k.mode); } catch (e) { console.error(e); }
@@ -281,7 +284,7 @@ const ready = (v: any) => !v || (v.inputState.keyBuffer.every((k: string) => /^\
 const idle = (v: any) => !v || (!v.inputState.keyBuffer.length && !v.inputState.operator && !v.inputState.registerName && !v.inputState.prefixRepeat.length && !v.expectLiteralNext);
 const facts: Record<string, (n: Now) => boolean> = { // the names the key list uses
   'org.onHeading': ({ text }) => /^\*+[ \t]/.test(text), 'org.onFold': ({ text, line }) => /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text) || !!closedAt(app.view.state, line), 'org.onCheckbox': ({ text }) => org.isCheckbox(text),
-  'org.onEmptyItem': ({ text }) => org.isEmptyItem(text), 'org.onTimestamp': ({ text, ch }) => org.timestampsIn(text).some(f => ch >= f.start && ch < f.end), suggestWidgetVisible: () => false, inSnippetMode: () => false, 'org.capturing': () => false,
+  'org.onEmptyItem': ({ text }) => org.isEmptyItem(text), 'org.onTimestamp': ({ text, ch }) => org.timestampsIn(text).some(f => ch >= f.start && ch < f.end), suggestWidgetVisible: () => false, inSnippetMode: () => false, 'org.capturing': () => app.capture,
 };
 function holds(term: string, now: Now): boolean {
   let m; if (term === NO_CHAR) return now.ready; if (/^!\(vim\.command/.test(term)) return now.idle;

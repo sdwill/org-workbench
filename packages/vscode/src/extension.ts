@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as core from '../../core/src';
 import { Agenda } from './agenda';
 import { Capture, Refile } from './capture';
+import { CapturePanel } from './capturePanel';
 import { Clocks, say } from './clock';
 import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
@@ -95,6 +96,9 @@ export function activate(context: vscode.ExtensionContext) {
     refile: async (how, d, line) => { vimState.inserting = true; await refile.run(how, d, line); },
   });
   context.subscriptions.push(rendered);
+  const capturePanel = new CapturePanel(rendered);
+  context.subscriptions.push(capturePanel);
+  capture.panel = capturePanel;
   clocks.rendered = (file, line) => rendered.reveal(file, line);
   const agenda = new Agenda(context, files, settings, styles, clocks, rendered);
   context.subscriptions.push(agenda);

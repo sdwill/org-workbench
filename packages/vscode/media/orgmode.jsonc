@@ -66,6 +66,8 @@
   // Templates as in org-capture-templates. %? is the cursor, %U the time, %<...> a date in format-time-string.
   "capture": {
     "file": "~/Documents/notes/inbox.org",
+    // Where the entry is written: "panel" (the Org Capture view in the panel), "popup" (one line) or "buffer" (an editor tab).
+    "window": "panel",
     "templates": [
       { "key": "t", "name": "Todo", "template": "* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U", "emptyLines": 1 },
       { "key": "W", "name": "Work (interrupt)", "template": "* %<%m%d> %?\n%U", "emptyLines": 1,

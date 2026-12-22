@@ -12,6 +12,8 @@ export const app = {
   focus: () => {},
   /** Letters typed now go into the text. */
   inserting: false,
+  /** The page is the capture view in VS Code's panel: ZZ and C-c C-c file the entry, ZQ and C-c C-k drop it. */
+  capture: false,
 };
 
 const LOOK = ['editor.background', 'editor.foreground', 'editorCursor.foreground', 'editorLineNumber.foreground', 'sideBar.background', 'activityBar.background', 'statusBar.background', 'statusBar.foreground', 'textLink.foreground', 'list.activeSelectionBackground', 'terminal.ansiRed', 'terminal.ansiGreen', 'terminal.ansiBlue', 'button.background'];

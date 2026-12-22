@@ -497,6 +497,24 @@
         "editor.detectIndentation": false
       }
     },
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "orgCapture",
+          "title": "Org Capture",
+          "icon": "media/capture.svg"
+        }
+      ]
+    },
+    "views": {
+      "orgCapture": [
+        {
+          "type": "webview",
+          "id": "org.captureView",
+          "name": "Capture"
+        }
+      ]
+    },
     "customEditors": [
       {
         "viewType": "org.rendered",
@@ -1066,11 +1084,11 @@
         },
         {
           "command": "org.captureFinish",
-          "when": "org.capturing"
+          "when": "org.capturing || org.capturePanel"
         },
         {
           "command": "org.captureAbort",
-          "when": "org.capturing"
+          "when": "org.capturing || org.capturePanel"
         },
         {
           "command": "org.openRendered",

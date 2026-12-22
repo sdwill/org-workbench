@@ -122,21 +122,33 @@ Conditions: `date`, `deadline` and `scheduled` (`past`, `today`, `future`, `any`
 
 ## Capture and refile
 
-`SPC X` lists the capture templates; press a template's key. A small box opens at the top of the window, where the template picker and
-**Jump to a headline** (`Cmd+R`) are, for the heading: what you type goes where the template has `%?`, and the line under the box shows the
-entry as it will be filed. `Enter` (or `C-c C-c`) files it; `Esc` (or `C-c C-k`) drops it, and nothing is written. `C-c C-w` files it under a
-heading you pick instead, and `Shift+Enter` carries on in a capture buffer, with the heading filled in and the cursor on a new line under the entry,
-to write a body (the two buttons in the box do the same). The box works the same over the text view, the rendered page and the agenda
-(`SPC X` works in all three), and it stays open if you click elsewhere. It is VS Code's input box, so it has one line, and Vim keys don't work in it.
+`SPC X` lists the capture templates; press a template's key. The entry opens in the **Org Capture** view in VS Code's panel (where the
+terminal is), with the cursor where the template has `%?`, in insert mode. The view is a rendered page with its own Vim and all the org keys,
+so the entry can be worked over before it is filed: `SPC m d d` for a deadline, `SPC m d s` to schedule, `SPC m q` for tags, `SPC m t` for the state.
+`C-c C-c` (or `ZZ`, `:wq`, `:x`) files it, closes the panel and puts the keys back in the editor; `C-c C-k` (or `ZQ`, `:q`) drops it, and nothing
+is written. `C-c C-w` files it under a heading you pick instead. `SPC X` works in the text view, the rendered page and the agenda. While a capture
+is open, `SPC X` shows it again rather than starting another, so hiding the panel loses nothing. Until it is filed the entry is kept by the
+extension, not in a file or an editor tab, so `Cmd+S` and `:w` don't save it, and closing or reloading the window in the middle of a capture
+loses it. Clocking in, clock tables, running code and `SPC m v` don't work in the capture view: file the entry first.
 
-With `"window": "buffer"` under `"capture"`, the entry opens in a capture buffer straight away, as in Emacs. In the buffer the cursor is where
-the template has `%?`, in insert mode. `C-c C-c` (or `ZZ`) files it and closes the buffer; `C-c C-k` (or `ZQ`) drops it. `C-c C-w` in the buffer
-files it under a heading you pick instead. Either way, the target file is saved unless it already had unsaved changes.
+The view can be dragged to another place, like any view. Wherever it is, it is focused for a capture, but filing or dropping a capture
+closes the panel at the bottom of the window, wherever the view has been moved to.
+
+`"window"` under `"capture"` picks something else:
+
+- `"popup"`: a one-line box at the top of the window, VS Code's own input box, for the heading only. What you type goes where the template has
+  `%?`, and the line under the box shows the entry as it will be filed. `Enter` (or `C-c C-c`) files it; `Esc` (or `C-c C-k`) drops it;
+  `C-c C-w` files it under a heading you pick; `Shift+Enter` carries on in a capture buffer, with the heading filled in and the cursor on a new
+  line under the entry, for a body (the two buttons in the box do the same). It stays open if you click elsewhere. Vim keys don't work in it.
+- `"buffer"`: a capture buffer, an editor tab, as in Emacs, with the cursor where the template has `%?`, in insert mode. `C-c C-c` (or `ZZ`)
+  files it and closes the buffer; `C-c C-k` (or `ZQ`) drops it; `C-c C-w` files it under a heading you pick.
+
+Either way, the target file is saved unless it already had unsaved changes.
 
 ```jsonc
 "capture": {
   "file": "~/Documents/notes/inbox.org",
-  "window": "popup",
+  "window": "panel",
   "templates": [
     { "key": "t", "name": "Todo", "template": "* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U", "emptyLines": 1 },
     { "key": "W", "name": "Work (interrupt)", "template": "* %<%m%d> %?\n%U", "emptyLines": 1,
