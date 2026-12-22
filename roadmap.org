@@ -54,15 +54,20 @@
 :END:
   [2026-12-21 Mon 13:10]
 
-  
+*** FEATURE In weekday and week view, h/l should navigate between days, and H/L should navigate between weeks
+[2026-12-21 Mon 17:00]
+
+*** BUGFIX Active timestamp ranges not appearing in agenda
+[2026-12-21 Mon 17:01] See non-work interruptions section of general.org for example.
+
+** FEATURE Git gutter and line numbers in rendered view
+ [2026-12-21 Mon 17:00] 
+ 
 ** FEATURE When refiling, make sure there's at least one blank line between refiled heading and the one above it
 [2026-12-21 Mon 15:23]
 
 ** FEATURE Popup capture window
 [2026-12-21 Mon 16:13] Capture currently opens a full temp buffer. Would be nicer visually if capture triggered a mini overlay window, similar to the "Jump to Headline" feature.
-
-** FEATURE Line numbers in rendered view
-[2026-12-21 Mon 16:34]
 
 ** BUGFIX Promoting/demoting multiple headlines simultaneously
 [2026-12-21 Mon 16:01] Expectation: selecting multiple headlines in visual mode and then TAB should demote all headlines simultaneously. Shift+TAB should promote all. Current outcome: on TAB, all headlines just get spaces inserted before *. Shift+TAB does nothing.
