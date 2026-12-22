@@ -16,7 +16,10 @@
 [2026-12-21 Mon 15:59] Pandoc? Typst? Pandoc to Typst?
 
 
-* Next
+* WIP Typst math support
+[2026-12-20 Sun 20:53] 
+
+* v0.12.0
 ** Agenda
 *** DONE Clock resolution mode
 :LOGBOOK:
@@ -58,8 +61,10 @@
 :END:
   [2026-12-21 Mon 13:10]
 
-*** WIP In weekday and week view, h/l should navigate between days, and H/L should navigate between weeks
+*** DONE In weekday and week view, h/l should navigate between days, and H/L should navigate between weeks
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request.
 - Note taken on [2026-12-22 Tue 10:21] \\
   On Scott's answer the tasks page also goes a day with h/l and a week with H/L, naming the day in a toast. Moving a task's date went from H/L to S-Left/S-Right (org agenda's keys), as nothing else did it. Headless Chrome with made-up data; merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
@@ -69,8 +74,10 @@
 :END:
 [2026-12-21 Mon 17:00]
 
-*** WIP Active timestamp ranges not appearing in day view
+*** DONE Active timestamp ranges not appearing in day view
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request.
 - Note taken on [2026-12-22 Tue 10:18] \\
   Cause: the day grid only got clock entries and timed deadlines, and <A>--<B> ranges never got an end time. Added agendaRanges and clockGaps in core: ranges are drawn striped over their time (past midnight and over days) and count as covered in c r. Core tests and headless Chrome, not VS Code. Merged into main; Scott agreed with the choices.
 - [2026-12-22 Tue 09:17] State "WIP" from "BUGFIX" \\
@@ -78,8 +85,10 @@
 :END:
 [2026-12-21 Mon 17:01] See non-work interruptions section of general.org for example.
 
-** WIP Git gutter and line numbers in rendered view
+** DONE Git gutter and line numbers in rendered view
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request.
 - Note taken on [2026-12-22 Tue 10:20] \\
   Per Scott: line numbers are on by default in the page, a setting of their own; SPC t l from either view changes only org.rendered.lineNumbers, never editor.lineNumbers. Core tests and headless Chrome; merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
@@ -89,8 +98,10 @@
 :END:
  [2026-12-21 Mon 17:00] Also add a keybinding to show/hide them.
  
-** WIP When refiling, make sure there's at least one blank line between refiled heading and the one above it
+** DONE When refiling, make sure there's at least one blank line between refiled heading and the one above it
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request.
 - Note taken on [2026-12-22 Tue 10:18] \\
   Couldn't reproduce: refile already puts a blank line above and below (blankLineBeforeHeading); Scott says the report came from Emacs, which never did. Fixed the source side: the heading after the moved subtree keeps its blank line. Shared gap helpers in core/src/spacing.ts; core tests only. Merged into main.
 - [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
@@ -98,8 +109,12 @@
 :END:
 [2026-12-21 Mon 15:23]
 
-** WIP Popup capture window
+** DONE Popup capture window
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request: capture is an Org Capture view in the bottom panel (the rendered page's editor, every org key), with drafts kept across reloads; the popup was removed and "buffer" kept. Tested in a real VS Code 1.151.1 with made-up notes, not yet with VSCodeVim.
+- Note taken on [2026-12-22 Tue 10:27] \\
+  Scott: the popup's limits rule it out, as he works the entry over with the editing keys (SPC m d d, SPC m d s, ...) before filing it. Prototyping capture in a view of its own in the bottom panel, with the rendered page's editor and keys.
 - Note taken on [2026-12-22 Tue 10:18] \\
   Capture types the heading in VS Code's input box, so it works over the text view, rendered page and agenda; Shift+Enter continues in the old buffer for a body, and "capture": {"window": "buffer"} restores the old behaviour. Core tests and a stand-in for VS Code, not VS Code itself. Merged into main. Scott: "Jump to a headline" is the rendered page's own overlay, not VS Code's box; he'll try the popup, and asked about a bottom-panel capture instead.
 - [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
@@ -107,8 +122,10 @@
 :END:
 [2026-12-21 Mon 16:13] Capture currently opens a full temp buffer. Would be nicer visually if capture triggered a mini overlay window, similar to the "Jump to Headline" feature.
 
-** WIP Promoting/demoting multiple headlines simultaneously
+** DONE Promoting/demoting multiple headlines simultaneously
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request.
 - Note taken on [2026-12-22 Tue 10:26] \\
   On Scott's answer visual >/< shift the selected headings too, as evil-org does in Doom (checked in evil-org.el and Doom's org config: headings only, count ignored, selection kept); with no heading they indent as in Vim. Headless Chrome on the rendered page; the text view not tried with VSCodeVim. Merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
@@ -118,8 +135,10 @@
 :END:
 [2026-12-21 Mon 16:01] Expectation: selecting multiple headlines in visual mode and then TAB should demote all headlines simultaneously. Shift+TAB should promote all. Current outcome: on TAB, all headlines just get spaces inserted before *. Shift+TAB does nothing.
 
-** WIP Nicer hover tooltip with an expanded view of the block
+** DONE Nicer hover tooltip with an expanded view of the block
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request.
 - Note taken on [2026-12-22 Tue 10:21] \\
   Following Scott's answers the tooltip covers time ranges too and sits at a wide block's right end in day view; AgendaRange carries the heading's state, tags and path. Headless Chrome and core tests; merged into main.
 - Note taken on [2026-12-22 Tue 10:18] \\
@@ -129,8 +148,10 @@
 :END:
 [2026-12-22 Tue 05:56] Show the full name, timestamp (if necessary), clocked time today.
 
-** WIP Add a function to go through existing org file and make sure there's at least one blank line before each headline
+** DONE Add a function to go through existing org file and make sure there's at least one blank line before each headline
 :LOGBOOK:
+- [2026-12-22 Tue 11:20] State "DONE" from "WIP" \\
+  Released in 0.12.0, at Scott's request.
 - Note taken on [2026-12-22 Tue 10:18] \\
   New command "Org: Add a Blank Line Before Every Heading" (org.spaceHeadings, palette only, as Scott wants), one undoable edit; every heading after text, a drawer or its parent heading gets one; the first line, existing gaps and stars inside closed #+begin_/#+end_ blocks are left alone. Core tests with made-up text, not VS Code. Merged into main.
 - [2026-12-22 Tue 09:17] State "WIP" from "FEATURE" \\
@@ -138,9 +159,6 @@
 :END:
 [2026-12-22 Tue 09:15]
 
-
-* WIP Typst math support
-[2026-12-20 Sun 20:53] 
 
 * v0.11.0
 ** DONE Day view opens at the first clocked entry
