@@ -270,6 +270,16 @@
       "keys": "S-Tab"
     },
     {
+      "command": "org.demoteHeadingsOrIndent",
+      "title": "Demote Every Heading in the Selection, or Indent",
+      "keys": ">"
+    },
+    {
+      "command": "org.promoteHeadingsOrOutdent",
+      "title": "Promote Every Heading in the Selection, or Outdent",
+      "keys": "<"
+    },
+    {
       "command": "org.agenda",
       "title": "Open the Agenda",
       "keys": "SPC z"
@@ -764,6 +774,16 @@
         "category": "Org"
       },
       {
+        "command": "org.demoteHeadingsOrIndent",
+        "title": "Demote Every Heading in the Selection, or Indent",
+        "category": "Org"
+      },
+      {
+        "command": "org.promoteHeadingsOrOutdent",
+        "title": "Promote Every Heading in the Selection, or Outdent",
+        "category": "Org"
+      },
+      {
         "command": "org.agenda",
         "title": "Open the Agenda",
         "category": "Org"
@@ -1022,6 +1042,14 @@
         },
         {
           "command": "org.promoteHeadings",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.demoteHeadingsOrIndent",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.promoteHeadingsOrOutdent",
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
@@ -4759,6 +4787,16 @@
       {
         "key": "shift+tab",
         "command": "org.promoteHeadings",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && (vim.mode == 'Visual' || vim.mode == 'VisualLine') && !(vim.command =~ /(^|[^fFtTr])[fFtTr]$/) && !suggestWidgetVisible && !inSnippetMode"
+      },
+      {
+        "key": "shift+.",
+        "command": "org.demoteHeadingsOrIndent",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && (vim.mode == 'Visual' || vim.mode == 'VisualLine') && !(vim.command =~ /(^|[^fFtTr])[fFtTr]$/) && !suggestWidgetVisible && !inSnippetMode"
+      },
+      {
+        "key": "shift+,",
+        "command": "org.promoteHeadingsOrOutdent",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && (vim.mode == 'Visual' || vim.mode == 'VisualLine') && !(vim.command =~ /(^|[^fFtTr])[fFtTr]$/) && !suggestWidgetVisible && !inSnippetMode"
       },
       {

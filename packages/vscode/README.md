@@ -232,11 +232,13 @@ VS Code's experimental GPU renderer can't draw bullets or the indent, so org fil
 A folded line stands for everything hidden under it: `yy`, `dd`, `V … y`, `V … d` and Cmd+C take it all, and so do `>>` and `<<`.
 After a count or a register typed before `y` in visual mode, VSCodeVim's own rules apply.
 
-In visual mode (`v` or `V`), `Tab` demotes and `S-Tab` promotes every heading the selection touches, as org does with a
-region: each heading by one level, whatever its level, and the text between them left alone. The selection stays, so the
-key can be pressed again, and `u` takes back one press. A folded heading on the last line takes what it hides along. When
-a top-level heading is selected, `S-Tab` changes nothing and says so. With no heading in the selection, `Tab` and `S-Tab`
-do what they do outside visual mode. Both views work the same way.
+In visual mode (`v` or `V`), `Tab` or `>` demotes and `S-Tab` or `<` promotes every heading the selection touches, as
+org does with a region and evil-org with `>` and `<` in Doom: each heading by one level, whatever its level, and the text
+between them left alone. The selection stays, so the key can be pressed again, and `u` takes back one press. A count is
+ignored on headings (`3>` is one level, as in evil-org). A folded heading on the last line takes what it hides along. When a
+top-level heading is selected, `S-Tab` and `<` change nothing and say so. With no heading in the selection, the keys do
+what they do without org: `>` and `<` indent and outdent the lines as in Vim, counts included, `Tab` folds or indents and
+`S-Tab` folds the whole file. Both views work the same way.
 
 `Cmd-r` lists the headlines in the file and `Cmd-S-R` those in every `.org` file in the open folder.
 
@@ -296,6 +298,8 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `S-Tab` | Fold or Unfold the Whole File |
 | `Tab` | Demote Every Heading in the Selection |
 | `S-Tab` | Promote Every Heading in the Selection |
+| `>` | Demote Every Heading in the Selection, or Indent |
+| `<` | Promote Every Heading in the Selection, or Outdent |
 | `SPC z` | Open the Agenda |
 | `SPC m v` | Switch Between Rendered Notes and Text |
 | `SPC t l` | Line Numbers in Rendered Notes: On, Relative or Off |
