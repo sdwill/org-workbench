@@ -6,11 +6,18 @@ import { Clocks, say } from './clock';
 import { apply, Files, hasVim } from './files';
 import { expand, Settings } from './settings';
 import type { CapturePanel } from './capturePanel';
-import { Scratch } from './scratch';
+import { Cursor, Scratch } from './scratch';
 
 interface Session { template: core.CaptureTemplate; start: Date }
 interface Target { path: string; line: number; label: string }
-interface Popup { box: vscode.InputBox; template: core.CaptureTemplate; start: Date; handled: boolean }
+/** A capture in the panel that hasn't been filed, kept so that it survives a reload or a closed window. */
+interface Draft { template: core.CaptureTemplate; start: number; text: string; cursor: Cursor; owner?: string; beat: number }
+const DRAFT = 'org.captureDraft';
+/**
+ * This window, so that a draft another window still has open can be told apart. It changes when the window reloads, so
+ * it is also kept in the workspace's own storage: a draft from before a reload of this window is this window's.
+ */
+const OWNER = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`, OWNED = 'org.captureOwner';
 
 /** Pick one item from a list, at once by its key, as org's own menus do. */
 function pickByKey<T extends { key?: string }>(title: string, hint: string, items: (vscode.QuickPickItem & T)[]): Promise<T | undefined> {
@@ -46,20 +53,21 @@ async function changeAndSave(d: vscode.TextDocument, edits: (doc: core.Doc) => c
 }
 
 /**
- * org-capture: pick a template, write the entry in a buffer of its own, then file it with C-c C-c or drop it with C-c C-k.
- * The buffer is an unsaved document; nothing is written anywhere until it is filed.
+ * org-capture: pick a template, write the entry in the capture view in the panel (or a buffer of its own), then file it
+ * with C-c C-c or drop it with C-c C-k. Nothing is written to the org files until it is filed.
  */
 export class Capture implements vscode.Disposable {
   private readonly sessions = new Map<string, Session>();
-  /** The capture popup, while it shows. */
-  private shown?: Popup;
   /** The capture view in VS Code's panel, set once it exists, and the document being captured there. */
   panel?: CapturePanel;
   private inPanel?: Scratch;
   private readonly item = vscode.window.createStatusBarItem('org.capture', vscode.StatusBarAlignment.Left, 49);
   private readonly subs: vscode.Disposable[];
 
-  constructor(private readonly files: Files, private readonly settings: Settings, private readonly clocks: Clocks, private readonly show: (file: string, line: number) => Promise<void>) {
+  private saving?: ReturnType<typeof setTimeout>;
+  private beating?: ReturnType<typeof setInterval>;
+
+  constructor(private readonly files: Files, private readonly settings: Settings, private readonly clocks: Clocks, private readonly show: (file: string, line: number) => Promise<void>, private readonly state: vscode.Memento, private readonly here: vscode.Memento) {
     this.item.name = 'Org capture';
     this.item.text = '$(inbox) Capture: C-c C-c to file it, C-c C-k to drop it, C-c C-w to refile it';
     this.item.command = 'org.captureFinish';
@@ -70,7 +78,11 @@ export class Capture implements vscode.Disposable {
         this.context(vscode.window.activeTextEditor);
       })];
   }
-  dispose() { this.subs.forEach(s => s.dispose()); }
+  dispose() {
+    this.subs.forEach(s => s.dispose()); clearInterval(this.beating);
+    // The window is closing or reloading. VS Code may not keep a change made now, so the draft is mostly kept as it is typed.
+    if (this.saving) void this.saveDraft();
+  }
 
   private session(d: vscode.TextDocument | Scratch | undefined) { return d && this.sessions.get(d.uri.toString()); }
   /** The capture being worked in, if any: the capture buffer in the active editor, or else the one in the panel. */
@@ -86,97 +98,53 @@ export class Capture implements vscode.Disposable {
     const { templates } = this.settings.config.capture;
     if (!templates.length) throw new core.OrgError('There are no capture templates. Add some under "capture" in the settings file');
     if (this.inPanel && this.panel) { await this.panel.reveal(); throw new core.OrgError('A capture is open already. File it with C-c C-c (ZZ) or drop it with C-c C-k (ZQ) first'); }
+    const draft = this.panel && this.state.get<Draft>(DRAFT);
+    if (draft) {
+      const title = draft.text.split('\n')[0].replace(/^\*+\s*/, '').replace(/\s+:[^\s:]+(?::[^\s:]+)*:\s*$/, '').trim() || '(no heading yet)';
+      const mine = draft.owner === OWNER || draft.owner === this.here.get<string>(OWNED);
+      const elsewhere = draft.owner && !mine && Date.now() - draft.beat < 45e3 ? '. It may still be open in another window' : '';
+      const c = await pickByKey('A capture wasn\'t filed', `${draft.template.name}: "${title}", started ${new Date(draft.start).toLocaleString()}${elsewhere}`, [
+        { label: '[r]  Resume it', key: 'r', go: 'resume' }, { label: '[d]  Drop it, and start another', key: 'd', go: 'drop' }]);
+      if (!c) return;
+      if (c.go === 'resume') { await this.inThePanel(draft.template, new Date(draft.start), draft.text, draft.cursor); return; }
+      await this.state.update(DRAFT, undefined);
+    }
     const t = await pickByKey('Capture', 'Press a template\'s key', templates.map(t => ({ label: `[${t.key}]  ${t.name}`, description: path.basename(t.file ?? this.settings.config.capture.file) + (t.headline ? ` › ${t.headline}` : ''), key: t.key, template: t })));
     if (!t) return;
-    const how = this.settings.config.capture.window;
-    if (how === 'buffer' || (how === 'panel' && !this.panel)) await this.open(t.template);
-    else if (how === 'panel') await this.inThePanel(t.template);
-    else this.popup(t.template, new Date(), '');
+    if (this.settings.config.capture.window === 'buffer' || !this.panel) await this.open(t.template);
+    else await this.inThePanel(t.template, new Date());
   }
 
   /**
    * The capture view in VS Code's panel: the rendered page's editor, with its Vim and all the org keys. The text is kept
-   * here, not in a VS Code document (see Scratch). C-c C-c (ZZ) files it, C-c C-k (ZQ) drops it, C-c C-w files it under a heading.
+   * here, not in a VS Code document (see Scratch), and as a draft that outlives the window until it is filed or dropped.
+   * C-c C-c (ZZ) files it, C-c C-k (ZQ) drops it, C-c C-w files it under a heading. A resumed draft brings its text,
+   * cursor and start: the clock of a template with clockIn only starts when the entry is filed, so nothing is clocked twice.
    */
-  private async inThePanel(template: core.CaptureTemplate): Promise<void> {
-    const start = new Date();
-    const { text, cursor } = core.expandTemplate(template.template, start);
-    const d = new Scratch(text);
+  private async inThePanel(template: core.CaptureTemplate, start: Date, text?: string, cursor?: Cursor): Promise<void> {
+    if (text === undefined) ({ text, cursor } = core.expandTemplate(template.template, start));
+    const d = new Scratch(text, cursor!);
+    d.onChange = () => { clearTimeout(this.saving); this.saving = setTimeout(() => void this.saveDraft(), 300); };
     this.sessions.set(d.uri.toString(), { template, start });
     this.inPanel = d; this.context(vscode.window.activeTextEditor);
+    await this.saveDraft();
+    await this.here.update(OWNED, OWNER);
+    clearInterval(this.beating); this.beating = setInterval(() => void this.saveDraft(), 15e3);
     const where = path.basename(template.file ?? this.settings.config.capture.file) + (template.headline ? ` › ${template.headline}` : '');
-    await this.panel!.show(d, { name: `Capture: ${template.name} → ${where}`, at: cursor });
+    await this.panel!.show(d, { name: `Capture: ${template.name} → ${where}`, at: cursor! });
   }
 
-  /**
-   * The capture popup: one line for the heading, in VS Code's input box at the top of the window, where the template
-   * picker and "Jump to a headline" are, so it works over the text view, the rendered page and the agenda alike.
-   * Enter files it; Shift+Enter carries on in a capture buffer, for a body; C-c C-w files it under a heading picked; Esc drops it.
-   */
-  private popup(template: core.CaptureTemplate, start: Date, value: string): void {
-    const box = vscode.window.createInputBox();
-    const where = path.basename(template.file ?? this.settings.config.capture.file) + (template.headline ? ` › ${template.headline}` : '');
-    const preview = (v: string) => core.fillTemplate(template.template, start, v).filter(l => l.trim()).join('  ·  ');
-    box.title = `Capture: ${template.name} → ${where}`;
-    box.placeholder = 'The heading. Enter files it, Shift+Enter writes more in a buffer, Esc drops it';
-    box.value = value;
-    box.prompt = preview(value);
-    box.ignoreFocusOut = true; // what was typed isn't lost to a stray click
-    box.buttons = [{ iconPath: new vscode.ThemeIcon('note'), tooltip: 'Write more in a capture buffer (Shift+Enter)' }, { iconPath: new vscode.ThemeIcon('list-tree'), tooltip: 'File it under a heading… (C-c C-w)' }];
-    const popup: Popup = { box, template, start, handled: false };
-    this.shown = popup;
-    void vscode.commands.executeCommand('setContext', 'org.capturePopup', true);
-    box.onDidChangeValue(v => { box.prompt = preview(v); box.validationMessage = undefined; });
-    const run = (what: 'file' | 'buffer' | 'refile') => this.popupDo(what).catch((e: Error) => {
-      if (e instanceof core.OrgError) say(`$(info) ${e.message}`); else { console.error(e); void vscode.window.showErrorMessage(`Org: ${e.message}`); }
-    });
-    box.onDidAccept(() => void run('file'));
-    box.onDidTriggerButton(b => void run(b === box.buttons[0] ? 'buffer' : 'refile'));
-    box.onDidHide(() => {
-      if (this.shown === popup) { this.shown = undefined; void vscode.commands.executeCommand('setContext', 'org.capturePopup', false); }
-      box.dispose();
-      if (!popup.handled) say('Capture dropped');
-    });
-    box.show();
+  /** Keep the capture in the panel where it outlives the window. */
+  private async saveDraft() {
+    const d = this.inPanel, s = this.session(d);
+    if (!d || !s) return;
+    clearTimeout(this.saving); this.saving = undefined;
+    await this.state.update(DRAFT, { template: s.template, start: s.start.getTime(), text: d.getText(), cursor: d.cursor, owner: OWNER, beat: Date.now() } satisfies Draft);
   }
 
-  /** What the popup's keys and buttons do: file it, carry on in a buffer, file it under a heading picked, or drop it. */
-  async popupDo(what: 'file' | 'buffer' | 'refile' | 'drop'): Promise<void> {
-    const p = this.shown;
-    if (!p) throw new core.OrgError('No capture is open');
-    const value = p.box.value, typed = value.trim();
-    if ((what === 'file' || what === 'refile') && !typed) { p.box.validationMessage = 'Type a heading first, or Esc to drop the capture'; return; }
-    p.handled = what !== 'drop';
-    this.shown = undefined; // at once, so that a second Enter can't file it twice
-    void vscode.commands.executeCommand('setContext', 'org.capturePopup', false);
-    p.box.hide();
-    try {
-      if (what === 'buffer') await this.open(p.template, p.start, typed);
-      else if (what === 'file') await this.file(p.template, p.start, core.fillTemplate(p.template.template, p.start, typed));
-      else if (what === 'refile') {
-        const to = await this.pickTarget?.();
-        if (!to) { this.popup(p.template, p.start, value); return; } // back to the popup, with what was typed
-        await this.file(p.template, p.start, core.fillTemplate(p.template.template, p.start, typed), to);
-        await this.picked?.(to);
-      }
-    } catch (e) {
-      if (what !== 'buffer') this.popup(p.template, p.start, value); // nothing is lost when filing fails
-      throw e;
-    }
-  }
-
-  /** The refile picker, for C-c C-w in the popup; set by Refile. */
-  pickTarget?: () => Promise<Target | undefined>;
-  picked?: (to: Target) => Promise<void>;
-
-  /** The capture buffer. `typed` comes from the popup: it is put in at %?, and the cursor goes to a new line at the end, for the body. */
-  async open(template: core.CaptureTemplate, start = new Date(), typed = ''): Promise<void> {
-    let { text, cursor } = core.expandTemplate(template.template, start);
-    if (typed) {
-      text = core.fillTemplate(template.template, start, typed).join('\n').replace(/\n*$/, '\n');
-      const lines = text.split('\n');
-      cursor = { line: lines.length - 1, ch: 0 };
-    }
+  /** The capture buffer ("window": "buffer"): an unsaved document in an editor tab. */
+  async open(template: core.CaptureTemplate, start = new Date()): Promise<void> {
+    const { text, cursor } = core.expandTemplate(template.template, start);
     const d = await vscode.workspace.openTextDocument({ language: 'org', content: text });
     this.sessions.set(d.uri.toString(), { template, start });
     const at = new vscode.Position(cursor.line, cursor.ch);
@@ -190,9 +158,8 @@ export class Capture implements vscode.Disposable {
     }
   }
 
-  /** C-c C-c, or C-c C-w with a place picked: file the entry and close the buffer. In the popup, the popup's keys. */
+  /** C-c C-c, or C-c C-w with a place picked: file the entry and close the buffer or the panel. */
   async finish(to?: Target): Promise<void> {
-    if (this.shown && !to) return this.popupDo('file');
     const d = this.active, s = this.session(d);
     if (!d || !s) throw new core.OrgError("This isn't a capture buffer");
     await this.file(s.template, s.start, d.getText().split(/\r?\n/), to, () => this.close(d));
@@ -222,7 +189,6 @@ export class Capture implements vscode.Disposable {
 
   /** C-c C-k: drop the entry. */
   async abort(): Promise<void> {
-    if (this.shown) return this.popupDo('drop');
     const d = this.active;
     if (!d) throw new core.OrgError("This isn't a capture buffer");
     await this.close(d);
@@ -232,7 +198,10 @@ export class Capture implements vscode.Disposable {
   private async close(d: vscode.TextDocument | Scratch) {
     this.sessions.delete(d.uri.toString());
     if (d instanceof Scratch) {
-      if (d === this.inPanel) { this.inPanel = undefined; this.context(vscode.window.activeTextEditor); }
+      if (d === this.inPanel) {
+        this.inPanel = undefined; this.context(vscode.window.activeTextEditor);
+        clearTimeout(this.saving); clearInterval(this.beating); await this.state.update(DRAFT, undefined);
+      }
       await this.panel?.done();
       return;
     }
@@ -244,10 +213,7 @@ export class Capture implements vscode.Disposable {
 
 /** org-refile: move a subtree under another heading, in this file or another. */
 export class Refile {
-  constructor(private readonly files: Files, private readonly settings: Settings, private readonly clocks: Clocks, private readonly capture: Capture, private readonly state: vscode.Memento) {
-    capture.pickTarget = async () => this.pick(await this.targets(undefined), 'File the capture under');
-    capture.picked = to => this.remember(to);
-  }
+  constructor(private readonly files: Files, private readonly settings: Settings, private readonly clocks: Clocks, private readonly capture: Capture, private readonly state: vscode.Memento) {}
 
   /** Headings that can be picked, from the file and the agenda files, with the subtree that is moving left out. */
   private async targets(d: vscode.TextDocument | undefined, skip?: core.Heading, onlyThisFile = false): Promise<Target[]> {

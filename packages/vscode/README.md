@@ -123,25 +123,25 @@ Conditions: `date`, `deadline` and `scheduled` (`past`, `today`, `future`, `any`
 ## Capture and refile
 
 `SPC X` lists the capture templates; press a template's key. The entry opens in the **Org Capture** view in VS Code's panel (where the
-terminal is), with the cursor where the template has `%?`, in insert mode. The view is a rendered page with its own Vim and all the org keys,
-so the entry can be worked over before it is filed: `SPC m d d` for a deadline, `SPC m d s` to schedule, `SPC m q` for tags, `SPC m t` for the state.
-`C-c C-c` (or `ZZ`, `:wq`, `:x`) files it, closes the panel and puts the keys back in the editor; `C-c C-k` (or `ZQ`, `:q`) drops it, and nothing
-is written. `C-c C-w` files it under a heading you pick instead. `SPC X` works in the text view, the rendered page and the agenda. While a capture
-is open, `SPC X` shows it again rather than starting another, so hiding the panel loses nothing. Until it is filed the entry is kept by the
-extension, not in a file or an editor tab, so `Cmd+S` and `:w` don't save it, and closing or reloading the window in the middle of a capture
-loses it. Clocking in, clock tables, running code and `SPC m v` don't work in the capture view: file the entry first.
+terminal is, at whatever height the panel has), with the cursor where the template has `%?`, in insert mode. The view is a rendered page with
+its own Vim and all the org keys, so the entry can be worked over before it is filed: `SPC m d d` for a deadline, `SPC m d s` to schedule,
+`SPC m q` for tags, `SPC m t` for the state. `C-c C-c` (or `ZZ`, `:wq`, `:x`) files it, closes the panel and puts the keys back in the editor;
+`C-c C-k` (or `ZQ`, `:q`) drops it, and nothing is written. `C-c C-w` files it under a heading you pick instead. `SPC X` works in the text view,
+the rendered page and the agenda. There is one capture at a time: while one is open, `SPC X` shows it again rather than starting another.
+Clocking in, clock tables, running code and `SPC m v` don't work in the capture view: file the entry first.
+
+Until it is filed, the entry is kept as a draft (its text, cursor, template and the time it began), not in a file or an editor tab, so `Cmd+S`
+and `:w` don't save it. If the window is reloaded or closed in the middle of a capture, the next `SPC X` offers the draft first: `r` resumes it
+where it was left, `d` drops it and goes on to the templates. A resumed Work (interrupt) capture still clocks from when it began, and isn't
+clocked twice: its clock is only written when the entry is filed. The draft is shared by all VS Code windows; one that another
+window may still have open says so.
 
 The view can be dragged to another place, like any view. Wherever it is, it is focused for a capture, but filing or dropping a capture
 closes the panel at the bottom of the window, wherever the view has been moved to.
 
-`"window"` under `"capture"` picks something else:
-
-- `"popup"`: a one-line box at the top of the window, VS Code's own input box, for the heading only. What you type goes where the template has
-  `%?`, and the line under the box shows the entry as it will be filed. `Enter` (or `C-c C-c`) files it; `Esc` (or `C-c C-k`) drops it;
-  `C-c C-w` files it under a heading you pick; `Shift+Enter` carries on in a capture buffer, with the heading filled in and the cursor on a new
-  line under the entry, for a body (the two buttons in the box do the same). It stays open if you click elsewhere. Vim keys don't work in it.
-- `"buffer"`: a capture buffer, an editor tab, as in Emacs, with the cursor where the template has `%?`, in insert mode. `C-c C-c` (or `ZZ`)
-  files it and closes the buffer; `C-c C-k` (or `ZQ`) drops it; `C-c C-w` files it under a heading you pick.
+With `"window": "buffer"` under `"capture"`, the entry opens in a capture buffer instead, an editor tab, as in Emacs, with the cursor where the
+template has `%?`, in insert mode. `C-c C-c` (or `ZZ`) files it and closes the buffer; `C-c C-k` (or `ZQ`) drops it; `C-c C-w` files it under a
+heading you pick. A buffer isn't kept as a draft.
 
 Either way, the target file is saved unless it already had unsaved changes.
 

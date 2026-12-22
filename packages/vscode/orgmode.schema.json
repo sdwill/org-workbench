@@ -157,16 +157,16 @@
         "capture": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Capture (SPC X): write the entry in the Org Capture view in the panel, a popup at the top of the window or a buffer of its own, then file it with C-c C-c, or drop it with C-c C-k.",
+          "description": "Capture (SPC X): write the entry in the Org Capture view in the panel, or a buffer of its own, then file it with C-c C-c, or drop it with C-c C-k.",
           "properties": {
             "file": {
               "type": "string",
               "description": "Where entries go when a template names no file, like +org-capture-todo-file. Made if it isn't there."
             },
             "window": {
-              "enum": ["panel", "popup", "buffer"],
+              "enum": ["panel", "buffer"],
               "default": "panel",
-              "description": "\"panel\": write the entry in the Org Capture view in VS Code's panel, a rendered page with Vim and every org key; C-c C-c (ZZ) files it, C-c C-k (ZQ) drops it. \"popup\": one line for the heading in a box at the top of the window, where the pickers are; Enter files it, Shift+Enter carries on in a capture buffer for a body. \"buffer\": open the entry in a capture buffer straight away, as org-capture does."
+              "description": "\"panel\": write the entry in the Org Capture view in VS Code's panel, a rendered page with Vim and every org key; C-c C-c (ZZ) files it, C-c C-k (ZQ) drops it. An unfiled capture is kept as a draft, offered again by the next SPC X. \"buffer\": open the entry in a capture buffer, an editor tab, as org-capture does. (\"popup\" is read as \"panel\".)"
             },
             "templates": {
               "type": "array",

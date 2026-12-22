@@ -314,14 +314,11 @@ test('capture templates fill in dates as Emacs would', () => {
   assert.deepEqual(core.expandTemplate('* note\nbody', at).cursor, { line: 0, ch: 6 });
   assert.equal(core.formatTime('%A %B %e, %I:%M:%S %p, day %j', at), 'Sunday December 20, 03:07:09 PM, day 354');
 });
-test('the capture popup puts what was typed where %? is', () => {
-  assert.deepEqual(core.fillTemplate('* TODO %?\n%<<%Y-%m-%d %a +1d>>\n%U', at, 'Call Ann'), ['* TODO Call Ann', '<2026-12-20 Sun +1d>', '[2026-12-20 Sun 15:07]']);
-  assert.deepEqual(core.fillTemplate('* %<%m%d> %?\n%U', at, 'printer'), ['* 1220 printer', '[2026-12-20 Sun 15:07]']);
-  assert.deepEqual(core.fillTemplate('* TODO %? :work:', at, 'a\nb'), ['* TODO a b :work:']);
-  assert.deepEqual(core.fillTemplate('* note\nbody', at, 'x'), ['* notex', 'body']);
-  assert.equal(core.readConfig('{ "capture": { "window": "buffer" } }').config.capture.window, 'buffer');
+test('capture opens in the panel, or a buffer', () => {
   assert.equal(core.defaultConfig.capture.window, 'panel');
-  assert.equal(core.readConfig('{ "capture": { "window": "popup" } }').problems.length, 0);
+  assert.equal(core.readConfig('{ "capture": { "window": "buffer" } }').config.capture.window, 'buffer');
+  const old = core.readConfig('{ "capture": { "window": "popup" } }'); // the popup is gone; the panel took its place
+  assert.deepEqual([old.config.capture.window, old.problems], ['panel', []]);
   assert.equal(core.readConfig('{ "capture": { "window": "float" } }').problems.length, 1);
 });
 test('capture templates are checked when the settings are read', () => {

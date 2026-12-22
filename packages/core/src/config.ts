@@ -59,8 +59,8 @@ export interface OrgConfig {
   capture: {
     /** Where entries go when a template names no file. */
     file: string;
-    /** "panel": write the entry in the capture view in VS Code's panel, a rendered page with every org key; "popup": type the heading in a small box at the top of the window, as VS Code's pickers are; "buffer": write the entry in an editor of its own. */
-    window: 'panel' | 'popup' | 'buffer';
+    /** "panel": write the entry in the capture view in VS Code's panel, a rendered page with every org key; "buffer": write it in an editor tab of its own. */
+    window: 'panel' | 'buffer';
     templates: CaptureTemplate[];
   };
   /** Refile (SPC m s r): headings down to this level in this file and the agenda files are offered. */
@@ -162,8 +162,8 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
       : k === 'snap' || k === 'warningDays' || k === 'timeout' || k === 'maxLevel' ? typeof v === 'number' && v >= (k === 'snap' || k === 'maxLevel' ? 1 : 0)
       : k === 'startupFolded' ? ['overview', 'content', 'showall'].includes(v as string)
       : typeof v === typeof was;
-    // "3days" is from before the weekdays replaced the three days.
-    if (ok) out[k] = path === 'agenda.' && k === 'span' && v === '3days' ? 'weekdays' : v; else problems.push(`"${path}${k}" has a value that isn't allowed: ${JSON.stringify(v)}`);
+    // "3days" is from before the weekdays replaced the three days, and capture's "popup" from before the panel replaced it.
+    if (ok) out[k] = path === 'agenda.' && k === 'span' && v === '3days' ? 'weekdays' : path === 'capture.' && k === 'window' && v === 'popup' ? 'panel' : v; else problems.push(`"${path}${k}" has a value that isn't allowed: ${JSON.stringify(v)}`);
   }
   return out;
 }

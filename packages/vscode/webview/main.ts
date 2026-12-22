@@ -21,7 +21,7 @@ let sync: Sync;
 interface Kept { line: number; folds: number[]; lines: number; session?: string }
 let keeping: ReturnType<typeof setTimeout> | undefined, session = '';
 /** The cursor comes back when VS Code restores the page. The folds come back only within one VS Code session (a page moved to another group); a new session folds as startupFolded says. */
-const keep = () => { if (app.capture) return; clearTimeout(keeping); keeping = setTimeout(() => { if (app.view) host.setState({ line: cursorLine(), folds: folded().map(f => f.start), lines: app.view.state.doc.lines, session } satisfies Kept); }, 400); };
+const keep = () => { clearTimeout(keeping); if (app.capture) { keeping = setTimeout(tellCursor, 300); return; } keeping = setTimeout(() => { if (app.view) host.setState({ line: cursorLine(), folds: folded().map(f => f.start), lines: app.view.state.doc.lines, session } satisfies Kept); }, 400); };
 
 const sheet = (id: string, css: string) => { const e = document.getElementById(id)!; if (e.textContent !== css) e.textContent = css; };
 function look(s: HostSettings) {
@@ -32,7 +32,7 @@ function look(s: HostSettings) {
 
 /** Vim places the cursor between the parts of one command, as after the deletion in cw. Only moves made by the person split an undo step. */
 const quiet = EditorState.transactionExtender.of(tr => tr.selection && !tr.docChanged && !tr.isUserEvent('select') ? { annotations: Transaction.addToHistory.of(false) } : null);
-function open(m: { text: string; seq: number; config: OrgConfig; settings: HostSettings; line?: number; readonly: boolean; session?: string; name?: string; dirty?: boolean; capture?: { at: { line: number; ch: number } } }) {
+function open(m: { text: string; seq: number; config: OrgConfig; settings: HostSettings; line?: number; readonly: boolean; session?: string; name?: string; dirty?: boolean; capture?: { at: { line: number; ch: number; normal?: boolean } } }) {
   app.capture = !!m.capture; idle(false);
   setFile({ name: m.name ?? '', dirty: !!m.dirty, readonly: m.readonly });
   app.config = m.config; session = m.session ?? ''; look(m.settings); const text = Text.of(m.text.split(/\r\n?|\n/)); sync = new Sync(text, m.seq); keys.whenSettled(() => sync.settled);
@@ -51,7 +51,7 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
   // A finished normal-mode command ends its undo step.
   const cm = getCM(app.view) as unknown as { on(e: string, f: (x: unknown) => void): void };
   const cut = () => queueMicrotask(() => { if (!keys.inInsert()) app.view.dispatch({ annotations: isolateHistory.of('full') }); });
-  cm.on('vim-command-done', cut); cm.on('vim-mode-change', () => { cut(); keys.corner(); app.inserting = keys.inInsert(); queueMicrotask(() => app.view.dispatch({ effects: redraw.of(null) })); });
+  cm.on('vim-command-done', cut); cm.on('vim-mode-change', () => { cut(); keep(); keys.corner(); app.inserting = keys.inInsert(); queueMicrotask(() => app.view.dispatch({ effects: redraw.of(null) })); });
   app.inserting = false;
   const was = host.getState() as Kept | undefined;
   const same = was?.lines === app.view.state.doc.lines;
@@ -61,13 +61,16 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
   if (document.hasFocus()) app.view.focus();
 }
 let ready = false;
+/** A capture's cursor goes into its draft, so that a resumed capture starts where it was left. */
+function tellCursor() { if (!app.view || !app.capture) return; const head = app.view.state.selection.main.head, l = app.view.state.doc.lineAt(head); app.post({ type: 'cursor', at: { line: l.number - 1, ch: head - l.from, ...(keys.inInsert() ? {} : { normal: true }) } }); }
 
-/** A capture starts with everything shown, the cursor where the template puts it, and Vim in insert mode, as in Emacs. */
-function capture(at: { line: number; ch: number }) {
+/** A capture starts with everything shown, the cursor where the template puts it, and Vim in insert mode, as in Emacs.
+ *  A resumed draft goes back to where its cursor was, in the mode it was in. */
+function capture(at: { line: number; ch: number; normal?: boolean }) {
   const doc = app.view.state.doc, l = doc.line(Math.min(at.line + 1, doc.lines)), ch = Math.min(at.ch, l.length);
   app.view.dispatch({ selection: { anchor: l.from + ch }, scrollIntoView: true });
   app.view.focus();
-  const cm = getCM(app.view); if (cm) Vim.handleKey(cm, ch >= l.length ? 'A' : 'i', 'user');
+  const cm = getCM(app.view); if (cm && !at.normal) Vim.handleKey(cm, ch >= l.length ? 'A' : 'i', 'user');
 }
 /** The capture view while nothing is being captured: a line saying how to start one, and no editor. */
 function idle(on: boolean) {

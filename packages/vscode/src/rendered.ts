@@ -6,7 +6,7 @@ import { say } from './clock';
 import { Files, isOrg } from './files';
 import { watchBase } from './git';
 import { expand, Settings } from './settings';
-import { At, Change, Scratch } from './scratch';
+import { Change, Cursor, Scratch } from './scratch';
 import { Styles } from './styles';
 
 export const VIEW = 'org.rendered';
@@ -49,7 +49,7 @@ type Page = vscode.TextDocument | Scratch;
 const real = (d: Page) => (d instanceof Scratch ? undefined : d);
 
 /** A capture being written in the page: the status line's name for it, and where the cursor starts, in insert mode. */
-export interface Capturing { name: string; at: At }
+export interface Capturing { name: string; at: Cursor }
 
 /** One rendered view of a file. The document in VS Code is the real one; the page has a copy and sends its edits here. */
 export class View {
@@ -89,6 +89,7 @@ export class View {
     if (this.document instanceof Scratch) {
       if (['clock', 'table', 'block', 'text'].includes(m.type)) throw new OrgError("That can't be done in a capture. File it first");
       // C-c C-w: Refile finds the capture by its document, and reads only its text.
+      if (m.type === 'cursor') { this.document.moved(m.at); return; }
       if (m.type === 'refile') { await this.owner.actions.refile(m.how, this.document as unknown as vscode.TextDocument, m.line); return; }
     }
     const d = this.document as vscode.TextDocument;

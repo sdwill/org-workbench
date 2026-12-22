@@ -76,14 +76,12 @@ export function activate(context: vscode.ExtensionContext) {
   command('org.stopBlocks', () => runner.stop());
 
   // ---- Capture and refile ----------------------------------------------
-  const capture = new Capture(files, settings, clocks, (file, line) => rendered.show(file, line));
+  const capture = new Capture(files, settings, clocks, (file, line) => rendered.show(file, line), context.globalState, context.workspaceState);
   const refile = new Refile(files, settings, clocks, capture, context.globalState);
   context.subscriptions.push(capture);
   command('org.capture', async () => { await rendered.flush(); await capture.start(); });
   command('org.captureFinish', () => capture.finish());
   command('org.captureAbort', () => capture.abort());
-  command('org.captureInBuffer', () => capture.popupDo('buffer'));
-  command('org.captureRefile', () => capture.popupDo('refile'));
   const refileHow = { 'org.refile': 'pick', 'org.refileInFile': 'file', 'org.refileToClock': 'clock', 'org.refileToLast': 'last' } as const;
   for (const [id, how] of Object.entries(refileHow)) edit(id, (e, _doc, line) => refile.run(how, e.document, line));
 
