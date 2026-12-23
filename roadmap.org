@@ -19,6 +19,13 @@
 * WIP Typst math support
 [2026-12-20 Sun 20:53] 
 
+* Next
+** FEATURE Only use 2 spaces instead of 4 in the actual text file
+[2026-12-23 Wed 09:40] In rendered view, bullets (-) shift left/right as I move the cursor over them, because the rendered view only uses two spaces for indentation whereas the raw text uses four.
+
+** FEATURE Add a license
+[2026-12-23 Wed 17:09]
+
 * v0.12.0
 ** Agenda
 *** DONE Clock resolution mode
