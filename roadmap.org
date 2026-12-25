@@ -3,7 +3,11 @@
 #+TODO: BUGFIX (b) WIP (w@) | DONE (d@) NOTDOING (n@)
 
 * Long term
-** FEATURE Literate programming/org-babel
+** WIP Literate programming/org-babel
+:LOGBOOK:
+- [2026-12-22 Tue 20:25] State "WIP" from "FEATURE" \\
+  On the branch literate-python, not confirmed yet. Python blocks go to Jupyter's Interactive Window (C-c C-c, S-RET, SPC m j), with Jupyter's kernel and nothing written to the notes. SPC m j t tangles them, one way, into a .py with # %% cells and the text as comments. Suggestions, hover, arguments and go to definition come from Pylance by way of a hidden Python copy with the same line numbers, in the text view and the rendered page. Left out: error squiggles, imports added by suggestions, the debugger, noweb references. Checked with real keys in VS Code 1.151.1 with Jupyter and Pylance, on made-up notes. Found on the way: Pylance 2026.4.1 hangs on numpy 2.5.5 at x.sum(, in plain Python files too.
+:END:
 [2026-12-20 Sun 20:53] . Maybe I can realize an actual literate programming setup in which I hook the Python code cells into =vscode-jupyter= or something and use it like a Jupyter notebook. Have a converter tangle it into an ordinary Python script with comments for committing. That would be absolutely sick.
 
 ** FEATURE Global command to open/edit notes

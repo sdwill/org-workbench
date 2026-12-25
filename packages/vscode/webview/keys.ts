@@ -8,6 +8,7 @@ import * as org from '../../core/src';
 import { commands, general, letters, NO_CHAR, pickers, windowKeys } from '../keys.mjs';
 import { $, app, attempt, esc, name, say } from './app';
 import { ask, askDate, askWhen, closeAsk, Item } from './ask';
+import { closeTips, definition, hoverHere, nextPython, onPython, suggesting, suggestKey } from './python';
 import { order, pretty, strokeOf } from './stroke';
 import { apply, closedAt, closing, cursorLine, doc, folded, foldOf, foldsOf, lastLine, lineAt, linkAt, opening, pieces, Shut } from './notes';
 
@@ -19,11 +20,11 @@ export const vimNow = () => cm()?.state.vim;
 export const inInsert = (): boolean => !!vimNow()?.insertMode;
 
 // ---- Talking to VS Code ----
-const waiting: { pos: number; send: (line: number) => void }[] = [];
+const waiting: { pos: number; send: (line: number, ch: number) => void }[] = [];
 let settled = () => true;
 /** Run something in VS Code once it has every edit made here, with the line the cursor was on when it was asked for. */
-export function toHost(send: (line: number) => void) { waiting.push({ pos: app.view.state.selection.main.head, send }); sendWaiting(); }
-export function sendWaiting() { if (waiting.length && settled()) for (const w of waiting.splice(0)) w.send(app.view.state.doc.lineAt(Math.min(w.pos, app.view.state.doc.length)).number - 1); }
+export function toHost(send: (line: number, ch: number) => void, pos = app.view.state.selection.main.head) { waiting.push({ pos, send }); sendWaiting(); }
+export function sendWaiting() { if (waiting.length && settled()) for (const w of waiting.splice(0)) { const at = Math.min(w.pos, app.view.state.doc.length), l = app.view.state.doc.lineAt(at); w.send(l.number - 1, at - l.from); } }
 export const followEdits = (map: (pos: number) => number) => { for (const w of waiting) w.pos = map(w.pos); };
 export const whenSettled = (f: () => boolean) => { settled = f; };
 export const vscode = (command: string, args?: unknown) => toHost(() => app.post({ type: 'command', command, args }));
@@ -104,10 +105,10 @@ const setLine = (line: number, text: string) => { const l = lineAt(line); if (l.
 const startTyping = () => { if (!inInsert()) Vim.handleKey(cm(), 'A', 'user'); };
 const insertText = (text: string) => { const { line, ch } = here(), l = lineAt(line), normal = !inInsert(), at = l.from + (normal && l.length && ch === l.length - 1 ? l.length : ch); app.view.dispatch({ changes: { from: at, insert: text }, selection: { anchor: at + text.length - (normal ? 1 : 0) }, scrollIntoView: true }); };
 /** Open whatever hides a line and put the cursor on it. */
-export function reveal(line: number) {
+export function reveal(line: number, ch?: number) {
   line = Math.max(0, Math.min(line, lastLine()));
   app.view.dispatch({ effects: folded().filter(f => f.start < line && f.end >= line).map(f => unfoldEffect.of({ from: f.from, to: f.to })) });
-  const l = lineAt(line); app.view.dispatch({ selection: { anchor: l.from + (/^\*+[ \t]+/.exec(l.text)?.[0].length ?? 0) }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+  const l = lineAt(line); app.view.dispatch({ selection: { anchor: l.from + Math.min(ch ?? /^\*+[ \t]+/.exec(l.text)?.[0].length ?? 0, l.length) }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
   if ($('ask').hidden && document.hasFocus()) app.view.focus();
 }
 
@@ -197,20 +198,22 @@ export function openLink(to: string | undefined) {
 
 const clock = (id: string) => () => toHost(line => app.post({ type: 'clock', id, line }));
 const table = (what: 'insert' | 'update' | 'all') => () => toHost(line => app.post({ type: 'table', what, line }));
-const block = (what: 'run' | 'all' | 'subtree' | 'clear' | 'pick') => () => toHost(line => app.post({ type: 'block', what, line }));
+const block = (what: 'here' | 'cell' | 'cells' | 'cellsAbove' | 'cellsSubtree' | 'tangle' | 'run' | 'all' | 'subtree' | 'clear' | 'pick') => () => toHost(line => app.post({ type: 'block', what, line }));
 const refile = (how: 'pick' | 'file' | 'clock' | 'last') => () => toHost(line => app.post({ type: 'refile', how, line }));
 export const run: Record<string, (arg?: any) => void> = {
   'org.clockIn': clock('org.clockIn'), 'org.clockOut': clock('org.clockOut'), 'org.clockCancel': clock('org.clockCancel'), 'org.clockGoto': clock('org.clockGoto'), 'org.clockInLast': clock('org.clockInLast'), 'org.clockToggleLast': clock('org.clockToggleLast'),
   'org.clockTable': () => table(org.dynamicBlockAt(doc().lines, cursorLine()) ? 'update' : 'insert')(), 'org.updateTables': table('all'),
   'org.ctrlCCtrlC': () => {
     const { d, line } = here(), t = d.lines[line]; if (org.dynamicBlockAt(d.lines, line)) return table('update')();
-    if (org.srcBlockAt(d, line)) return block('run')();
+    if (org.srcBlockAt(d, line)) return block('here')();
     if (/^[ \t]*CLOCK:/.test(t)) return setLine(line, org.resumLine(t));
     if (org.isCheckbox(t)) return apply(org.toggleCheckbox(d, line));
     if (org.isTable(t)) return apply(org.alignTable(d.lines, line));
     if (d.headingAt(line)?.line === line) return setTags(line);
     throw new org.OrgError('Nothing to update here');
   },
+  'org.runCell': block('cell'), 'org.runCells': block('cells'), 'org.runCellsAbove': block('cellsAbove'), 'org.runCellsSubtree': block('cellsSubtree'), 'org.tangle': block('tangle'),
+  'org.runCellNext': () => { const next = nextPython(doc(), cursorLine()); block('cell')(); if (next !== undefined) reveal(next); },
   'org.runBlock': block('run'), 'org.runAllBlocks': block('all'), 'org.runSubtreeBlocks': block('subtree'), 'org.clearResults': block('clear'), 'org.pickInterpreter': block('pick'), 'org.stopBlocks': () => vscode('org.stopBlocks'),
   'org.todo': () => { const { d, line } = here(); ask({ title: name(d.needHeading(line)), hint: 'Press a key, or Space for no state', instant: true, items: [...states().map(k => ({ label: k.name, more: k.key, key: k.key, to: k.name })), { label: 'No state', more: 'Space', key: ' ' }] }, (i: Item) => setState(line, i.to)); },
   'org.todoKey': (key: string) => { const { line } = here(); if (key === ' ') return setState(line, undefined); const k = states().find(x => x.key === key); if (!k) throw new org.OrgError(`No TODO state uses the key "${key}"`); setState(line, k.name); },
@@ -246,6 +249,7 @@ vim.defineAction('redo', (_c: any, a: any) => { for (let i = 0; i < (a?.repeat ?
 const act = (keys: string, id: string, f: () => void) => { vim.defineAction(id, () => { attempt(f); }); vim.mapCommand(keys, 'action', id, {}, { context: 'normal' }); };
 act('za', 'orgFold', () => cycle()); act('zo', 'orgOpen', () => cycle('open')); act('zc', 'orgClose', () => cycle('close')); act('zR', 'orgOpenAll', () => showAs('showall')); act('zM', 'orgCloseAll', () => showAs('overview'));
 act('gx', 'orgLink', () => { const { line, ch } = here(); openLink(linkAt(lineAt(line).text, ch)); });
+act('gd', 'orgDefinition', definition); act('K', 'orgHover', hoverHere); act('gh', 'orgHoverToo', hoverHere);
 act('gt', 'nextTab', () => vscode('workbench.action.nextEditorInGroup')); act('gT', 'previousTab', () => vscode('workbench.action.previousEditorInGroup'));
 const SAVE = 'workbench.action.files.save', CLOSE = 'workbench.action.closeActiveEditor';
 // In the capture view, :wq and :x file the capture and :q drops it, as ZZ and ZQ do.
@@ -284,7 +288,7 @@ const ready = (v: any) => !v || (v.inputState.keyBuffer.every((k: string) => /^\
 const idle = (v: any) => !v || (!v.inputState.keyBuffer.length && !v.inputState.operator && !v.inputState.registerName && !v.inputState.prefixRepeat.length && !v.expectLiteralNext);
 const facts: Record<string, (n: Now) => boolean> = { // the names the key list uses
   'org.onHeading': ({ text }) => /^\*+[ \t]/.test(text), 'org.onFold': ({ text, line }) => /^\*+[ \t]|^[ \t]*:[\w-]+:[ \t]*$|^[ \t]*#\+begin/i.test(text) || !!closedAt(app.view.state, line), 'org.onCheckbox': ({ text }) => org.isCheckbox(text),
-  'org.onEmptyItem': ({ text }) => org.isEmptyItem(text), 'org.onTimestamp': ({ text, ch }) => org.timestampsIn(text).some(f => ch >= f.start && ch < f.end), suggestWidgetVisible: () => false, inSnippetMode: () => false, 'org.capturing': () => app.capture,
+  'org.onEmptyItem': ({ text }) => org.isEmptyItem(text), 'org.onTimestamp': ({ text, ch }) => org.timestampsIn(text).some(f => ch >= f.start && ch < f.end), suggestWidgetVisible: () => suggesting(), 'org.onPython': ({ line }) => onPython(doc(), line), inSnippetMode: () => false, 'org.capturing': () => app.capture,
 };
 function holds(term: string, now: Now): boolean {
   let m; if (term === NO_CHAR) return now.ready; if (/^!\(vim\.command/.test(term)) return now.idle;
@@ -316,7 +320,7 @@ function onHidden(k: string, now: Now): boolean {
 }
 
 let pending: string[] = [], hintTimer: ReturnType<typeof setTimeout> | undefined;
-const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', 'm r': 'refile', 'm s': 'subtree', f: 'file', b: 'buffer', w: 'window', t: 'toggle' };
+const GROUP: Record<string, string> = { m: 'org', 'm c': 'clock', 'm t': 'state', 'm d': 'dates', 'm r': 'refile', 'm s': 'subtree', 'm j': 'python', f: 'file', b: 'buffer', w: 'window', t: 'toggle' };
 const TIP: Record<string, string> = { table: 'Enter opens the text of the table', drawer: 'Tab opens the drawer' };
 /** Bottom right: the keys pressed so far, or what can be done with the piece under the cursor. */
 export function corner() { const p = closedAt(app.view.state, cursorLine()), e = $('keys'); e.className = pending.length ? '' : 'soft'; e.textContent = pending.length ? `${pretty(pending.join(' '))} …` : p && !inInsert() ? TIP[p.kind] : ''; }
@@ -355,7 +359,7 @@ export const skipFolds = EditorState.transactionFilter.of(tr => {
 
 /** Tab while typing, as VS Code does it with spaces: to the next tab stop, or every selected line one step in. */
 const indent = (v: EditorView) => {
-  const s = v.state, size = s.tabSize; if (s.selection.ranges.some(r => !r.empty)) return indentMore(v);
+  const s = v.state, size = org.pythonAt(doc(), cursorLine()) ? 4 : s.tabSize; if (s.selection.ranges.some(r => !r.empty)) return indentMore(v);
   v.dispatch(s.changeByRange(r => { const l = s.doc.lineAt(r.head), col = r.head - l.from, add = ' '.repeat(size - (col % size)); return { changes: { from: r.head, insert: add }, range: EditorSelection.cursor(r.head + add.length) }; }), { scrollIntoView: true, userEvent: 'input' });
   return true;
 };
@@ -363,6 +367,8 @@ const indent = (v: EditorView) => {
 function keydown(e: KeyboardEvent): boolean {
   if (e.isComposing || (e.target as Element | null)?.closest?.('.cm-panels')) return false;
   const k = strokeOf(e); if (!k) return false;
+  if (inInsert() && suggestKey(k)) return true;
+  if (k === 'escape') closeTips();
   if (pending.length && (k === 'escape' || k === 'ctrl+g')) { setPending([]); return true; }
   const now = snapshot(); if (!pending.length && onHidden(k, now)) return true;
   const seq = [...pending, k], match = bindings.filter(b => b.keys.length >= seq.length && seq.every((x, i) => b.keys[i] === x) && b.when.every(t => holds(t, now)));

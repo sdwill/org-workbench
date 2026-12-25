@@ -81,13 +81,15 @@
 
   // Source blocks, run with C-c C-c. The program for each language: a command, a path, an environment's
   // folder (its bin/python is used) or "conda:NAME". A block's :python, :conda or :interpreter wins.
+  // "python": C-c C-c sends Python blocks to Jupyter's Interactive Window ("jupyter"), or runs them like the rest ("results").
   "run": {
     "interpreters": {
       // "python": "~/miniconda3/envs/data",
       // "sh": "zsh"
     },
     "conda": "",
-    "timeout": 0
+    "timeout": 0,
+    "python": "jupyter"
   },
 
   // CSS for rendered notes and the agenda, in this folder unless the path says otherwise.

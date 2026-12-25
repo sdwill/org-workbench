@@ -28,6 +28,8 @@ export interface Actions {
   table(what: 'insert' | 'update' | 'all', d: vscode.TextDocument, line: number): Promise<number | undefined>;
   headlines(): Promise<{ label: string; more: string; path: string; line: number }[]>;
   block(what: string, d: vscode.TextDocument, line: number): Promise<void>;
+  /** Ask Python's language server about a place in a Python block. */
+  python(op: string, d: vscode.TextDocument, m: any): Promise<unknown>;
   refile(how: 'pick' | 'file' | 'clock' | 'last', d: vscode.TextDocument, line: number): Promise<void>;
 }
 
@@ -87,7 +89,7 @@ export class View {
 
   private async receive(m: any) {
     if (this.document instanceof Scratch) {
-      if (['clock', 'table', 'block', 'text'].includes(m.type)) throw new OrgError("That can't be done in a capture. File it first");
+      if (['clock', 'table', 'block', 'text', 'python'].includes(m.type)) throw new OrgError("That can't be done in a capture. File it first");
       // C-c C-w: Refile finds the capture by its document, and reads only its text.
       if (m.type === 'cursor') { this.document.moved(m.at); return; }
       if (m.type === 'refile') { await this.owner.actions.refile(m.how, this.document as unknown as vscode.TextDocument, m.line); return; }
@@ -109,6 +111,7 @@ export class View {
       }
       case 'code': this.post({ type: 'code', id: m.id, tokens: (await this.owner.styles.colours.code(m.language, m.text).catch(() => undefined)) ?? [] }); return;
       case 'block': await this.owner.actions.block(m.what, d, m.line); return;
+      case 'python': this.post({ type: 'python', id: m.id, answer: await this.owner.actions.python(m.op, d, m).catch(e => { console.error(e); return undefined; }) }); return;
       case 'refile': await this.owner.actions.refile(m.how, d, m.line); return;
       case 'headlines': this.post({ type: 'headlines', items: await this.owner.actions.headlines() }); return;
       case 'open': await this.owner.show(m.path, m.line); return;
@@ -186,7 +189,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
     this.subs = [
       vscode.window.registerCustomEditorProvider(VIEW, this, { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: true }),
       settings.onDidChange(again), styles.onDidChange(() => { for (const v of this.views) void v.style(); }),
-      vscode.workspace.onDidChangeConfiguration(e => { if (['org', 'vim', 'editor.fontFamily', 'editor.fontSize', 'editor.lineHeight', 'editor.lineNumbers'].some(k => e.affectsConfiguration(k))) again(); }),
+      vscode.workspace.onDidChangeConfiguration(e => { if (['org', 'vim', 'editor.fontFamily', 'editor.fontSize', 'editor.lineHeight', 'editor.lineNumbers', 'editor.parameterHints', 'editor.acceptSuggestionOnEnter'].some(k => e.affectsConfiguration(k))) again(); }),
       vscode.window.onDidChangeActiveTextEditor(e => { if (isOrg(e?.document)) this.prefer = false; }),
       vscode.window.onDidChangeWindowState(w => { if (w.focused && this.active) void this.clipboard(this.active); }),
       vscode.workspace.onWillSaveTextDocument(e => { if ([...this.views].some(v => v.document === e.document)) e.waitUntil(this.flush(e.document).then(() => [])); }),
@@ -210,7 +213,7 @@ export class Rendered implements vscode.CustomTextEditorProvider, vscode.Disposa
       leader: org.get<boolean>('leaderKeys') !== false, systemClipboard: !!vim.get('useSystemClipboard'), mac: process.platform === 'darwin',
       vimKeys: (['insert', 'normal', 'visual'] as const).flatMap(m => [...list(m, true), ...list(m, false)]),
       fontFamily: org.get<string>('rendered.fontFamily') ?? '', fontSize, lineHeight, width: org.get<number>('rendered.width') || 860,
-      lineNumbers: lineNumbers(d), gitGutter: org.get<boolean>('rendered.gitGutter') !== false,
+      acceptOnEnter: editor.get<string>('acceptSuggestionOnEnter') !== 'off', parameterHints: editor.get<boolean>('parameterHints.enabled') !== false, lineNumbers: lineNumbers(d), gitGutter: org.get<boolean>('rendered.gitGutter') !== false,
     };
   }
 

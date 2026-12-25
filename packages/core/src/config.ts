@@ -73,6 +73,8 @@ export interface OrgConfig {
     conda: string;
     /** Seconds a block may run before it is stopped. 0: no limit. */
     timeout: number;
+    /** Where C-c C-c runs a Python block: "jupyter", in Jupyter's Interactive Window; "results", as a program whose output goes under #+RESULTS:, like other languages. */
+    python: 'jupyter' | 'results';
   };
 }
 
@@ -101,7 +103,7 @@ export const defaultConfig: OrgConfig = {
     ],
   },
   refile: { maxLevel: 3 },
-  run: { interpreters: {}, conda: '', timeout: 0 },
+  run: { interpreters: {}, conda: '', timeout: 0, python: 'jupyter' },
 };
 
 /** JSON with comments and trailing commas. */
@@ -158,6 +160,7 @@ function merge(base: Obj, over: Obj, path: string, problems: string[]): Obj {
       : k === 'tab' ? v === 'toggle' || v === 'cycle'
       : path === 'agenda.' && k === 'span' ? ['day', 'weekdays', '3days', 'week'].includes(v as string)
       : path === 'capture.' && k === 'window' ? v === 'panel' || v === 'popup' || v === 'buffer'
+      : path === 'run.' && k === 'python' ? v === 'jupyter' || v === 'results'
       : path === 'agenda.' && k === 'weekStart' ? v === 'monday' || v === 'sunday'
       : k === 'snap' || k === 'warningDays' || k === 'timeout' || k === 'maxLevel' ? typeof v === 'number' && v >= (k === 'snap' || k === 'maxLevel' ? 1 : 0)
       : k === 'startupFolded' ? ['overview', 'content', 'showall'].includes(v as string)

@@ -434,3 +434,94 @@ test('changed lines, as the git gutter shows them', () => {
   assert.equal(core.lineChanges(big, edited).map(c => c.kind).join(), 'deleted,modified');
   assert.ok(performance.now() - t0 < (process.env.CI ? 2000 : 400));
 });
+
+// ---- Python: tangling, and the file as Python line for line ----
+const NOTES = `#+TITLE: Study
+#+PROPERTY: header-args:sh :tangle no
+Intro with a [[https://a.org][link]] and [[*Load][a place]].
+
+* TODO Load                                                          :data:
+SCHEDULED: <2026-12-22 Tue>
+:PROPERTIES:
+:ID: 1
+:END:
+:LOGBOOK:
+CLOCK: [2026-12-22 Tue 10:00]--[2026-12-22 Tue 10:30] =>  0:30
+:END:
+  Read the file.
+    - indented
+
+  #+name: load
+  #+begin_src python :conda data
+    import os
+    if os:
+        x = 1
+  #+end_src
+
+  #+RESULTS: load
+  : 1
+** Scratch
+#+begin_src jupyter-python :tangle no
+x?
+#+end_src
+#+begin_src sh
+echo no
+#+end_src
+* COMMENT Not this
+Hidden.
+#+begin_src python
+hidden()
+#+end_src
+* Plot
+#+begin_src python
+%matplotlib inline
+s = """
+%not magic
+"""
+,* 2
+#+end_src
+#+begin_src sh :tangle bin/go.sh
+echo go
+#+end_src
+* Last
+The end.
+`;
+test('tangling: cells, comments and what is left out', () => {
+  const files = core.tangle(doc(NOTES), 'study.org');
+  assert.deepEqual(files.map(f => [f.target, f.blocks]), [[undefined, 2], ['bin/go.sh', 1]]);
+  assert.equal(files[0].text, `# Study
+# Tangled from study.org by Org Workbench. Changes made here are lost the next time.
+
+# Intro with a link (https://a.org) and a place.
+
+# %% Load
+# Read the file.
+#   - indented
+import os
+if os:
+    x = 1
+
+# ** Scratch
+
+# %% Plot
+# %matplotlib inline
+s = """
+%not magic
+"""
+* 2
+`);
+  assert.equal(files[1].text, '# Tangled from study.org by Org Workbench. Changes made here are lost the next time.\n\necho go\n\n# * Last\n# The end.\n');
+  assert.ok(core.TANGLED.test(files[0].text)); assert.ok(!core.TANGLED.test('import os\n'));
+  assert.deepEqual(core.tangle(doc('* A\ntext\n'), 'a.org'), []);
+  assert.equal(core.tangle(doc('* A\ntext\n#+begin_src python :comments no\n1\n#+end_src\n'), 'a.org')[0].text.split('\n').slice(2).join('\n'), '# %%\n1\n');
+});
+test('the shadow has the same lines, and knows what was cut from them', () => {
+  const d = doc(NOTES), s = core.shadow(d), lines = s.text.split('\n'), at = d.lines.indexOf('    import os');
+  assert.equal(lines.length, d.lines.length + 1);
+  assert.equal(lines[at], 'import os'); assert.equal(s.cut[at], 4); assert.equal(s.cut[at + 1], 4); assert.equal(s.cut[at - 1], -1); assert.equal(lines[at - 1], '');
+  assert.equal(lines[d.lines.indexOf('%matplotlib inline')], '#matplotlib inline'); assert.equal(lines[d.lines.indexOf('%not magic')], '%not magic');
+  const comma = d.lines.indexOf(',* 2'); assert.equal(lines[comma], '* 2'); assert.equal(s.cut[comma], 1);
+  assert.equal(lines[d.lines.indexOf('echo go')], '');
+  assert.equal(core.pythonAt(d, at).name, 'load'); assert.equal(core.pythonAt(d, at - 1), undefined); assert.equal(core.pythonAt(d, d.lines.indexOf('echo go')), undefined);
+  assert.equal(core.runnable(d, core.pythonBlocks(d)).length, 3);
+});

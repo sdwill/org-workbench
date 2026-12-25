@@ -7,6 +7,7 @@ import { Clocks, say } from './clock';
 import { apply, Files, hasVim, isOrg, vimState } from './files';
 import { Folding } from './folding';
 import { Bullets, Tokens } from './looks';
+import { Python } from './python';
 import { Rendered } from './rendered';
 import { Runner } from './run';
 import { Settings } from './settings';
@@ -61,8 +62,30 @@ export function activate(context: vscode.ExtensionContext) {
   // ---- Source blocks ---------------------------------------------------
   const runner = new Runner(files, settings);
   context.subscriptions.push(runner);
-  const blockAction = async (what: string, d: vscode.TextDocument, line: number) => {
+  const python = new Python(files);
+  context.subscriptions.push(python);
+  /** What to send to Jupyter: the block at the line, or several, without those that aren't to be run (:eval no). */
+  const cells = (doc: core.Doc, what: string, line: number): core.SrcBlock[] => {
+    if (what === 'cell') {
+      const b = core.srcBlockAt(doc, line);
+      if (!b || !core.isPython(b)) throw new core.OrgError('No Python block here');
+      if (!core.runnable(doc, [b]).length) throw new core.OrgError(b.code.trim() ? "This block isn't to be run (:eval no, or a COMMENT heading)" : 'This block is empty');
+      return [b];
+    }
+    const h = what === 'cellsSubtree' ? doc.needHeading(line) : undefined;
+    const all = core.runnable(doc, core.pythonBlocks(doc, h?.line, h?.treeEnd)).filter(b => what !== 'cellsAbove' || b.end < line);
+    if (!all.length) throw new core.OrgError({ cellsAbove: 'No Python blocks above', cellsSubtree: 'No Python blocks under this heading' }[what] ?? 'No Python blocks in this file');
+    return all;
+  };
+  const blockAction = async (what: string, d: vscode.TextDocument, line: number): Promise<void> => {
     switch (what) {
+      case 'cell': case 'cells': case 'cellsAbove': case 'cellsSubtree': return python.run(d, cells(files.parse(d), what, line));
+      case 'tangle': return python.tangle(d);
+      // C-c C-c
+      case 'here': {
+        const b = core.srcBlockAt(files.parse(d), line);
+        return b && core.isPython(b) && settings.config.run.python === 'jupyter' && Python.jupyter ? blockAction('cell', d, line) : runner.block(d, line);
+      }
       case 'run': return runner.block(d, line);
       case 'all': return runner.all(d);
       case 'subtree': return runner.all(d, line);
@@ -70,9 +93,14 @@ export function activate(context: vscode.ExtensionContext) {
       case 'pick': return runner.pick(d, line);
     }
   };
-  for (const [id, what] of [['org.runBlock', 'run'], ['org.runAllBlocks', 'all'], ['org.runSubtreeBlocks', 'subtree'], ['org.clearResults', 'clear'], ['org.pickInterpreter', 'pick']] as const) {
+  for (const [id, what] of [['org.runCell', 'cell'], ['org.runCells', 'cells'], ['org.runCellsAbove', 'cellsAbove'], ['org.runCellsSubtree', 'cellsSubtree'], ['org.tangle', 'tangle'], ['org.runBlock', 'run'], ['org.runAllBlocks', 'all'], ['org.runSubtreeBlocks', 'subtree'], ['org.clearResults', 'clear'], ['org.pickInterpreter', 'pick']] as const) {
     edit(id, (e, _doc, line) => blockAction(what, e.document, line));
   }
+  edit('org.runCellNext', async (e, doc, line) => {
+    const sent = blockAction('cell', e.document, line), next = core.pythonBlocks(doc, line + 1)[0];
+    if (next) { const to = new vscode.Position(Math.min(next.start + 1, next.end), 0); await vscode.commands.executeCommand('editor.unfold', { selectionLines: [to.line], direction: 'up', levels: 20 }); e.selection = new vscode.Selection(to, to); e.revealRange(new vscode.Range(next.start, 0, next.end, 0), vscode.TextEditorRevealType.InCenterIfOutsideViewport); }
+    await sent;
+  });
   command('org.stopBlocks', () => runner.stop());
 
   // ---- Capture and refile ----------------------------------------------
@@ -91,6 +119,16 @@ export function activate(context: vscode.ExtensionContext) {
     table: async (what, d, line) => { vimState.inserting = true; if (what === 'insert') return addTable(d, line); if (what === 'all') return refreshAll(d); await refreshTable(d, line); return undefined; },
     headlines: () => headlines.all(),
     block: async (what, d, line) => { vimState.inserting = true; await blockAction(what, d, line); },
+    python: async (op, d, m) => {
+      const p = { line: m.line, ch: m.ch };
+      if (op === 'complete') return python.complete(d, p, m.trigger);
+      if (op === 'describe') return python.describe(d, m.from, m.to, m.label);
+      if (op === 'hover') return python.hover(d, p);
+      if (op === 'signature') return python.signature(d, p);
+      const l = op === 'definition' ? (await python.definitions(d, p))?.[0] : undefined; if (!l) return undefined;
+      if (l.uri.toString() === d.uri.toString()) return { line: l.range.start.line, ch: l.range.start.character };
+      await vscode.window.showTextDocument(l.uri, { selection: new vscode.Range(l.range.start, l.range.start) }); return {};
+    },
     refile: async (how, d, line) => { vimState.inserting = true; await refile.run(how, d, line); },
   });
   context.subscriptions.push(rendered);
@@ -117,7 +155,7 @@ export function activate(context: vscode.ExtensionContext) {
   edit('org.ctrlCCtrlC', async (e, doc, line) => {
     const text = doc.lines[line];
     if (core.dynamicBlockAt(doc.lines, line)) { await refreshTable(e.document, line); say('Clock table updated'); return; }
-    if (core.srcBlockAt(doc, line)) return runner.block(e.document, line);
+    if (core.srcBlockAt(doc, line)) return blockAction('here', e.document, line);
     if (/^[ \t]*CLOCK:/.test(text)) { await replaceLine(e, line, core.resumLine(text)); return; }
     if (core.isCheckbox(text)) return put(e, core.toggleCheckbox(doc, line));
     if (core.isTable(text)) return put(e, core.alignTable(doc.lines, line));
@@ -375,6 +413,7 @@ export function activate(context: vscode.ExtensionContext) {
     set('org.onHeading', /^\*+[ \t]/.test(text));
     set('org.onFold', FOLD_LINE.test(text));
     set('org.onClosed', FOLD_LINE.test(text) && folding.maybeClosed(e, line));
+    { const b = core.srcBlockAt(files.parse(e.document), line); set('org.onPython', !!b && line >= b.first && line <= b.end && core.isPython(b)); }
     set('org.onCheckbox', core.isCheckbox(text));
     set('org.onEmptyItem', core.isEmptyItem(text));
     set('org.onTimestamp', core.timestampsIn(text).some(f => character >= f.start && character < f.end));

@@ -100,18 +100,48 @@
       "keys": "SPC m r l"
     },
     {
+      "command": "org.runCell",
+      "title": "Run Python Block in the Interactive Window",
+      "keys": "SPC m j j"
+    },
+    {
+      "command": "org.runCellNext",
+      "title": "Run Python Block and Go to the Next",
+      "keys": "SPC m j n   S-RET"
+    },
+    {
+      "command": "org.runCellsAbove",
+      "title": "Run All Python Blocks Above",
+      "keys": "SPC m j a"
+    },
+    {
+      "command": "org.runCellsSubtree",
+      "title": "Run Python Blocks Under This Heading",
+      "keys": "SPC m j s"
+    },
+    {
+      "command": "org.runCells",
+      "title": "Run All Python Blocks in File",
+      "keys": "SPC m j b"
+    },
+    {
+      "command": "org.tangle",
+      "title": "Tangle: Write the Code to Scripts",
+      "keys": "SPC m j t   C-c C-v t   C-c C-v C-t"
+    },
+    {
       "command": "org.runBlock",
-      "title": "Run Code Block",
+      "title": "Run Code Block, With Its Output in the Notes",
       "keys": "C-c C-v e   C-c C-v C-e"
     },
     {
       "command": "org.runAllBlocks",
-      "title": "Run All Code Blocks in File",
+      "title": "Run All Code Blocks in File, With Their Output in the Notes",
       "keys": "C-c C-v b   C-c C-v C-b"
     },
     {
       "command": "org.runSubtreeBlocks",
-      "title": "Run Code Blocks Under This Heading",
+      "title": "Run Code Blocks Under This Heading, With Their Output in the Notes",
       "keys": "C-c C-v s   C-c C-v C-s"
     },
     {
@@ -485,7 +515,7 @@
         "editor.guides.indentation": false,
         "editor.foldingMaximumRegions": 50000,
         "editor.quickSuggestions": {
-          "other": "off",
+          "other": "on",
           "comments": "off",
           "strings": "off"
         },
@@ -612,18 +642,48 @@
         "category": "Org"
       },
       {
+        "command": "org.runCell",
+        "title": "Run Python Block in the Interactive Window",
+        "category": "Org"
+      },
+      {
+        "command": "org.runCellNext",
+        "title": "Run Python Block and Go to the Next",
+        "category": "Org"
+      },
+      {
+        "command": "org.runCellsAbove",
+        "title": "Run All Python Blocks Above",
+        "category": "Org"
+      },
+      {
+        "command": "org.runCellsSubtree",
+        "title": "Run Python Blocks Under This Heading",
+        "category": "Org"
+      },
+      {
+        "command": "org.runCells",
+        "title": "Run All Python Blocks in File",
+        "category": "Org"
+      },
+      {
+        "command": "org.tangle",
+        "title": "Tangle: Write the Code to Scripts",
+        "category": "Org"
+      },
+      {
         "command": "org.runBlock",
-        "title": "Run Code Block",
+        "title": "Run Code Block, With Its Output in the Notes",
         "category": "Org"
       },
       {
         "command": "org.runAllBlocks",
-        "title": "Run All Code Blocks in File",
+        "title": "Run All Code Blocks in File, With Their Output in the Notes",
         "category": "Org"
       },
       {
         "command": "org.runSubtreeBlocks",
-        "title": "Run Code Blocks Under This Heading",
+        "title": "Run Code Blocks Under This Heading, With Their Output in the Notes",
         "category": "Org"
       },
       {
@@ -909,6 +969,30 @@
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
         {
+          "command": "org.runCell",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.runCellNext",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.runCellsAbove",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.runCellsSubtree",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.runCells",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
+          "command": "org.tangle",
+          "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
+        },
+        {
           "command": "org.runBlock",
           "when": "editorLangId == org || activeCustomEditorId == 'org.rendered'"
         },
@@ -1171,6 +1255,36 @@
       {
         "key": "space m r l",
         "command": "org.refileToLast",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m j j",
+        "command": "org.runCell",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m j n",
+        "command": "org.runCellNext",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m j a",
+        "command": "org.runCellsAbove",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m j s",
+        "command": "org.runCellsSubtree",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m j b",
+        "command": "org.runCells",
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
+      },
+      {
+        "key": "space m j t",
+        "command": "org.tangle",
         "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Normal' && !(vim.command =~ /(^|[^fFtTrgzmq@])[fFtTraAiIoOsScC]$/) && config.org.leaderKeys"
       },
       {
@@ -1727,6 +1841,54 @@
       {
         "key": "alt+space m r l",
         "command": "org.refileToLast",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m j j",
+        "command": "org.runCell",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m j n",
+        "command": "org.runCellNext",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m j a",
+        "command": "org.runCellsAbove",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m j s",
+        "command": "org.runCellsSubtree",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m j b",
+        "command": "org.runCells",
+        "args": {
+          "insert": true
+        },
+        "when": "editorTextFocus && editorLangId == 'org' && vim.mode == 'Insert' && config.org.leaderKeys"
+      },
+      {
+        "key": "alt+space m j t",
+        "command": "org.tangle",
         "args": {
           "insert": true
         },
@@ -4392,6 +4554,45 @@
       {
         "key": "ctrl+c ctrl+w",
         "command": "org.refile",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "shift+enter",
+        "command": "org.runCellNext",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onPython"
+      },
+      {
+        "key": "shift+enter",
+        "command": "org.runCellNext",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && org.onPython && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v t",
+        "command": "org.tangle",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v t",
+        "command": "org.tangle",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
+        "args": {
+          "insert": true
+        }
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+t",
+        "command": "org.tangle",
+        "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly"
+      },
+      {
+        "key": "ctrl+c ctrl+v ctrl+t",
+        "command": "org.tangle",
         "when": "editorTextFocus && editorLangId == 'org' && !editorReadonly && vim.mode == 'Insert'",
         "args": {
           "insert": true

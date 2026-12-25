@@ -262,6 +262,14 @@
               "type": "number",
               "minimum": 0,
               "description": "Seconds a block may run before it is stopped. 0 for no limit. A block's :timeout takes precedence."
+            },
+            "python": {
+              "enum": [
+                "jupyter",
+                "results"
+              ],
+              "default": "jupyter",
+              "description": "Where C-c C-c runs a Python block. \"jupyter\": in the Jupyter extension's Interactive Window, with its kernel (without that extension, as \"results\"). \"results\": as a program of its own, with its output under #+RESULTS:. C-c C-v e always does the second."
             }
           }
         }

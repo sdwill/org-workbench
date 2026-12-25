@@ -51,6 +51,11 @@
   /* --git-deleted: var(--vscode-editorGutter-deletedBackground); */
   /* --git-width: 3px; */
 
+  /* ---- Python in source blocks: suggestions, and cards about names and arguments ---- */
+  /* --suggest-size: 13px; */
+  /* --card-font: var(--text); */
+  /* --card-size: 13px; */
+
   /* Also: --c-link, --c-link-text, --c-bold, --c-italic, --c-code, --c-quote, --c-bullet, --c-tag */
 }
 

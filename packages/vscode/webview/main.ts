@@ -10,6 +10,7 @@ import * as keys from './keys';
 import { forget, receive } from './code';
 import { Sync, Wire } from './sync';
 import { setFile, status } from './status';
+import { answer, pythonTools } from './python';
 import { gitState, gutterFor, room, setBase } from './gutter';
 
 declare function acquireVsCodeApi(): { postMessage(m: unknown): void; getState(): unknown; setState(s: unknown): void };
@@ -39,7 +40,7 @@ function open(m: { text: string; seq: number; config: OrgConfig; settings: HostS
   const joined = { newGroupDelay: 1e10, joinToEvent: () => keys.inInsert() }; // u takes back one command or one stretch of typing, as in Vim
   if (app.view) { keys.setPending([]); app.view.destroy(); }
   app.view = new EditorView({ parent: $('ed'), state: EditorState.create({ doc: text, extensions: [
-    room.of(gutterFor(m.settings)), gitState, rendered, keys.orgKeys, keys.skipFolds, status, vim(), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
+    room.of(gutterFor(m.settings)), gitState, rendered, pythonTools, keys.orgKeys, keys.skipFolds, status, vim(), drawSelection(), history(joined), quiet, EditorView.lineWrapping, search(), EditorState.readOnly.of(m.readonly), EditorState.tabSize.of(2),
     keymap.of([...searchKeymap, ...defaultKeymap]),
     EditorView.contentAttributes.of({ 'aria-label': 'Org notes', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
     EditorView.updateListener.of(u => {
@@ -94,6 +95,7 @@ window.addEventListener('message', ({ data: m }) => {
     case 'headlines': keys.pickHeadline(m.items); break;
     case 'clipboard': keys.clipboard(m.text); break;
     case 'code': receive(m.id, m.tokens); break;
+    case 'python': answer(m.id, m.answer); break;
     case 'say': say(m.text); break;
     case 'base': setBase(m.text); break;
     case 'dirty': setFile({ dirty: m.dirty }); break;

@@ -42,7 +42,7 @@ export interface RunPlan {
 
 // ---- Languages -------------------------------------------------------------
 
-const ALIASES: Record<string, string> = { py: 'python', python3: 'python', ipython: 'python', shell: 'sh', js: 'javascript', node: 'javascript', ts: 'typescript', r: 'R', rscript: 'R', jl: 'julia', rb: 'ruby', pl: 'perl', osascript: 'applescript' };
+const ALIASES: Record<string, string> = { py: 'python', python3: 'python', ipython: 'python', 'jupyter-python': 'python', shell: 'sh', js: 'javascript', node: 'javascript', ts: 'typescript', r: 'R', rscript: 'R', jl: 'julia', rb: 'ruby', pl: 'perl', osascript: 'applescript' };
 /** Programs used when neither the block nor the settings name one. `{file}` is the code; without it, the file goes last. */
 export const DEFAULT_INTERPRETERS: Record<string, string> = {
   python: 'python3', sh: 'sh', bash: 'bash', zsh: 'zsh', fish: 'fish', javascript: 'node', typescript: 'node', ruby: 'ruby', perl: 'perl',
@@ -210,16 +210,20 @@ export function planRun(doc: Doc, line: number, settings: RunSettings): RunPlan 
   return planBlock(doc, block, settings);
 }
 
-export function planBlock(doc: Doc, block: SrcBlock, settings: RunSettings): RunPlan {
-  const written = block.language;
-  if (!written) throw new OrgError('This block has no language. Write it after #+begin_src');
-  const language = normaliseLanguage(written);
-  const args: Args = { results: 'output replace' };
+/** A block's header arguments: those for the file, its headings, #+header lines and its own, where a later one wins. */
+export function blockArgs(doc: Doc, block: SrcBlock): Args {
+  const written = block.language, language = normaliseLanguage(written), args: Args = { results: 'output replace' };
   const layers = [...fileArgs(doc, language), ...headingArgs(doc, block.start, language, written)];
   for (let i = block.first; i < block.start; i++) { const a = ABOVE.exec(doc.lines[i])!; if (a[1].toLowerCase() !== 'name') layers.push(parseArgs(a[2])); }
   layers.push(parseArgs(BEGIN.exec(doc.lines[block.start])![3]));
   for (const l of layers) mergeArgs(args, l, language);
+  return args;
+}
 
+export function planBlock(doc: Doc, block: SrcBlock, settings: RunSettings): RunPlan {
+  const written = block.language;
+  if (!written) throw new OrgError('This block has no language. Write it after #+begin_src');
+  const language = normaliseLanguage(written), args = blockArgs(doc, block);
   const results = new Set(args.results.split(/\s+/).filter(Boolean));
   return { block, args, results, language, interpreter: interpreterOf(args, language, written, settings), extension: EXTENSIONS[language] ?? 'txt' };
 }

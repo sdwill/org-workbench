@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { defaultConfig, Doc, duration, Heading, OrgConfig, OrgError, plainTitle, Timestamp, toDate } from '../../core/src';
 
-export interface HostSettings { leader: boolean; systemClipboard: boolean; vimKeys: { before: string[]; after: string[]; mode: 'insert' | 'normal' | 'visual'; recursive: boolean }[]; fontFamily: string; fontSize: number; lineHeight: number; width: number; mac: boolean; lineNumbers: 'on' | 'relative' | 'off'; gitGutter: boolean }
+export interface HostSettings { leader: boolean; systemClipboard: boolean; vimKeys: { before: string[]; after: string[]; mode: 'insert' | 'normal' | 'visual'; recursive: boolean }[]; fontFamily: string; fontSize: number; lineHeight: number; width: number; mac: boolean; lineNumbers: 'on' | 'relative' | 'off'; gitGutter: boolean; /** Enter takes the marked suggestion. */ acceptOnEnter?: boolean; /** Show a call's arguments while it is typed. */ parameterHints?: boolean }
 /** What the parts of the rendered editor share. */
 export const app = {
   view: undefined as unknown as EditorView,

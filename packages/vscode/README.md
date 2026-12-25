@@ -174,9 +174,45 @@ unless one is there already, and the heading that followed it where it was taken
 every heading that comes straight after text, a drawer or its parent heading gets a blank line above it. The first line of the file
 and lines starting with `*` inside `#+begin_…`/`#+end_…` blocks are left alone, and blank lines already there stay as they are.
 
+## Python: a kernel, a script and an editor's help
+
+With the **Jupyter** and **Python** extensions installed (`ms-toolsai.jupyter`, `ms-python.python`), notes with Python blocks work like a script with `# %%` cells,
+in the rendered page and the text view alike.
+
+**Running.** `C-c C-c` on a Python block sends it to Jupyter's Interactive Window, where its output appears; nothing is written to the notes. Every block of a file
+runs in the same kernel, so later blocks see what earlier ones made. Jupyter picks the kernel and the working folder as it does for a Python file in the
+workspace; `:conda`, `:python` and `:dir` have no say here. Only `:eval no` and `COMMENT` headings are heeded. When a block fails, those still waiting are dropped.
+
+| Keys | Python blocks |
+| --- | --- |
+| `C-c C-c` or `SPC m j j` | Run the block |
+| `S-RET` or `SPC m j n` | Run it and go to the next one |
+| `SPC m j a` | Run every block above this one |
+| `SPC m j s` | Run the blocks under this heading |
+| `SPC m j b` | Run every block in the file |
+| `SPC m j t` or `C-c C-v t` | Tangle |
+
+`C-c C-v e` still runs a block as a program of its own, with the output under `#+RESULTS:` (see **Code blocks** below). `"run": { "python": "results" }` in `orgmode.jsonc`
+makes `C-c C-c` do that too, as does not having Jupyter. **Go to Code** in the Interactive Window opens the notes as text, not the rendered page.
+
+**Tangling** writes `notes.py` beside `notes.org`: each Python block is a `# %%` cell named after its heading, and the text above it goes along as comments. Drawers, dates,
+clocks, results and `#+` lines are left out, and lines such as `%matplotlib inline` and `!pip` are commented out. It goes one way: change the notes, not the script. A file that
+tangling didn't write is only replaced if you say so.
+
+| Argument | Does |
+| --- | --- |
+| `:tangle no` | Leave the block out |
+| `:tangle src/other.py` | Write it to this file instead (from the notes' folder; folders are made). Also for other languages, which are left out otherwise |
+| `:comments no` | Leave out the text above it |
+
+**Writing.** In a Python block, suggestions come up as you type (`C-SPC` asks for them; `Tab` or `RET` takes one, `C-n`/`C-p` or the arrows move, `C-e` closes the list), and a call's arguments
+show as you type it. In normal mode `K` or `gh` says what a name is, as resting the mouse on it does, and `gd` goes to where it is defined, in the notes or in another file. All the blocks
+of a file are taken together, as one script. New lines are indented as Python wants them, and Tab is four spaces. The answers are Pylance's, so its settings apply; modules are found from the workspace folder.
+Not there: error squiggles, renaming, suggestions that add an import, and the debugger; for those, tangle and open the script. A capture has none of this until it is filed. The page follows `editor.acceptSuggestionOnEnter` and `editor.parameterHints.enabled`.
+
 ## Code blocks
 
-`C-c C-c` in a source block, or on its results, runs it and writes what it prints under `#+RESULTS:`, replacing what was there.
+`C-c C-c` in a source block, or on its results, runs it (Python: `C-c C-v e`, as `C-c C-c` sends it to Jupyter) and writes what it prints under `#+RESULTS:`, replacing what was there.
 Each run is a fresh program (there are no sessions). It works in the text view and the rendered page. The status bar shows
 what is running; click it, or run **Org: Stop Running Code**, to stop it. Code runs only in a trusted workspace.
 
@@ -221,7 +257,7 @@ For Python, plots use the Agg backend, so `plt.show()` doesn't keep a block runn
 
 | Keys | Code blocks |
 | --- | --- |
-| `C-c C-c` or `C-c C-v e` | Run the block |
+| `C-c C-c` or `C-c C-v e` | Run the block (Python: the second) |
 | `C-c C-v s` | Run every block under this heading |
 | `C-c C-v b` | Run every block in the file |
 | `C-c C-v k` | Remove the block's results |
@@ -276,9 +312,15 @@ Turn off the VSCode Neovim extension if you have it. It and VSCodeVim compete fo
 | `SPC m r .` | Refile Within This File |
 | `SPC m r c` | Refile Under the Running Clock |
 | `SPC m r l` | Refile to the Last Place Again |
-| `C-c C-v e` or `C-c C-v C-e` | Run Code Block |
-| `C-c C-v b` or `C-c C-v C-b` | Run All Code Blocks in File |
-| `C-c C-v s` or `C-c C-v C-s` | Run Code Blocks Under This Heading |
+| `SPC m j j` | Run Python Block in the Interactive Window |
+| `SPC m j n` or `S-RET` | Run Python Block and Go to the Next |
+| `SPC m j a` | Run All Python Blocks Above |
+| `SPC m j s` | Run Python Blocks Under This Heading |
+| `SPC m j b` | Run All Python Blocks in File |
+| `SPC m j t` or `C-c C-v t` or `C-c C-v C-t` | Tangle: Write the Code to Scripts |
+| `C-c C-v e` or `C-c C-v C-e` | Run Code Block, With Its Output in the Notes |
+| `C-c C-v b` or `C-c C-v C-b` | Run All Code Blocks in File, With Their Output in the Notes |
+| `C-c C-v s` or `C-c C-v C-s` | Run Code Blocks Under This Heading, With Their Output in the Notes |
 | `C-c C-v k` | Remove Results of Code Block |
 | `C-c C-v i` | Choose Program for Code Block |
 | `SPC m t` then the state's key or `SPC m t RET` or `C-c C-t` | Set TODO State |
