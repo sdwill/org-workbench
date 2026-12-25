@@ -25,6 +25,10 @@ export function apply(edits: org.Edit[], extra: TransactionSpec = {}) {
   app.view.dispatch({ changes: edits.map(e => ({ from: at(e.start), to: at(e.end), insert: e.text })), annotations: isolateHistory.of('full'), ...extra });
 }
 
+/** The width of a line's leading spaces, or of a bullet with the space after it, in columns as wide as a character of the page's font. A tab goes to the next even column. */
+const columns = (s: string) => { let n = 0; for (const c of s) n += c === '\t' ? 2 - n % 2 : 1; return n; };
+const leadOf = (text: string) => /^[ \t]*/.exec(text)![0];
+
 // ---- What is drawn in place of text ----
 interface Opt { cls?: string; style?: string; block?: boolean; on?: (e: HTMLElement, v: EditorView) => void }
 class Html extends WidgetType {
@@ -74,7 +78,7 @@ function find(s: EditorState): Piece[] {
 }
 function drawPieces(all: Piece[], open: number | undefined, s: EditorState): Pieces {
   const at = here(all, s);
-  return { all, open, set: Decoration.set(all.filter(p => p.from !== open).map(p => Decoration.replace({ block: true, widget: new Html(p.html, { block: true, cls: `o-block${p.from === at ? ' here' : ''}`, style: `--in:${p.level}`, on: (e, v) => {
+  return { all, open, set: Decoration.set(all.filter(p => p.from !== open).map(p => Decoration.replace({ block: true, widget: new Html(p.html, { block: true, cls: `o-block${p.from === at ? ' here' : ''}`, style: `--in:${p.level};--cols:${columns(leadOf(s.doc.lineAt(p.from).text))}`, on: (e, v) => {
     e.onmousedown = ev => { ev.preventDefault(); const l = v.state.doc.lineAt(v.posAtDOM(e)), open = (ev.target as Element).closest('[data-open]') || ev.detail > 1; v.dispatch({ selection: { anchor: l.from }, effects: open ? [opening.of(l.from)] : [] }); v.focus(); };
   } }) }).range(p.from, p.to))) };
 }
@@ -101,6 +105,8 @@ const inline = ViewPlugin.fromClass(class {
 }, { decorations: p => p.decorations });
 /** Room for a checkbox, in em. */
 const BOX = 1.45;
+/** Wrapped rows line up with the text of a line, but not further in than this many columns. */
+const DEEPEST = 40;
 /** Only lines on screen are drawn, so long files cost nothing extra. What the cursor is on shows its text. */
 function draw(v: EditorView): DecorationSet {
   const d = v.state.field(parsed), out: Range<Decoration>[] = [], sel = v.hasFocus ? v.state.selection.ranges : [];
@@ -114,7 +120,9 @@ function draw(v: EditorView): DecorationSet {
   for (const { from, to } of v.visibleRanges) for (let pos = from; pos <= to;) {
     const l = v.state.doc.lineAt(pos), n = l.number - 1, t = l.text, o = l.from; pos = l.to + 1;
     const h = d.headingAt(n), block = verb.find(b => n >= b.start && n <= b.end);
-    const row = (cls: string, level: number, hang = 0) => out.push(Decoration.line({ class: cls, attributes: { style: `--in:${level};--hang:${hang}` } }).range(o));
+    const row = (cls: string, level: number, cols = 0, hang = 0) => out.push(Decoration.line({ class: cls, attributes: { style: `--in:${level};--cols:${Math.min(cols, DEEPEST)};--hang:${hang}` } }).range(o));
+    // Leading spaces are always drawn, and always as wide, so that nothing moves when the cursor comes to them or leaves.
+    const lead = leadOf(t), inset = columns(lead), text = o + lead.length;
     const rich = (a: number, text: string) => {
       const taken: [number, number][] = [], free = (s: number, z: number) => !taken.some(([x, y]) => s < y && z > x);
       for (const m of text.matchAll(LINK)) {
@@ -153,10 +161,10 @@ function draw(v: EditorView): DecorationSet {
     if (m) { row('o-title', 0); if (near(o, o + m[0].length) || m[0].length === t.length) mark(o, o + m[0].length, 'o-dim'); else hide(o, o + m[0].length); continue; }
     // Fixed-width lines (": output"), as code blocks write their results: drawn as code, without the colon.
     if ((m = /^[ \t]*:(?:[ \t]|$)/.exec(t))) { row('o-src', level); const z = o + m[0].length; if (near(o, z)) mark(o, z, 'o-dim'); else hide(o, z); continue; }
-    if (/^[ \t]*#(\+|[ \t]|$)/.test(t) || /^[ \t]*(:[\w-]+:|CLOCK:)/.test(t)) { row('', level); raw(o, 0, t.length, t); continue; }
+    if (/^[ \t]*#(\+|[ \t]|$)/.test(t) || /^[ \t]*(:[\w-]+:|CLOCK:)/.test(t)) { row('', level, inset); mark(o, text, 'o-cols'); raw(o, lead.length, t.length, t); continue; }
     if (/^[ \t]*-{5,}[ \t]*$/.test(t)) { row('', level); if (!near(o, l.to)) swap(o, l.to, '', { cls: 'o-rule' }); continue; }
     if (h && /^[ \t]*(SCHEDULED|DEADLINE|CLOSED):/.test(t)) {
-      row('', level); const lead = /^[ \t]*/.exec(t)![0].length; if (!near(o, o + lead)) hide(o, o + lead);
+      row('', level, inset); mark(o, text, 'o-cols');
       for (const p of t.matchAll(org.PLANNING_ITEM)) {
         const s = o + p.index, z = s + p[0].length, st = org.parseTimestamp(p[2]); if (near(s, z) || !st) { raw(o, p.index, p.index + p[0].length, t); continue; }
         swap(s, z, `${{ SCHEDULED: 'Scheduled', DEADLINE: 'Due', CLOSED: 'Closed' }[p[1]]} <b>${esc(niceStamp(st))}</b>`, { cls: `o-chip o-plan${p[1] !== 'CLOSED' && !h.todo?.done && midnight(org.toDate(st)) < today ? ' late' : ''}` });
@@ -165,8 +173,8 @@ function draw(v: EditorView): DecorationSet {
     }
     m = /^([ \t]*)([-+]|\d+[.)]|(?<=[ \t])\*)([ \t]+|$)(\[[ X-]\](?:[ \t]+|$))?/.exec(t);
     if (m) {
-      const deep = m[1].replace(/\t/g, '  ').length / 2, end = o + m[0].length - (m[4]?.length ?? 0), num = /\d/.test(m[2]), wide = num ? Math.max(1.25, .55 + m[2].length * .55) : 1.1; row('', level + deep, m[4] ? wide + BOX : wide);
-      if (near(o, end - 1) || end === l.to) mark(o, end, 'o-dim'); else swap(o, end, num ? esc(m[2]) : '•', { cls: 'o-bul', style: `width:${wide}em` });
+      const end = o + m[0].length - (m[4]?.length ?? 0), wide = columns(m[2] + m[3]); row('', level, inset + wide, m[4] ? BOX : 0); mark(o, text, 'o-cols');
+      if (near(text, end - 1) || end === l.to) mark(text, end, 'o-dim o-cols'); else swap(text, end, /\d/.test(m[2]) ? esc(m[2]) : '•', { cls: 'o-bul', style: `--cols:${wide}` });
       if (m[4]) {
         const on = m[4][1] === 'X', half = m[4][1] === '-', z = o + m[0].length;
         if (!near(end, end + 2)) swap(end, z, `<input type="checkbox" class="o-box${half ? ' half' : ''}" aria-label="Done"${on ? ' checked' : ''} tabindex="-1">`, { on: (e, v) => { (e.firstChild as HTMLElement).onmousedown = ev => { ev.preventDefault(); if (!v.state.readOnly) attempt(() => apply(org.toggleCheckbox(doc(), v.state.doc.lineAt(v.posAtDOM(e)).number - 1))); }; } });
@@ -174,10 +182,9 @@ function draw(v: EditorView): DecorationSet {
       }
       rich(o + m[0].length, t.slice(m[0].length)); continue;
     }
-    const lead = /^[ \t]*/.exec(t)![0].length, quoted = quotes.some(b => n > b.start && n < b.end); if (org.isTable(t)) { row('o-src', level); continue; } // as typed, so that the columns stay in line
-    row(quoted ? 'o-quote' : '', level);
-    if (lead && lead < t.length && !near(o, o + lead - 1)) hide(o, o + lead);
-    rich(o + lead, t.slice(lead));
+    const quoted = quotes.some(b => n > b.start && n < b.end); if (org.isTable(t)) { row('o-src', level); continue; } // as typed, so that the columns stay in line
+    row(quoted ? 'o-quote' : '', level, inset); mark(o, text, 'o-cols');
+    rich(text, t.slice(lead.length));
   }
   return Decoration.set(out, true);
 }

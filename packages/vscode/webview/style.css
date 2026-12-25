@@ -75,7 +75,12 @@ body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: va
 .cm-editor { height: 100%; outline: none !important; background: var(--bg); color: var(--ink) }
 .cm-scroller { font-family: var(--text) !important; font-size: var(--size); line-height: var(--lh) !important }
 .cm-content { max-width: calc(var(--wide) + 20px); padding: 6px 16px 40vh 2px !important; caret-color: var(--accent) }
-.cm-line { padding-left: calc(var(--in, 0) * var(--step) + var(--hang, 0) * 1em + 6px) !important; text-indent: calc(var(--hang, 0) * -1em) }
+/* --in is the level a line is under. --cols is what stands before its text, in columns: leading spaces and a bullet. --hang is a checkbox's room.
+   A column (--col) is the width of a character in the page's font, so that with a fixed-width font text after leading spaces lines up from row to row.
+   It is registered as a length so that it is worked out here, in the page's font, and not again in the fonts within the line. */
+@property --col { syntax: "<length>"; inherits: true; initial-value: 0px }
+.cm-line, .o-block { --col: 1ch }
+.cm-line { padding-left: calc(var(--in, 0) * var(--step) + var(--cols, 0) * var(--col) + var(--hang, 0) * 1em + 6px) !important; text-indent: calc(var(--cols, 0) * var(--col) * -1 - var(--hang, 0) * 1em) }
 .cm-line * { text-indent: 0 }
 .cm-line span { line-height: 1 } /* other fonts and sizes within a line don't make it taller */
 .cm-gutters { background: none !important; border: 0 !important; color: var(--soft) !important }
@@ -137,6 +142,8 @@ body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: va
 .o-date, .o-dim.o-date, .o-chip b { color: var(--c-date, var(--accent)) }
 .o-quote { color: var(--c-quote, inherit) }
 .o-rule { display: inline-block; width: 100%; height: 0; border-top: 1px solid var(--soft); vertical-align: middle }
+/* Those columns as text: a fixed-width font, spaced so that each character takes one column. In a proportional page font a space alone would be too narrow. */
+.o-cols { display: inline-block; font-family: var(--mono); font-size: 1em; white-space: pre; letter-spacing: calc(var(--col) - 1ch); tab-size: calc(var(--col) * 2) }
 
 /* Scheduled, due and closed dates, and closed drawers */
 .o-chip { color: var(--soft) }
@@ -146,7 +153,7 @@ body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font: va
 button.o-chip { font: inherit; background: none; cursor: pointer; border: 0; padding: 0; text-decoration: underline dotted; text-underline-offset: 3px }
 
 /* Lists */
-.o-bul { display: inline-block; color: var(--c-bullet, var(--soft)); white-space: pre }
+.o-bul { display: inline-block; width: calc(var(--cols) * var(--col)); color: var(--c-bullet, var(--soft)); white-space: pre }
 .o-box { appearance: none; width: 1em; height: 1em; border: 1.5px solid currentColor; border-radius: 3px; margin: 0 .45em 0 0; vertical-align: -.14em; cursor: pointer; display: inline-block; position: relative; color: var(--ink) }
 .o-box:checked { background: var(--ink) }
 .o-box:checked::after { content: ""; position: absolute; left: 14%; top: 16%; width: 66%; height: 38%; border: solid var(--bg); border-width: 0 0 2px 2px; rotate: -45deg }
@@ -158,7 +165,7 @@ button.o-chip { font: inherit; background: none; cursor: pointer; border: 0; pad
 .o-src .o-dim { font-size: 1em }
 
 /* Tables and clock tables, with rules like LaTeX booktabs */
-.o-block { padding: 0 6px 0 calc(var(--in, 0) * var(--step) + 6px); margin: 0 }
+.o-block { padding: 0 6px 0 calc(var(--in, 0) * var(--step) + var(--cols, 0) * var(--col) + 6px); margin: 0 }
 .scroll { overflow-x: auto; padding-bottom: 1px }
 .scroll + .scroll { margin-top: .7em }
 .bk { border-collapse: collapse; border-block: 2px solid var(--ink); line-height: var(--lh) }

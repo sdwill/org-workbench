@@ -20,8 +20,29 @@
 [2026-12-20 Sun 20:53] 
 
 * Next
-** FEATURE Only use 2 spaces instead of 4 in the actual text file
+** DONE Only use 2 spaces instead of 4 in the actual text file
+:LOGBOOK:
+- [2026-12-25 Fri 06:01] State "DONE" from "WIP" \\
+  Confirmed by Scott, who counts this as a bugfix rather than a feature: the file already had two spaces.
+- Note taken on [2026-12-25 Fri 05:26] \\
+  Done as planned; files are not changed. Bullets and their text stay put at every cursor position, on one level and nested, numbered, with tabs and wrapped, in two page fonts and with another --step. A bullet now takes two columns (1.25em, was 1.1em) so that text under an item lines up with it, and extra spaces after a bullet show. A checkbox still widens to its text under the cursor. Tried in a browser with a stand-in for VS Code, not yet in VS Code; the new checks in test-ui/keys.mjs have not been run with Playwright. To be confirmed by Scott.
+- [2026-12-25 Fri 05:24] State "WIP" from "FEATURE" \\
+  The file already gets two spaces a level (Tab, > and new items, in both views). It looks like four because the rendered page indents a nested bullet by its level and then, with the cursor on it, draws the two real spaces as well. Plan: always draw leading spaces, at half an indentation step each, and the raw bullet as wide as the drawn one, so that nothing moves.
+:END:
 [2026-12-23 Wed 09:40] In rendered view, bullets (-) shift left/right as I move the cursor over them, because the rendered view only uses two spaces for indentation whereas the raw text uses four.
+
+** DONE Rendered view swallows all leading spaces
+:LOGBOOK:
+- [2026-12-25 Fri 06:01] State "DONE" from "WIP" \\
+  Confirmed by Scott, columns after leading spaces included.
+- Note taken on [2026-12-25 Fri 05:44] \\
+  Scott: works, but with a monospace font, columns are off by a fraction of a character after leading spaces. The cause: a space was half an indentation step (0.625em), not a character's width, and the difference added up. Now leading spaces and bullets are as wide as a character of the page's font (1ch), so two Tabs are four characters rather than two steps. Rows with 0 to 30 leading spaces line up to 0.01 px in Menlo, RobotoMono Nerd Font and IBM Plex Mono, in a browser with a stand-in for VS Code.
+- Note taken on [2026-12-25 Fri 05:26] \\
+  Leading spaces are always drawn, two to an indentation step: two Tabs and then typing keeps the text two steps in, and S-Tab takes it back one. So text, planning lines, drawers and tables that are indented in a file now show indented. Code, ": " output lines and rules are drawn as before. Tried in a browser with a stand-in for VS Code, not yet in VS Code; the new checks in test-ui/keys.mjs have not been run with Playwright. To be confirmed by Scott.
+- [2026-12-25 Fri 05:24] State "WIP" from "BUGFIX" \\
+  The page hides the spaces before ordinary text and planning lines unless the cursor is on them, so the text goes back to the margin with the first letter typed. Plan: the same as for the item above.
+:END:
+[2026-12-25 Fri 05:20] Example: start a new line and insert multiple tabs. Expectation: text moves to the right. Actual result: text remains pegged to left margin.
 
 ** FEATURE Add a license
 [2026-12-23 Wed 17:09]
