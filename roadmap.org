@@ -20,6 +20,10 @@
 [2026-12-20 Sun 20:53] 
 
 * Next
+** FEATURE Add a license
+[2026-12-23 Wed 17:09]
+
+* v0.12.1
 ** DONE Only use 2 spaces instead of 4 in the actual text file
 :LOGBOOK:
 - [2026-12-25 Fri 06:01] State "DONE" from "WIP" \\
@@ -43,9 +47,6 @@
   The page hides the spaces before ordinary text and planning lines unless the cursor is on them, so the text goes back to the margin with the first letter typed. Plan: the same as for the item above.
 :END:
 [2026-12-25 Fri 05:20] Example: start a new line and insert multiple tabs. Expectation: text moves to the right. Actual result: text remains pegged to left margin.
-
-** FEATURE Add a license
-[2026-12-23 Wed 17:09]
 
 * v0.12.0
 ** Agenda
